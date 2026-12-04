@@ -1,0 +1,6 @@
+packages:
+  - "packages/app/*"
+  - "packages/core/*"
+  - "packages/provider/*"
+  - "packages/lib/*"
+  - "packages/task/*"

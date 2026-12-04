@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "@ayon/ui/styles.css";
+/* Tailwind сканирует исходники кита — иначе его классы не попадут в CSS */
+@source "../../../core/ui/src";

@@ -1,0 +1,6 @@
+/* Подключение в приложении (app/globals.css):
+ *   @import "tailwindcss";
+ *   @import "@ayon/ui/styles.css";
+ *   @source "../../../core/ui/src";   ← иначе Tailwind не увидит классы кита
+ */
+@import "./tokens.css";

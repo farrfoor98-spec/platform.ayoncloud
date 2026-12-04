@@ -1,0 +1,10 @@
+{
+  "name": "@ayon/repository",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": { "build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit" },
+  "dependencies": {"drizzle-orm":"^0.36.0","@ayon/db":"workspace:*","@ayon/types":"workspace:*","@ayon/lib-field-crypto":"workspace:*","@ayon/lib-errors":"workspace:*"},
+  "devDependencies": { "typescript": "^5.6.3", "@types/node": "^22.0.0" }
+}

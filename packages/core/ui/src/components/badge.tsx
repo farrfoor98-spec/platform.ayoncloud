@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react';
+import type { Locale, OrderStatus, RegionStatus, ServiceStatus } from '@ayon/types';
+import { orderStatusLabel, regionStatusLabel, serviceStatusLabel } from '@ayon/dictionary';
+import { cn } from '../lib/cn.js';
+
+export type Tone = 'ok' | 'work' | 'warn' | 'bad' | 'mute';
+
+const toneClass: Record<Tone, string> = {
+  ok: 'bg-ok-soft text-ok-ink',
+  work: 'bg-work-soft text-work-ink',
+  warn: 'bg-warn-soft text-warn-ink',
+  bad: 'bg-bad-soft text-bad-ink',
+  mute: 'bg-mute-soft text-mute-ink',
+};
+const dotClass: Record<Tone, string> = { ok: 'bg-ok-dot', work: 'bg-work-dot', warn: 'bg-warn-dot', bad: 'bg-bad-dot', mute: 'bg-mute-dot' };
+
+/** Метка: цвет + точка + текст. Цвет никогда не единственный носитель смысла. */
+export function Badge({ tone = 'mute', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+  return (
+    <span className={cn('inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold', toneClass[tone], className)}>
+      <span aria-hidden className={cn('size-1.5 rounded-full', dotClass[tone])} />
+      {children}
+    </span>
+  );
+}
+
+const serviceTone: Record<ServiceStatus, Tone> = { pending: 'mute', provisioning: 'work', active: 'ok', suspended: 'warn', terminated: 'mute', failed: 'bad' };
+const orderTone: Record<OrderStatus, Tone> = { draft: 'mute', awaiting_payment: 'warn', paid: 'work', provisioning: 'work', completed: 'ok', cancelled: 'mute', refunded: 'mute' };
+const regionTone: Record<RegionStatus, Tone> = { live: 'ok', build: 'work', plan: 'mute', off: 'mute' };
+
+type StatusProps =
+  | { kind: 'service'; status: ServiceStatus; locale?: Locale; className?: string }
+  | { kind: 'order'; status: OrderStatus; locale?: Locale; className?: string }
+  | { kind: 'region'; status: RegionStatus; locale?: Locale; className?: string };
+
+/** Статус услуги, заказа или региона с подписью из @ayon/dictionary на языке интерфейса. */
+export function StatusPill(p: StatusProps) {
+  const locale = p.locale ?? 'ru';
+  const [tone, text] =
+    p.kind === 'service' ? [serviceTone[p.status], serviceStatusLabel[p.status][locale]]
+    : p.kind === 'order' ? [orderTone[p.status], orderStatusLabel[p.status][locale]]
+    : [regionTone[p.status], regionStatusLabel[p.status][locale]];
+  return <Badge tone={tone} className={p.className}>{text}</Badge>;
+}

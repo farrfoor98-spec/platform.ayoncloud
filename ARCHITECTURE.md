@@ -1,0 +1,147 @@
+# ARCHITECTURE.md
+
+## 1) System Topology
+
+```mermaid
+flowchart TB
+  subgraph Apps["packages/app"]
+    direction LR
+    Web["Кабинет (Next.js)"]
+    Admin["Админка (Next.js)"]
+    API["API (NestJS) /v1"]
+    PD["provisioning-dispatcher"]
+    ND["notification-dispatcher"]
+  end
+  subgraph Shared["Общие пакеты"]
+    direction LR
+    Core["core/* — домен"]
+    Provider["provider/* — реализации портов"]
+    Lib["lib/* — техническая основа"]
+  end
+  PG[("PostgreSQL")]
+  PVE["Proxmox (этап 2)"]
+  REG["Реестр .tj (этап 2, EPP)"]
+  BANK["Банк: карта/QR (после договора)"]
+
+  Web -->|"@ayon/sdk"| API
+  Admin -->|"@ayon/sdk"| API
+  API -->|"изменение + outbox-событие в одной транзакции"| PG
+  PD -->|"claim событий SKIP LOCKED"| PG
+  ND -->|"claim событий SKIP LOCKED"| PG
+  PD --> Provider
+  Provider -.-> PVE
+  Provider -.-> REG
+  BANK -.->|"вебхук"| API
+  Apps --> Shared
+```
+
+## 2) Runtime Composition
+
+### API
+- Корень композиции провайдеров: `packages/app/api/src/composition/providers.ts` — единственное место, где приложение знает о конкретных реализациях.
+- Глобальный модуль `CoreModule` отдаёт `DB`, `PROVIDERS`, `FIELD_CRYPTO`.
+- API не отправляет письма и не вызывает провайдеров медленных операций напрямую: пишет событие в outbox в той же транзакции.
+
+### Диспетчеры
+- Запускают те же сервисы, что API, через `NestFactory.createApplicationContext(AppModule)`.
+- Забирают пачки событий `OutboxRepository.claim(kinds)`: `FOR UPDATE SKIP LOCKED`, аренда 60 с — можно держать несколько копий.
+- Успех — событие удаляется. Ошибка — повтор через 15 с × 2ⁿ (до 6 ч), после 8 попыток — dead letter (`dead_at`).
+- Доставка «хотя бы один раз»: обработчики обязаны быть идемпотентными.
+
+### Задачи
+- `task/migrator` — единственный, кто меняет схему базы в staging и production.
+- `task/seed` — начальные регионы и скидки; повторный запуск безопасен.
+
+## 3) Layer Ownership
+
+| Слой | Что внутри | Может зависеть от | Не может |
+|---|---|---|---|
+| `app/*` | то, что запускается: API, диспетчеры, web, admin | core, provider, lib | другие app (исключения в `scripts/check-boundaries.mjs` с причиной) |
+| `core/*` | домен: типы, схемы, база, репозитории, правила, порты, подписи, SDK | core, lib | app, provider, task |
+| `provider/*` | реализации портов: ручные и автоматические | core (только `domain`, `types`), lib | `db`, `repository`, `schema` — провайдер не ходит в базу |
+| `lib/*` | техника без слов о хостинге: ошибки, fetcher, шифрование, логгер | lib | всё остальное; переносится в другие проекты |
+| `task/*` | разовые и плановые задачи | core, lib | app |
+
+Правила проверяет `pnpm check:boundaries`. Имена файлов — только ASCII (`pnpm check:paths`).
+
+### Пакеты core
+- `types` — перечисления и общие типы: статусы, деньги, роли, capabilities, виды событий outbox.
+- `schema` — zod-схемы API и карта `ApiSchemas`. Источник и для валидации в API, и для клиента в `sdk`.
+- `db` — Drizzle-схема. Колонки `*Encrypted` и `*Hash` — только через `repository`.
+- `repository` — доступ к данным; шифрование и аудит чувствительных действий внутри.
+- `domain` — чистые правила (переходы статусов, цена) и **порты** `Provisioner`, `Registrar`, `PaymentGateway`.
+- `dictionary` — подписи на ru/tg/en, тип не даст забыть перевод.
+- `sdk` — `createAyonClient()`: типизированный клиент поверх `ApiSchemas`.
+- `ui` — UI-кит: токены Tailwind 4 (`@theme`), компоненты на Radix, `formatMoney`, карта регионов. Зависит только от `types` и `dictionary`; подключают только `web` и `admin` (проверяет `check-boundaries`).
+
+## 4) Data & Contract Flow
+
+### Путь заказа (одинаковый на этапах 1 и 2)
+1. Кабинет → `POST /v1/orders/vps` → заказ «ждёт оплаты», счёт, событие `invoice-created`.
+2. Оплата: вебхук шлюза или подтверждение бухгалтера → `recordSucceeded` (одна транзакция: платёж с защитой от повтора, журнал, заказ «оплачен» → «выдаётся», услуги, задачи выдачи, события `order-paid` и `provisioning-task-created`).
+3. `provisioning-dispatcher` → провайдер тарифа:
+   - этап 1 `manual` → задача `waiting_human` в «Очереди выдачи», срок 2 ч;
+   - этап 2 `proxmox` → ВМ создана сразу.
+4. Инженер или провайдер передаёт доступы → услуга «работает», пароль зашифрован, capabilities провайдера, событие `service-provisioned` → письмо без пароля.
+
+### Деньги
+- Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей.
+- Платёж уникален по `(gateway, external_id)`.
+
+### Контракт API
+1. Схема в `core/schema`, запись в `ApiSchemas`.
+2. Контроллер в `app/api` валидирует по той же схеме.
+3. Клиенты вызывают `ayon('GET /v1/services', {})` из `@ayon/sdk`.
+
+## 5) Critical Invariants
+
+1. Этап 1 и этап 2 различаются только провайдером тарифа (`plans.provisioner`). Никаких `if (manual)` вне `provider/*`.
+2. Кнопки управления услугой рисуются по `services.capabilities`, а не по типу услуги.
+3. Межпроцессное взаимодействие — только через outbox.
+4. Пароли и персональные данные — только через `core/repository`, нигде не логируются.
+5. Каждая новая функция — через OpenSpec-изменение; `openspec/specs` отражает текущее поведение.
+6. Экраны не задают цвета и размеры значениями (`#1d3f8f`, `text-[13px]`) — только токены кита. Деньги — только `<Money>`/`formatMoney`, статусы — только `<StatusPill>`.
+
+## 6) Change Playbooks
+
+### A) Добавить провайдера (например, Proxmox)
+1. `openspec/changes/add-<provider>/` — proposal, specs (что увидит клиент), design, tasks.
+2. Пакет `packages/provider/<kind>-<name>`: класс реализует порт из `core/domain`; зависимости — только `domain`, `types`, `lib/*`.
+3. Регистрация в `packages/app/api/src/composition/providers.ts`.
+4. `capabilities()` возвращает реальные возможности — кнопки в кабинете появятся сами.
+5. `pnpm check`.
+
+### B) Перевести тариф с ручной выдачи на автомат
+1. Провайдер готов и проверен на staging (playbook A).
+2. Админка → «Тарифы и цены» → у тарифа `provisioner = '<id>'`.
+3. Уже выданные услуги остаются на прежнем провайдере (требование `service-provisioning`).
+
+### C) Добавить маршрут API
+1. Схема в `core/schema/src/index.ts`, запись в `ApiSchemas`.
+2. Контроллер в `packages/app/api/src/modules/<module>/`.
+3. Если меняются данные — репозиторий в `core/repository`, событие в outbox при необходимости.
+
+### D) Добавить уведомление
+1. Вид события в `core/types` (`OutboxEventKind`).
+2. `OutboxRepository.enqueue(tx, kind, aggregateId)` в транзакции, которая меняет данные.
+3. Обработчик в `notification-dispatcher`, тексты на ru/tg/en.
+
+### E) Изменить схему базы
+1. `core/db/src/schema/*.ts` → `pnpm db:generate` → миграция в `task/migrator/migrations`.
+2. Повысить `EXPECTED_SCHEMA_VERSION`.
+3. Обновить репозитории и `Change Impact Checklist` в AGENTS.md.
+
+### F) Добавить компонент в UI-кит
+1. Сначала требование и сценарии в спеке `ui-kit` (доступность, языки, узкий экран), потом код.
+2. Файл в `core/ui/src/components/`; интерактивный — с `'use client'` и на примитиве Radix, если такой есть.
+3. Только токены из `tokens.css`; новый цвет — сначала токен с проверкой контраста (текст ≥ 4.5:1, рамки полей ≥ 3:1).
+4. Подписи кнопок и сообщений — в `uiStrings` на трёх языках.
+5. Экспорт в `core/ui/src/index.ts`, пример во всех состояниях на `/ui-kit`.
+6. `pnpm --filter @ayon/ui build` и `next build` в `app/web`.
+
+## 7) Known Pitfalls
+
+1. Правки в `core/*` или `lib/*` «не видны», пока не пересобран пакет (`pnpm build`).
+2. Повтор события outbox — норма, а не ошибка: обработчик обязан это выдерживать.
+3. Ключи `FIELD_*` потеряны — пароли серверов не восстановить. Храните их в менеджере секретов с резервной копией.
+4. Класс кита есть в коде, но не работает — в `globals.css` приложения нет `@source` на `core/ui/src`, и Tailwind его не сгенерировал.

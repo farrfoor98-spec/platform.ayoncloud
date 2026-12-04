@@ -1,0 +1,41 @@
+/**
+ * Типизированный HTTP-клиент поверх карты схем.
+ * Карта: { 'GET /orders/:id': { params, query, body, response } } — каждое поле zod-схема.
+ * Ничего не знает о хостинге: проект передаёт свою карту.
+ */
+import { z, type ZodTypeAny } from 'zod';
+
+export interface RouteSchema {
+  params?: ZodTypeAny;
+  query?: ZodTypeAny;
+  body?: ZodTypeAny;
+  response: ZodTypeAny;
+}
+export type RouteMap = Record<string, RouteSchema>;
+
+type In<R extends RouteSchema> =
+  (R['params'] extends ZodTypeAny ? { params: z.input<R['params']> } : {}) &
+  (R['query'] extends ZodTypeAny ? { query?: z.input<R['query']> } : {}) &
+  (R['body'] extends ZodTypeAny ? { body: z.input<R['body']> } : {});
+
+export class FetchError extends Error {
+  constructor(public readonly status: number, public readonly body: unknown) { super(`HTTP ${status}`); }
+}
+
+export function createFetcher<M extends RouteMap>(routes: M, opts: { baseUrl: string; headers?: () => Record<string, string> }) {
+  return async function call<K extends keyof M & string>(route: K, input: In<M[K]>): Promise<z.output<M[K]['response']>> {
+    const [method, pattern] = route.split(' ');
+    const i = input as { params?: Record<string, string>; query?: Record<string, string>; body?: unknown };
+    const path = pattern.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(String(i.params?.[k] ?? '')));
+    const qs = i.query ? '?' + new URLSearchParams(i.query).toString() : '';
+    const res = await fetch(opts.baseUrl + path + qs, {
+      method,
+      credentials: 'include',
+      headers: { 'content-type': 'application/json', ...(opts.headers?.() ?? {}) },
+      body: i.body === undefined ? undefined : JSON.stringify(routes[route].body?.parse(i.body) ?? i.body),
+    });
+    const json: unknown = res.status === 204 ? undefined : await res.json();
+    if (!res.ok) throw new FetchError(res.status, json);
+    return routes[route].response.parse(json);
+  };
+}
