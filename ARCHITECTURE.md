@@ -130,7 +130,7 @@ flowchart TB
 3. Уже выданные услуги остаются на прежнем провайдере (требование `service-provisioning`).
 
 ### C) Добавить маршрут API
-1. Схема в `core/schema/src/index.ts`, запись в `ApiSchemas`.
+1. Схема в `core/schema/src/<область>/<область>.schemas.ts`, запись в `<область>.routes.ts` (попадает в `ApiSchemas`).
 2. Контроллер в `packages/app/api/src/modules/<module>/`.
 3. Если меняются данные — репозиторий в `core/repository`, событие в outbox при необходимости.
 

@@ -8,11 +8,10 @@ import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
 import { ApiErrorFilter } from './http';
 import { AccountsController, AdminAuthController, AdminUsersController, AuthController } from './auth.controller';
-import { AccountProfileController, AdminReviewsController } from './moderation.controller';
 
 /** Вход, регистрация, сессии и проверка доступа (change add-auth). Guard и фильтр ошибок — глобальные. */
 @Module({
-  controllers: [AuthController, AccountProfileController, AccountsController, AdminAuthController, AdminUsersController, AdminReviewsController],
+  controllers: [AuthController, AccountsController, AdminAuthController, AdminUsersController],
   providers: [
     { provide: UsersRepository, useFactory: (db: Db, c: FieldCrypto) => new UsersRepository(db, c), inject: [DB, FIELD_CRYPTO] },
     { provide: ModerationRepository, useFactory: (db: Db, c: FieldCrypto) => new ModerationRepository(db, c), inject: [DB, FIELD_CRYPTO] },

@@ -1,10 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { type Db, type Tx, sessions, users } from '@ayon/db';
-import type { Role, SessionKind } from '@ayon/types';
+import type { SessionKind } from '@ayon/types';
 import { isSessionAlive, sessionHardExpiry, shouldTouchSession } from '@ayon/domain';
-
-export interface SessionInfo { id: string; userId: string; kind: SessionKind; role: Role; remember: boolean; expiresAt: Date }
+import type { SessionInfo } from './sessions.types';
 
 const hash = (token: string) => createHash('sha256').update(token, 'utf8').digest('base64url');
 

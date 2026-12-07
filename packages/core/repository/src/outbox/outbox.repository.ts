@@ -1,8 +1,7 @@
 import { sql, eq } from 'drizzle-orm';
 import { type Db, type Tx, outboxEvents } from '@ayon/db';
 import type { OutboxEventKind } from '@ayon/types';
-
-export interface ClaimedEvent { id: string; kind: OutboxEventKind; aggregateId: string; payload: unknown; attempts: number }
+import type { ClaimedEvent } from './outbox.types';
 
 const MAX_ATTEMPTS = 8;
 

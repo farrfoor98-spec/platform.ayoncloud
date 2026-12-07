@@ -7,9 +7,9 @@ import { AccountProfileBody, IdParams, ReturnReviewBody } from '@ayon/schema';
 import { ModerationRepository } from '@ayon/repository';
 import { MODERATOR_ROLES } from '@ayon/domain';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
-import { Auth, Client, Staff, type AuthContext } from './auth.guard';
-import { validateAccountData } from './auth.service';
-import { parse } from './http';
+import { Auth, Client, Staff, type AuthContext } from '../auth/auth.guard';
+import { validateAccountData } from '../auth/auth.service';
+import { parse } from '../auth/http';
 
 /** Текущий аккаунт клиента: из X-Account-Id или единственный. */
 function currentAccount(a: AuthContext): string {

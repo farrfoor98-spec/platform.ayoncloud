@@ -4,23 +4,10 @@ import type { AccountKind, AccountReviewStatus, Locale, Role } from '@ayon/types
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
 import { MODERATOR_ROLES, canEditProfile, nextReviewStatus, normalizeEmail, normalizeReviewComment } from '@ayon/domain';
-import { OutboxRepository } from './outbox.repository';
-import type { IdentityDocument } from './users.repository';
-
-/** Данные аккаунта, которые клиент указал при регистрации и исправляет после возврата. */
-export interface AccountProfileInput {
-  fullName: string; email: string;
-  person?: IdentityDocument;
-  company?: { name: string; taxId: string; legalAddress: string };
-}
-
-export interface ReviewSms { phone: string; locale: Locale }
-
-const isUnique = (e: unknown, constraint: string) => {
-  const err = e as { code?: string; constraint_name?: string; cause?: { code?: string; constraint_name?: string } };
-  const c = err.cause ?? err;
-  return c.code === '23505' && c.constraint_name === constraint;
-};
+import { OutboxRepository } from '../outbox/outbox.repository';
+import { isUniqueViolation as isUnique } from '../shared/pg-errors';
+import type { IdentityDocument } from '../users/users.types';
+import type { AccountProfileInput, ReviewSms } from './moderation.types';
 
 const isModerator = (role: Role) => (MODERATOR_ROLES as readonly string[]).includes(role);
 

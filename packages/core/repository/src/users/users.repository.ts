@@ -1,28 +1,16 @@
 import * as argon2 from 'argon2';
 import { authenticator } from 'otplib';
-import { and, asc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { type Db, type Tx, users, accounts, accountMembers, auditLog, sessions } from '@ayon/db';
 import type { AccountKind, Role, StaffRole } from '@ayon/types';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
 import { MODERATOR_ROLES, STAFF_ROLES, assertPasswordStrong, isStaffRole, normalizeEmail, normalizePhone, registerLoginFailure } from '@ayon/domain';
+import { isUniqueViolation as isUnique } from '../shared/pg-errors';
+import type { IdentityDocument, LoginUser, RegisterClientInput } from './users.types';
 
 authenticator.options = { window: 1, step: 30, digits: 6 };
 const TOTP_ISSUER = 'AYON cloud';
-
-/** Паспорт частного лица. Хранится зашифрованным в accounts. */
-export interface IdentityDocument { passportNumber: string; issuedBy: string; issuedAt: string; birthDate: string }
-
-export interface LoginUser {
-  id: string; role: Role; email: string; fullName: string; passwordHash: string; totpEnabled: boolean;
-  mustChangePassword: boolean; failedLoginCount: number; lockedUntil: Date | null; blockedAt: Date | null;
-}
-
-export interface RegisterClientInput {
-  phone: string; kind: AccountKind; fullName: string; email: string; password: string; locale?: string; now?: Date;
-  person?: IdentityDocument;
-  company?: { name: string; taxId: string; legalAddress: string };
-}
 
 const loginCols = {
   id: users.id, role: users.role, email: users.email, fullName: users.fullName, passwordHash: users.passwordHash,
@@ -31,12 +19,6 @@ const loginCols = {
 };
 type LoginRow = { [K in keyof typeof loginCols]: (typeof users.$inferSelect)[K extends 'totpEnabledAt' ? 'totpEnabledAt' : K] };
 const toLogin = (r: LoginRow): LoginUser => ({ ...r, totpEnabled: !!r.totpEnabledAt });
-
-const isUnique = (e: unknown, constraint: string) => {
-  const err = e as { code?: string; constraint_name?: string; constraint?: string; cause?: { code?: string; constraint_name?: string } };
-  const c = err.cause ?? err;
-  return c.code === '23505' && (c.constraint_name ?? err.constraint) === constraint;
-};
 
 /**
  * Пользователи: регистрация, пароли, второй фактор, сотрудники, поиск клиентов.
