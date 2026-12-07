@@ -50,7 +50,7 @@ export function AppShell({ account, groups, sidebarFooter, children, brand }: {
   const locale = useLocale();
   return (
     <div className="min-h-dvh bg-page md:p-7">
-      <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-[1320px] flex-col overflow-hidden bg-surface md:flex-row md:rounded-2xl md:border md:border-line">
+      <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-surface md:flex-row md:rounded-2xl md:border md:border-line">
         <div className="flex items-center justify-between border-b border-line px-4 py-2 md:hidden">
           {brand}
           <RD.Root>

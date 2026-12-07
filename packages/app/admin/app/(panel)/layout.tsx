@@ -1,0 +1,55 @@
+'use client';
+/** Страницы админки — только сотрудникам после входа с кодом из приложения. Пункты меню — по роли. */
+import { useEffect, useState, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { AccountSwitcher, AppShell, LocaleProvider, type NavGroup } from '@ayon/ui';
+import { at, staffRoleLabel } from '@ayon/dictionary';
+import type { StaffRole } from '@ayon/types';
+import { LOCALE, ayon, formError } from '../_lib/api';
+import { MeContext, loadMe, type Me } from '../_lib/me';
+import { CheckIcon, LogoutIcon, UserIcon, UsersIcon } from '../_lib/icons';
+
+export default function PanelLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const path = usePathname();
+  const [me, setMe] = useState<Me | null>(null);
+
+  useEffect(() => {
+    loadMe().then(setMe, (e) => { if ([401, 403].includes(formError(e).status)) router.replace('/login'); });
+  }, [router]);
+
+  async function logout() {
+    await ayon('POST /v1/admin/auth/logout', {}).catch(() => undefined);
+    router.replace('/login');
+  }
+
+  if (!me) return null;
+  // Группы и иконки — по артборду F-AdminClients; «Сотрудники» видит только администратор, «Проверка клиентов» — модератор и администратор.
+  const moderates = me.role === 'moderator' || me.role === 'admin';
+  const groups: NavGroup[] = [
+    { title: at('accountingMenu', LOCALE), items: [
+      { href: '/clients', label: at('clientsTitle', LOCALE), icon: <UsersIcon />, active: path === '/clients' },
+      ...(moderates ? [{ href: '/reviews', label: at('reviewsTitle', LOCALE), icon: <CheckIcon />, active: path === '/reviews' }] : []),
+    ] },
+    ...(me.role === 'admin' ? [{ title: at('settingsMenu', LOCALE), items: [{ href: '/staff', label: at('staffTitle', LOCALE), icon: <UserIcon />, active: path === '/staff' }] }] : []),
+  ];
+  const role = staffRoleLabel[me.role as StaffRole]?.[LOCALE] ?? me.role;
+  return (
+    <LocaleProvider locale={LOCALE}>
+      <MeContext.Provider value={me}>
+        <AppShell
+          brand={<span className="text-lg font-semibold text-brand">{at('brand', LOCALE)}</span>}
+          account={<AccountSwitcher name={me.fullName} subtitle={at('staffTeam', LOCALE, { role })} initial={me.fullName.slice(0, 1).toUpperCase()} />}
+          groups={groups}
+          sidebarFooter={
+            <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base text-body hover:bg-surface">
+              <LogoutIcon />{at('logout', LOCALE)}
+            </button>
+          }
+        >
+          {children}
+        </AppShell>
+      </MeContext.Provider>
+    </LocaleProvider>
+  );
+}

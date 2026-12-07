@@ -1,11 +1,12 @@
-import { pgTable, text, boolean, uuid, pgEnum, primaryKey, timestamp, integer } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { type AnyPgColumn, pgTable, text, boolean, uuid, pgEnum, primaryKey, timestamp, integer, uniqueIndex, index } from 'drizzle-orm/pg-core';
 import { id, timestamps } from './_common';
 
-export const roleEnum = pgEnum('role', ['client', 'engineer', 'accountant', 'admin']);
+export const roleEnum = pgEnum('role', ['client', 'engineer', 'accountant', 'moderator', 'admin']);
 
 export const users = pgTable('users', {
   id: id(),
-  email: text('email').notNull().unique(),
+  email: text('email').notNull().unique(),          // всегда в нижнем регистре
   phoneEncrypted: text('phone_encrypted'),         // lib/field-crypto
   phoneHash: text('phone_hash'),                   // слепой индекс для поиска по телефону
   fullName: text('full_name').notNull(),
@@ -14,8 +15,18 @@ export const users = pgTable('users', {
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   role: roleEnum('role').notNull().default('client'),
   locale: text('locale').notNull().default('ru'),    // ru | tg | en
+  // --- вход (change add-auth)
+  totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }), // null — второй фактор не подключён
+  mustChangePassword: boolean('must_change_password').notNull().default(false),
+  failedLoginCount: integer('failed_login_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+  blockedAt: timestamp('blocked_at', { withTimezone: true }),
+  termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),
+  passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }).notNull().defaultNow(),
   ...timestamps,
-});
+}, (t) => ({
+  phoneHashUq: uniqueIndex('users_phone_hash_uq').on(t.phoneHash).where(sql`phone_hash IS NOT NULL`),
+}));
 
 /**
  * Аккаунт — тот, кому принадлежат услуги и счета: частное лицо или компания.
@@ -28,10 +39,19 @@ export const accounts = pgTable('accounts', {
   taxId: text('tax_id'),                 // ИНН компании
   legalAddress: text('legal_address'),
   bankDetailsEncrypted: text('bank_details_encrypted'),
+  identityDocumentEncrypted: text('identity_document_encrypted'), // паспорт частного лица (JSON) — только через репозиторий
   balanceCache: integer('balance_cache').notNull().default(0), // дирамы; истина — в ledger_entries
   isBlocked: boolean('is_blocked').notNull().default(false),
+  // --- проверка данных модератором (change add-auth, spec account-moderation)
+  reviewStatus: text('review_status', { enum: ['pending', 'returned', 'approved'] }).notNull().default('pending'),
+  reviewComment: text('review_comment'),           // что исправить; виден клиенту, пока статус returned
+  submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(), // порядок очереди
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  reviewedBy: uuid('reviewed_by').references((): AnyPgColumn => users.id),
   ...timestamps,
-});
+}, (t) => ({
+  reviewQueue: index('accounts_review_queue_idx').on(t.reviewStatus, t.submittedAt),
+}));
 
 export const accountMembers = pgTable('account_members', {
   accountId: uuid('account_id').notNull().references(() => accounts.id),

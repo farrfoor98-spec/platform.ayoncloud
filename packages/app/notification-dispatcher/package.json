@@ -2,10 +2,26 @@
   "name": "@ayon/notification-dispatcher",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit", "start": "node dist/index.js" },
-  "dependencies": {
-    "@ayon/api": "workspace:*", "@ayon/types": "workspace:*", "@ayon/repository": "workspace:*", "@ayon/db": "workspace:*", "@ayon/lib-logger": "workspace:*",
-    "@nestjs/core": "^10.4.0", "@nestjs/common": "^10.4.0", "reflect-metadata": "^0.2.2"
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "test": "tsc -p tsconfig.json && node --test test/"
   },
-  "devDependencies": { "typescript": "^5.6.3", "@types/node": "^22.0.0" }
+  "dependencies": {
+    "@ayon/api": "workspace:*",
+    "@ayon/types": "workspace:*",
+    "@ayon/repository": "workspace:*",
+    "@ayon/db": "workspace:*",
+    "@ayon/lib-logger": "workspace:*",
+    "@nestjs/core": "^10.4.0",
+    "@nestjs/common": "^10.4.0",
+    "reflect-metadata": "^0.2.2",
+    "@ayon/domain": "workspace:*",
+    "@ayon/dictionary": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "@types/node": "^22.0.0"
+  }
 }

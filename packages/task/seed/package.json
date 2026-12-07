@@ -10,7 +10,10 @@
     "start": "node --env-file-if-exists=../../../.env dist/index.js"
   },
   "dependencies": {
-    "@ayon/db": "workspace:*"
+    "@ayon/db": "workspace:*",
+    "@ayon/repository": "workspace:*",
+    "@ayon/lib-field-crypto": "workspace:*",
+    "drizzle-orm": "^0.36.0"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

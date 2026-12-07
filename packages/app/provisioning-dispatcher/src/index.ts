@@ -7,12 +7,14 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule, ProvisioningService, DB } from '@ayon/api';
 import { OutboxRepository } from '@ayon/repository';
+import { assertNoDevOtpInProduction } from '@ayon/domain';
 import { createLogger } from '@ayon/lib-logger';
 
 const log = createLogger('provisioning-dispatcher');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
+  assertNoDevOtpInProduction();
   const app = await NestFactory.createApplicationContext(AppModule, { logger: false });
   const outbox = new OutboxRepository(app.get(DB));
   const provisioning = app.get(ProvisioningService);
