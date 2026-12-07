@@ -1,7 +1,11 @@
-export * from './outbox.repository';
-export * from './credentials.repository';
-export * from './otp.repository';
-export * from './sessions.repository';
-export * from './users.repository';
-export * from './moderation.repository';
+/**
+ * Доступ к данным. Одна папка — одна сущность: <имя>.repository.ts (класс), <имя>.types.ts (типы входа и выхода), index.ts.
+ * Шифрование персональных данных и аудит чувствительных действий — внутри репозиториев.
+ */
+export * from './outbox';
+export * from './credentials';
+export * from './otp';
+export * from './sessions';
+export * from './users';
+export * from './moderation';
 // orders, billing (ledger + payments с идемпотентностью), services, regions — по change add-phase1-order-flow

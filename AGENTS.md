@@ -35,18 +35,19 @@
   - Кабинет клиента: `packages/app/web/app/**`
   - Админка: `packages/app/admin/app/**`
 - Домен (`packages/core/*`):
-  - Типы и перечисления: `core/types/src/index.ts`
-  - Схемы API и карта маршрутов `ApiSchemas`: `core/schema/src/index.ts`
+  - Типы и перечисления: `core/types/src/<область>/*.types.ts`, коды ошибок — `*.errors.ts`
+  - Схемы API: `core/schema/src/<область>/<область>.schemas.ts`, маршруты — `<область>.routes.ts`, карта `ApiSchemas` собирается в `core/schema/src/index.ts`
   - Схема базы: `core/db/src/schema/*.ts`
   - Доступ к данным (шифрование внутри): `core/repository/src/**`
-  - Правила (переходы статусов, цена) и порты провайдеров: `core/domain/src/**`
-  - Подписи ru/tg/en: `core/dictionary/src/index.ts`
-  - Клиент API: `core/sdk/src/index.ts`
+  - Правила (переходы статусов, цена) и порты провайдеров: `core/domain/src/<область>/*.rules.ts`, `core/domain/src/ports/*`
+  - Подписи ru/tg/en: `core/dictionary/src/<область>/*.labels.ts`, `*.texts.ts`, `*.errors.ts`
+  - Клиент API: `core/sdk/src/client/`, разбор ошибок — `core/sdk/src/errors/`
   - UI-кит: токены `core/ui/src/styles/tokens.css`, компоненты `core/ui/src/components/*`, витрина `app/web/app/ui-kit` (`/ui-kit`)
 - Провайдеры (`packages/provider/*`): `provisioner-*`, `registrar-*`, `payment-*`
 - Техническая основа (`packages/lib/*`): `errors`, `fetcher`, `field-crypto`, `logger`
 - Задачи (`packages/task/*`): `migrator` (миграции в `migrations/`), `seed`
 - Инфраструктура: `infra/docker-compose.yml`
+- Раскладка кода внутри пакета: `src/<область>/<тема>.<вид>.ts` + `index.ts`, общее — `src/shared/`. Полное правило — `openspec/config.yaml` → context.
 
 ## Generated / Do Not Edit
 

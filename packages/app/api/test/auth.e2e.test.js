@@ -1,5 +1,5 @@
 // E2E-тесты HTTP API входа на Postgres (база ayon_test).
-// Сценарии: openspec/changes/add-auth/specs/*/spec.md — названия тестов повторяют названия сценариев.
+// Сценарии: openspec/specs/{phone-verification,client-onboarding,client-auth,staff-auth,auth-sessions}/spec.md — названия тестов повторяют названия сценариев.
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');

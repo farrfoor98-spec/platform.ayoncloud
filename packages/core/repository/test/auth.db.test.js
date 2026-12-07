@@ -1,5 +1,5 @@
 // Интеграционные тесты репозиториев входа на Postgres (база ayon_test).
-// Сценарии: openspec/changes/add-auth/specs/{phone-verification,client-onboarding,client-auth,staff-auth,auth-sessions}.
+// Сценарии: openspec/specs/{phone-verification,client-onboarding,client-auth,staff-auth,auth-sessions}.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { eq, desc } = require('drizzle-orm');

@@ -1,5 +1,5 @@
 // E2E-тесты модерации аккаунтов на Postgres (база ayon_test).
-// Сценарии: openspec/changes/add-auth/specs/account-moderation/spec.md (+ «Admin creates moderator» из staff-auth).
+// Сценарии: openspec/specs/account-moderation/spec.md (+ «Admin creates moderator» из staff-auth).
 // Маршрутов заказа ещё нет (change add-phase1-order-flow), поэтому «Ordering requires approval» проверяется
 // на пробном маршруте с теми же декораторами, что получит создание заказа: @Client() @ApprovedAccount().
 require('reflect-metadata');

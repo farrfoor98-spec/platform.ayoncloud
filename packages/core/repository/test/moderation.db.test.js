@@ -1,5 +1,5 @@
 // Интеграционные тесты модерации аккаунтов на Postgres (база ayon_test).
-// Сценарии: openspec/changes/add-auth/specs/account-moderation.
+// Сценарии: openspec/specs/account-moderation.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { eq, and } = require('drizzle-orm');

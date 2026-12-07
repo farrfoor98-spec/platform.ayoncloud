@@ -15,6 +15,22 @@ context: |
   Слои и правила зависимостей: ARCHITECTURE.md. Порядок работы: AGENTS.md.
   Языки интерфейса: ru, tg, en. Деньги — целые дирамы (1 сомони = 100 дирамов).
 
+  Раскладка кода в пакетах (core/types, schema, dictionary, domain, repository, sdk; app/api):
+  папка на предметную область, внутри — отдельный файл на каждый вид кода.
+    src/<область>/<тема>.<вид>.ts + src/<область>/index.ts (реэкспорт папки)
+    src/index.ts — только реэкспорт папок (и сборка общих карт вроде ApiSchemas)
+    src/shared/ — общее для нескольких областей
+  Области: auth, moderation, orders, services, regions, outbox, credentials, sessions, otp, users, shared.
+  Виды: types (zod-перечисления и типы), errors (коды и тексты ошибок), schemas (DTO и тела запросов),
+  routes (маршруты области для ApiSchemas), labels (подписи перечислений), texts (тексты экранов),
+  rules (чистые правила домена), repository (доступ к данным), controller, service, module, guard (app/api).
+  Пример: core/types/src/auth/auth.types.ts, core/schema/src/moderation/moderation.routes.ts,
+  core/domain/src/auth/otp.rules.ts, core/repository/src/users/users.repository.ts + users.types.ts,
+  app/api/src/modules/moderation/moderation.controller.ts.
+  Потребители импортируют только корень пакета (@ayon/<пакет>), без глубоких путей.
+  core/db/src/schema/<область>.ts, core/ui/src/components/<Компонент> и маленькие пакеты lib/*, provider/*, task/*
+  (один файл index.ts) остаются как есть, пока не вырастут.
+
 rules:
   proposal:
     - Указывай, что НЕ входит в изменение (Non-Goals или отдельный пункт).
@@ -26,11 +42,13 @@ rules:
     - Персональные данные и пароли — отдельное требование о хранении и показе.
   design:
     - Назови слой (app/core/provider/lib/task) для каждого нового кода.
+    - Новый код называй по раскладке из context — src/<область>/<тема>.<вид>.ts; новая область — новая папка с index.ts.
     - "Раздел «Экраны» таблицей: экран, артборд из канвы «Финальный стиль» (F-…), компоненты @ayon/ui, состояния (загрузка, пусто, ошибка) с точными текстами."
     - Если маршрутов API больше одного — раздел «API» таблицей с доступом и кодами ошибок.
     - Любое событие между процессами — только через outbox, с указанием вида события.
   tasks:
     - Задача не больше 4 часов работы.
+    - В задаче указывай файлы по раскладке src/<область>/<тема>.<вид>.ts, а не src/index.ts.
     - "Группы по порядку: основа/данные → API → экраны → проверка."
     - "Последняя группа — проверка: pnpm check и сценарии из specs."
 
