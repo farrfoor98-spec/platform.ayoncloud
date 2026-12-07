@@ -1,4 +1,4 @@
-// Сценарии из openspec/changes/add-auth/specs: phone-verification, client-auth, auth-sessions, client-onboarding.
+// Сценарии из openspec/specs: phone-verification, client-auth, auth-sessions, client-onboarding.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const d = require('../dist/index.js');

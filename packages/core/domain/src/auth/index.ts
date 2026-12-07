@@ -1,6 +1,6 @@
 /**
  * Правила входа и регистрации (change add-auth). Чистые функции без базы.
- * Значения — openspec/changes/add-auth/design.md → Open Questions.
+ * Значения — openspec/changes/archive/2026-12-07-add-auth/design.md → Open Questions.
  */
 export * from './phone.rules';
 export * from './otp.rules';

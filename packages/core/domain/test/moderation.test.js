@@ -1,4 +1,4 @@
-// Правила spec account-moderation (openspec/changes/add-auth).
+// Правила spec account-moderation (openspec/specs/account-moderation).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const d = require('../dist/index.js');

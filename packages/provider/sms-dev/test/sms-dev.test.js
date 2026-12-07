@@ -1,4 +1,4 @@
-// openspec/changes/add-auth/design.md → решение 8: sms-dev в production не работает.
+// openspec/changes/archive/2026-12-07-add-auth/design.md → решение 8: sms-dev в production не работает.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { DevSmsGateway } = require('../dist/index.js');
