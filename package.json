@@ -9,7 +9,7 @@
     "test": "turbo run test",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:paths": "node scripts/check-paths.mjs",
-    "check": "pnpm check:boundaries && pnpm check:paths && pnpm typecheck && pnpm --filter @ayon/ui test && openspec validate --all --strict",
+    "check": "pnpm check:boundaries && pnpm check:paths && pnpm typecheck && pnpm --filter @ayon/ui --filter @ayon/domain --filter @ayon/sms-dev --filter @ayon/notification-dispatcher test && openspec validate --all --strict",
     "docker": "docker compose -f infra/docker-compose.yml up -d",
     "db:generate": "pnpm --filter @ayon/db generate",
     "db:migrate": "pnpm --filter @ayon/migrator start",

@@ -33,7 +33,7 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
 export function PageBody({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
     <>
-      <main className="flex w-full max-w-[1040px] flex-1 flex-col gap-4 px-4 py-6 md:px-8">{children}</main>
+      <main className="flex w-full max-w-[1400px] flex-1 flex-col gap-4 px-4 py-6 md:px-8">{children}</main>
       {footer}
     </>
   );

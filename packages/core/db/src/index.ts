@@ -5,16 +5,18 @@ import * as catalog from './schema/catalog';
 import * as orders from './schema/orders';
 import * as billing from './schema/billing';
 import * as support from './schema/support';
+import * as auth from './schema/auth';
 
-export const schema = { ...accounts, ...catalog, ...orders, ...billing, ...support };
+export const schema = { ...accounts, ...catalog, ...orders, ...billing, ...support, ...auth };
 export * from './schema/accounts';
 export * from './schema/catalog';
 export * from './schema/orders';
 export * from './schema/billing';
 export * from './schema/support';
+export * from './schema/auth';
 
 /** Версия схемы, которую ожидает код. Приложения отказываются стартовать на более старой базе. */
-export const EXPECTED_SCHEMA_VERSION = 1;
+export const EXPECTED_SCHEMA_VERSION = 2;
 
 export function createDb(url: string) {
   return drizzle(postgres(url, { max: 10 }), { schema });

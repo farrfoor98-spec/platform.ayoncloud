@@ -8,6 +8,20 @@
       "when": 1796294078600,
       "tag": "0000_lucky_medusa",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796405092683,
+      "tag": "0001_demonic_alex_power",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796633753164,
+      "tag": "0002_moaning_expediter",
+      "breakpoints": true
     }
   ]
 }

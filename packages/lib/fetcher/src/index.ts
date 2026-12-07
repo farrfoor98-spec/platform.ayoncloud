@@ -34,7 +34,9 @@ export function createFetcher<M extends RouteMap>(routes: M, opts: { baseUrl: st
       headers: { 'content-type': 'application/json', ...(opts.headers?.() ?? {}) },
       body: i.body === undefined ? undefined : JSON.stringify(routes[route].body?.parse(i.body) ?? i.body),
     });
-    const json: unknown = res.status === 204 ? undefined : await res.json();
+    // 202/204 и пустое тело — undefined.
+    const text = res.status === 204 ? '' : await res.text();
+    const json: unknown = text ? JSON.parse(text) : undefined;
     if (!res.ok) throw new FetchError(res.status, json);
     return routes[route].response.parse(json);
   };
