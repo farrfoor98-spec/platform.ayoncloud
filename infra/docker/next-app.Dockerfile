@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Образ Next-приложения (web, admin) в режиме standalone.
 #   APP — имя пакета (@ayon/web), APP_DIR — папка (packages/app/web), PORT — порт приложения,
 #   NEXT_PUBLIC_API_URL — адрес API для браузера (вшивается при сборке), GIT_SHA — коммит для /healthz.

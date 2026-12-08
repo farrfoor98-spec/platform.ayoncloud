@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Образ Node-приложения монорепозитория: api, provisioning-dispatcher, notification-dispatcher, migrator.
 # Собирается на сервере staging (infra/staging/compose.yml); команду запуска задаёт compose.
 #   APP — имя пакета (@ayon/api), GIT_SHA — коммит для /healthz.

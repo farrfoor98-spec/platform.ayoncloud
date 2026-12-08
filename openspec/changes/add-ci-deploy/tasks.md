@@ -21,7 +21,7 @@
 
 ## 4. Staging
 
-- [ ] 4.1 Сервер Ubuntu: Docker, пользователь `deploy`, SSH-ключи разработчиков, клон репозитория в `/srv/ayon/repo`, `/etc/ayon/staging.env`, Caddy (выполняет владелец сервера)
+- [x] 4.1 Сервер Ubuntu: Docker, пользователь `deploy`, SSH-ключи разработчиков, клон репозитория в `/srv/ayon/repo`, `/etc/ayon/staging.env`, Caddy (выполняет владелец сервера)
 - [x] 4.2 `infra/staging/compose.yml`: приложения с `TAG`, Postgres 16, Redis 7 с паролем без внешнего порта, Caddy
 - [x] 4.3 `infra/staging/deploy.sh <sha>`: `flock`, сборка → миграции → перезапуск → `/healthz` до 2 минут → откат по `current`, очистка старых образов
 - [x] 4.4 `scripts/deploy-staging.mjs` и `pnpm deploy:staging`: `sha` из `origin/main`, проверка статуса `ci/local`, запуск `deploy.sh` по SSH с выводом в терминал, сообщение в Telegram (если настроен)
