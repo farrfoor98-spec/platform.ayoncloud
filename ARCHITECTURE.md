@@ -52,6 +52,12 @@ flowchart TB
 - `task/migrator` — единственный, кто меняет схему базы в staging и production.
 - `task/seed` — начальные регионы и скидки; повторный запуск безопасен.
 
+### Проверка и выкладка (spec `delivery`)
+- Проверка — `pnpm ci:local` на машине разработчика (Windows): сборка, `gitleaks`, `pnpm check`, миграции и e2e на чистых Postgres/Redis (`infra/ci/compose.yml`). Результат — статус `ci/local` у коммита; без него PR в `main` не сливается.
+- Staging — сервер Ubuntu, `infra/staging/compose.yml` за Caddy. Выкладка — `pnpm deploy:staging` (только проверенный коммит `main`) → по SSH `infra/staging/deploy.sh <sha>`: сборка образов на сервере → `migrator` → перезапуск → ожидание `/healthz` до 2 минут → откат на версию из `/srv/ayon/current`.
+- `GET /healthz` есть у всех приложений; `api` и диспетчеры (порт `HEALTH_PORT`) отдают ещё версию схемы и 503, если база недоступна или схема старая. При старте они сверяют схему (`assertSchemaVersion` из `core/db`) и не запускаются на старой.
+- Секреты staging — `/etc/ayon/staging.env` на сервере; `DATABASE_URL` и `REDIS_URL` compose собирает из паролей. Копии базы — `infra/staging/backup.sh` (ежедневно, `age`, 14 дней; `--verify` раз в месяц).
+
 ## 3) Layer Ownership
 
 | Слой | Что внутри | Может зависеть от | Не может |
@@ -141,7 +147,8 @@ flowchart TB
 
 ### E) Изменить схему базы
 1. `core/db/src/schema/*.ts` → `pnpm db:generate` → миграция в `task/migrator/migrations`.
-2. Повысить `EXPECTED_SCHEMA_VERSION`.
+2. Повысить `EXPECTED_SCHEMA_VERSION` в `core/db/src/schema-version.ts` до номера новой миграции.
+   Миграции только расширяющие (новые колонки допускают NULL), удаление — следующим релизом: так откат на staging безопасен.
 3. Обновить репозитории и `Change Impact Checklist` в AGENTS.md.
 
 ### F) Добавить компонент в UI-кит
@@ -158,3 +165,5 @@ flowchart TB
 2. Повтор события outbox — норма, а не ошибка: обработчик обязан это выдерживать.
 3. Ключи `FIELD_*` потеряны — пароли серверов не восстановить. Храните их в менеджере секретов с резервной копией.
 4. Класс кита есть в коде, но не работает — в `globals.css` приложения нет `@source` на `core/ui/src`, и Tailwind его не сгенерировал.
+5. Staging не стартует с `AUTH_DEV_OTP_CODE is set while NODE_ENV=production` — в `staging.env` нет `NODE_ENV=staging` (образы по умолчанию production).
+6. Внутри контейнера `localhost` — сам контейнер: адреса сервисов staging — по имени (`postgres`, `redis`, `api`).
