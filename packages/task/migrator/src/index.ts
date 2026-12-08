@@ -13,4 +13,15 @@ async function main() {
   await client.end();
 }
 // Только текст ошибки: его последние строки уходят в сообщение «миграция не прошла» (infra/staging/deploy.sh).
-main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
+// У ошибок подключения (AggregateError, ECONNREFUSED) message бывает пустым — тогда код и адрес.
+function describe(e: unknown): string {
+  const first = e instanceof AggregateError && e.errors.length ? e.errors[0] : e;
+  if (!(first instanceof Error)) return String(first);
+  const x = first as Error & { code?: string; address?: string; port?: number };
+  return x.message || [x.code, x.address && `${x.address}:${x.port}`].filter(Boolean).join(' ') || String(first);
+}
+async function run() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL не задан');
+  await main();
+}
+run().catch((e) => { console.error(`Миграции: ${describe(e)}`); process.exit(1); });
