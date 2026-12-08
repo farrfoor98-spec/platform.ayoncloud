@@ -56,6 +56,17 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  # Разовый контейнер: регионы, скидки и первый администратор (SEED_ADMIN_*). Запуск — infra/staging/seed.sh.
+  seed:
+    profiles: [tools]
+    image: ayon-seed:${TAG}
+    build: { <<: *node-build, args: { APP: "@ayon/seed", GIT_SHA: "${TAG}" } }
+    env_file: ${STAGING_ENV:-/etc/ayon/staging.env}
+    environment: *urls
+    command: ["node", "packages/task/seed/dist/index.js"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
   api:
     <<: *app
     image: ayon-api:${TAG}

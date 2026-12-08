@@ -55,4 +55,11 @@ command="/srv/ayon/repo/infra/staging/deploy.sh",no-port-forwarding,no-agent-for
 С Windows: `pnpm deploy:staging` (коммит `main` с зелёным `ci/local`). Или на сервере:
 `/srv/ayon/repo/infra/staging/deploy.sh <полный sha>`.
 
+После первой выкладки — начальные данные и первый администратор (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` из staging.env;
+при первом входе он меняет пароль и подключает аутентификатор). Повторный запуск безопасен:
+
+```bash
+sudo -u deploy /srv/ayon/repo/infra/staging/seed.sh
+```
+
 Текущая версия — `/srv/ayon/current`; рабочие копии последних 5 версий — `/srv/ayon/src/<sha>`.
