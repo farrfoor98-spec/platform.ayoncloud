@@ -11,7 +11,14 @@ curl -fsSL https://get.docker.com | sudo sh
 sudo useradd -m -s /bin/bash deploy && sudo usermod -aG docker deploy
 sudo mkdir -p /srv/ayon/src /srv/ayon/backups /etc/ayon && sudo chown -R deploy:deploy /srv/ayon
 
-# Клон репозитория (доступ на чтение: deploy key в GitHub → Settings → Deploy keys)
+# Доступ сервера к GitHub: ключ deploy → GitHub → Settings → Deploy keys (без права записи)
+sudo -u deploy ssh-keygen -t ed25519 -f /home/deploy/.ssh/github_ayon -N "" -C "ayon-staging"
+sudo -u deploy cat /home/deploy/.ssh/github_ayon.pub
+printf 'Host github.com\n  IdentityFile /home/deploy/.ssh/github_ayon\n  IdentitiesOnly yes\n' | sudo -u deploy tee /home/deploy/.ssh/config >/dev/null
+sudo chmod 600 /home/deploy/.ssh/config
+sudo -u deploy ssh -o StrictHostKeyChecking=accept-new -T git@github.com   # «successfully authenticated»
+
+# Клон репозитория
 sudo -u deploy git clone git@github.com:farrfoor98-spec/platform.ayoncloud.git /srv/ayon/repo
 
 # Секреты: по образцу infra/staging/staging.env.example
@@ -19,7 +26,10 @@ sudo install -o deploy -g deploy -m 600 /dev/null /etc/ayon/staging.env
 sudo -u deploy nano /etc/ayon/staging.env
 
 # Ключ для копий: публичный — в BACKUP_AGE_RECIPIENT, закрытый остаётся в файле
-sudo -u deploy age-keygen -o /etc/ayon/backup-age.key && sudo chmod 600 /etc/ayon/backup-age.key
+# (/etc/ayon принадлежит root — создаём через sudo и отдаём deploy)
+sudo age-keygen -o /etc/ayon/backup-age.key
+sudo chown deploy:deploy /etc/ayon/backup-age.key && sudo chmod 600 /etc/ayon/backup-age.key
+sudo age-keygen -y /etc/ayon/backup-age.key   # → BACKUP_AGE_RECIPIENT в staging.env
 ```
 
 ## SSH-ключи разработчиков
