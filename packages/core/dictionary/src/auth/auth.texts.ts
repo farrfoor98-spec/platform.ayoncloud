@@ -1,5 +1,6 @@
 import type { Locale } from '@ayon/types';
 import { moderationTexts } from '../moderation/moderation.texts';
+import { regionsTexts } from '../regions/regions.texts';
 
 const authTexts = {
   brand: { ru: 'AYON cloud', tg: 'AYON cloud', en: 'AYON cloud' },
@@ -108,6 +109,7 @@ const authTexts = {
   searchClients: { ru: 'Телефон, email или имя', tg: 'Телефон, email ё ном', en: 'Phone, email or name' },
   search: { ru: 'Найти', tg: 'Ёфтан', en: 'Search' },
   ...moderationTexts,
+  ...regionsTexts,
 } satisfies Record<string, Record<Locale, string>>;
 
 export type AuthTextKey = keyof typeof authTexts;

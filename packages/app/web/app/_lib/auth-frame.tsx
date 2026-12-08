@@ -1,12 +1,13 @@
 'use client';
-/** Двухпанельный каркас входа и регистрации по артбордам F-Login / F-Register: форма слева, карта регионов справа. */
+/** Двухпанельный каркас входа и регистрации по артбордам F-Login / F-Register: форма слева, карта регионов справа (скрыта, если API недоступен). */
 import type { ReactNode } from 'react';
 import { LocaleProvider, Panel, RegionMap } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE } from './api';
-import { REGIONS } from './regions';
+import { useMapRegions } from './regions-context';
 
 export function AuthFrame({ title, aside, children, sideTitle }: { title: ReactNode; aside?: ReactNode; sideTitle?: ReactNode; children: ReactNode }) {
+  const regions = useMapRegions();
   return (
     <LocaleProvider locale={LOCALE}>
       <main className="grid min-h-dvh bg-page lg:grid-cols-2">
@@ -22,7 +23,7 @@ export function AuthFrame({ title, aside, children, sideTitle }: { title: ReactN
         </section>
         <aside className="hidden flex-col justify-center gap-6 bg-navy px-12 py-10 lg:flex">
           <h2 className="text-xl font-semibold text-white">{sideTitle ?? at('welcomeBack', LOCALE)}</h2>
-          <Panel className="p-4"><RegionMap regions={REGIONS} locale={LOCALE} width={420} /></Panel>
+          {regions && <Panel className="p-4"><RegionMap regions={regions} locale={LOCALE} width={420} /></Panel>}
           <p className="max-w-md text-base text-white/80">{at('sideNote', LOCALE)}</p>
         </aside>
       </main>

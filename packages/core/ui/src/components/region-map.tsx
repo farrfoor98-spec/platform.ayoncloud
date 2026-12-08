@@ -4,7 +4,13 @@ import { mapDots, project, MAP_ASPECT } from '../lib/tj-map.js';
 import { t } from '../lib/strings.js';
 import { cn } from '../lib/cn.js';
 
-export interface MapRegion { id: string; name: string; lat: number; lon: number; status: RegionStatus; labelSide?: 'left' | 'right' }
+/** note — заметка о запуске («Запуск весной 2027»); показывается только у «строится» и «планируется». */
+export interface MapRegion { id: string; name: string; lat: number; lon: number; status: RegionStatus; note?: string | null; labelSide?: 'left' | 'right' }
+
+/** Сторона подписи по id региона — раскладка картинки: у «Бохтара» слева, иначе наезжает на «Душанбе» и «Кулоб». */
+const LABEL_SIDE: Record<string, MapRegion['labelSide']> = { bkh: 'left' };
+
+const noteOf = (r: MapRegion) => (r.status === 'build' || r.status === 'plan') && r.note ? r.note : null;
 
 const Rosette = ({ size }: { size: number }) => (
   <span aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size, height: size, background: 'repeating-conic-gradient(#c2410c 0 22.5deg, var(--color-apricot) 22.5deg 45deg)' }}>
@@ -17,6 +23,7 @@ const Rosette = ({ size }: { size: number }) => (
 /**
  * Точечная карта Таджикистана с регионами. Серверный компонент: координаты и статусы — пропсами.
  * Работает — розетка сюзане, строится — пунктирный круг, планируется — серый круг, скрыт — не показан.
+ * Заметка о запуске — второй строкой подписи и в списке для экранных чтецов.
  */
 export function RegionMap({ regions, width = 360, locale = 'ru', legend = true, className }: { regions: MapRegion[]; width?: number; locale?: Locale; legend?: boolean; className?: string }) {
   const height = Math.round(width / MAP_ASPECT);
@@ -29,14 +36,17 @@ export function RegionMap({ regions, width = 360, locale = 'ru', legend = true, 
         {dots.map((d, i) => <span key={i} className="absolute size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-line-strong" style={{ left: d.x, top: d.y }} />)}
         {visible.map((r) => {
           const p = project(r.lon, r.lat, width);
-          const left = r.labelSide === 'left';
+          const left = (r.labelSide ?? LABEL_SIDE[r.id]) === 'left';
           return (
             <span key={r.id} className="absolute" style={{ left: p.x, top: p.y }}>
               {r.status === 'live' && <Rosette size={rosette} />}
               {r.status === 'build' && <span className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-brand bg-white" />}
               {r.status === 'plan' && <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-faint bg-white" />}
-              <span className={cn('absolute -translate-y-1/2 whitespace-nowrap rounded-sm border border-line bg-white px-1.5 py-0.5 text-xs font-semibold text-ink', left ? 'right-3' : 'left-3')}
-                style={left ? undefined : { left: r.status === 'live' ? rosette / 2 + 4 : 12 }}>{r.name}</span>
+              <span className={cn('absolute flex -translate-y-1/2 flex-col whitespace-nowrap rounded-sm border border-line bg-white px-1.5 py-0.5 text-xs font-semibold text-ink', left ? 'right-3 items-end' : 'left-3')}
+                style={left ? undefined : { left: r.status === 'live' ? rosette / 2 + 4 : 12 }}>
+                {r.name}
+                {noteOf(r) && <span className="font-normal text-muted">{noteOf(r)}</span>}
+              </span>
             </span>
           );
         })}
@@ -49,7 +59,7 @@ export function RegionMap({ regions, width = 360, locale = 'ru', legend = true, 
         </figcaption>
       )}
       <ul className="sr-only" aria-label={t('regionsOnMap', locale)}>
-        {visible.map((r) => <li key={r.id}>{r.name}: {regionStatusLabel[r.status][locale]}</li>)}
+        {visible.map((r) => <li key={r.id}>{r.name}: {regionStatusLabel[r.status][locale]}{noteOf(r) ? `. ${noteOf(r)}` : ''}</li>)}
       </ul>
     </figure>
   );

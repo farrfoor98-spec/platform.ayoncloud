@@ -8,4 +8,5 @@ export * from './otp';
 export * from './sessions';
 export * from './users';
 export * from './moderation';
-// orders, billing (ledger + payments с идемпотентностью), services, regions — по change add-phase1-order-flow
+export * from './regions';
+// orders, billing (ledger + payments с идемпотентностью), services — по change add-phase1-order-flow

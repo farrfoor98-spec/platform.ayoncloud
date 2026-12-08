@@ -8,7 +8,7 @@ import { Breadcrumbs, EmptyState, PageBody, PageHeader, Panel, RegionMap, Sectio
 import { at } from '@ayon/dictionary';
 import { LOCALE } from '../_lib/api';
 import { useMe } from '../_lib/me';
-import { REGIONS } from '../_lib/regions';
+import { useMapRegions } from '../_lib/regions-context';
 import { ReviewBanner } from '../_lib/review';
 
 function greeting(name: string, now = new Date()): string {
@@ -18,23 +18,27 @@ function greeting(name: string, now = new Date()): string {
 
 export default function OverviewPage() {
   const { me } = useMe();
+  const regions = useMapRegions();
   const firstName = me.fullName.trim().split(/\s+/)[0] ?? me.fullName;
   return (
     <PageBody>
       <Breadcrumbs locale={LOCALE} items={[{ label: at('overview', LOCALE) }]} />
       <PageHeader title={greeting(firstName)} subtitle={at('overviewLead', LOCALE)} />
       <ReviewBanner account={me.accounts[0]} />
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      <div className={regions ? 'grid gap-4 xl:grid-cols-[3fr_2fr]' : 'grid gap-4'}>
         <Section title={at('servicesTitle', LOCALE)}>
           <Panel className="flex-1 justify-center">
             <EmptyState title={at('servicesEmpty', LOCALE)}>{at('servicesEmptyLead', LOCALE)}</EmptyState>
           </Panel>
         </Section>
-        <Section title={at('datacentersTitle', LOCALE)} description={at('datacentersLead', LOCALE)}>
-          <Panel className="flex justify-center p-5">
-            <RegionMap regions={REGIONS} locale={LOCALE} width={380} />
-          </Panel>
-        </Section>
+        {/* Карточка «Дата-центры» (spec regions): данные с сервера; API недоступен — карточки нет, страница работает. */}
+        {regions && (
+          <Section title={at('datacentersTitle', LOCALE)} description={at('datacentersLead', LOCALE)}>
+            <Panel className="flex justify-center p-5">
+              <RegionMap regions={regions} locale={LOCALE} width={320} />
+            </Panel>
+          </Section>
+        )}
       </div>
     </PageBody>
   );

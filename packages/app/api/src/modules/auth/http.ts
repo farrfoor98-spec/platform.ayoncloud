@@ -36,12 +36,15 @@ export function clientIp(req: Request): string | null {
   return req.ip ?? req.socket.remoteAddress ?? null;
 }
 
-/** Разбор тела по схеме из @ayon/schema. Ошибка формы — validation_failed с полем → field_required. */
+/** Код ошибки поля, заданный в схеме (`.max(60, { message: 'launch_note_too_long' })`); обычные тексты zod — не коды. */
+const FIELD_CODE = /^[a-z][a-z0-9_]*$/;
+
+/** Разбор тела по схеме из @ayon/schema. Ошибка формы — validation_failed с полем → код из схемы или field_required. */
 export function parse<T extends ZodTypeAny>(schema: T, value: unknown): z.output<T> {
   const r = schema.safeParse(value ?? {});
   if (r.success) return r.data;
   const fields: Record<string, string> = {};
-  for (const i of r.error.issues) fields[i.path.join('.') || '_'] = 'field_required';
+  for (const i of r.error.issues) fields[i.path.join('.') || '_'] = FIELD_CODE.test(i.message) ? i.message : 'field_required';
   throw new AppError('validation_failed', 'invalid request', 400, { fields });
 }
 

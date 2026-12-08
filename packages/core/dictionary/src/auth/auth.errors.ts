@@ -1,5 +1,6 @@
 import type { AuthErrorCode, Locale } from '@ayon/types';
 import type { Dict } from '../shared';
+import { regionErrorText } from '../regions/regions.errors';
 
 // ---- Вход и регистрация (change add-auth). Тексты ошибок — точные формулировки из specs.
 
@@ -41,9 +42,9 @@ export const authErrorText: Dict<AuthErrorCode> = {
   not_found: { ru: 'Не найдено', tg: 'Ёфт нашуд', en: 'Not found' },
 };
 
-/** Ошибка по коду; неизвестный код — общий текст. */
+/** Ошибка по коду (вход, модерация, регионы); неизвестный код — общий текст. */
 export function authError(code: string, locale: Locale, vars: Record<string, string> = {}): string {
-  const entry = (authErrorText as Record<string, Record<Locale, string>>)[code];
+  const entry = ({ ...authErrorText, ...regionErrorText } as Record<string, Record<Locale, string>>)[code];
   const text = entry ? entry[locale] : { ru: 'Что-то пошло не так. Попробуйте ещё раз', tg: 'Хатое рух дод. Бори дигар кӯшиш кунед', en: 'Something went wrong. Try again' }[locale];
   return text.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
 }
