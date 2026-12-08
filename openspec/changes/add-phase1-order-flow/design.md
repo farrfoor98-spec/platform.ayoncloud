@@ -31,7 +31,7 @@
 
 6. **Шифрование полей.** `lib/field-crypto` (AES-256-GCM + HMAC для поиска). Доступ к `service_credentials` и полям `*Encrypted` — только через `core/repository`; это проверяет `scripts/check-boundaries.mjs`.
 
-7. **Регионы — данные.** Статус в таблице `regions`; API отдаёт клиентам всё, кроме `off`. Проверка `live` при заказе — в `core/domain`.
+7. **Регионы — данные.** Статусы, API регионов и правило «заказ только в `live`» — в изменении `add-regions`; здесь сервис заказа только вызывает это правило.
 
 ## Risks / Trade-offs
 
