@@ -1,0 +1,122 @@
+# Staging (тестовый сервер Ubuntu). Запускает только infra/staging/deploy.sh:
+#   TAG=<sha> docker compose -p ayon-staging --env-file /etc/ayon/staging.env -f infra/staging/compose.yml ...
+# Образы собираются здесь же из рабочей копии коммита (design add-ci-deploy, решение 4).
+x-app: &app
+  # NODE_ENV — из staging.env (там staging, см. staging.env.example); образ по умолчанию — production.
+  env_file: ${STAGING_ENV:-/etc/ayon/staging.env}
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+x-node-build: &node-build
+  context: ../..
+  dockerfile: infra/docker/node-app.Dockerfile
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ayon
+      POSTGRES_DB: ayon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD не задан в staging.env}
+    volumes: [pg:/var/lib/postgresql/data]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ayon -d ayon"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Кэш. Без внешнего порта и без резервных копий: данные восстанавливаются из Postgres.
+  redis:
+    image: redis:7
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD не задан в staging.env}"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  # Разовый контейнер: deploy.sh запускает его до перезапуска приложений.
+  migrator:
+    profiles: [tools]
+    image: ayon-migrator:${TAG:?TAG не задан}
+    build: { <<: *node-build, args: { APP: "@ayon/migrator", GIT_SHA: "${TAG}" } }
+    env_file: ${STAGING_ENV:-/etc/ayon/staging.env}
+    command: ["node", "packages/task/migrator/dist/index.js"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    image: ayon-api:${TAG}
+    build: { <<: *node-build, args: { APP: "@ayon/api", GIT_SHA: "${TAG}" } }
+    command: ["node", "packages/app/api/dist/main.js"]
+    healthcheck: &health
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/healthz >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+
+  provisioning-dispatcher:
+    <<: *app
+    image: ayon-provisioning-dispatcher:${TAG}
+    build: { <<: *node-build, args: { APP: "@ayon/provisioning-dispatcher", GIT_SHA: "${TAG}" } }
+    command: ["node", "packages/app/provisioning-dispatcher/dist/index.js"]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+
+  notification-dispatcher:
+    <<: *app
+    image: ayon-notification-dispatcher:${TAG}
+    build: { <<: *node-build, args: { APP: "@ayon/notification-dispatcher", GIT_SHA: "${TAG}" } }
+    command: ["node", "packages/app/notification-dispatcher/dist/index.js"]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+
+  web:
+    image: ayon-web:${TAG}
+    build:
+      context: ../..
+      dockerfile: infra/docker/next-app.Dockerfile
+      args: { APP: "@ayon/web", APP_DIR: packages/app/web, PORT: "3000", NEXT_PUBLIC_API_URL: "${PUBLIC_API_URL:?PUBLIC_API_URL не задан в staging.env}", GIT_SHA: "${TAG}" }
+    restart: unless-stopped
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/healthz >/dev/null || exit 1"]
+
+  admin:
+    image: ayon-admin:${TAG}
+    build:
+      context: ../..
+      dockerfile: infra/docker/next-app.Dockerfile
+      args: { APP: "@ayon/admin", APP_DIR: packages/app/admin, PORT: "3001", NEXT_PUBLIC_API_URL: "${PUBLIC_API_URL}", GIT_SHA: "${TAG}" }
+    restart: unless-stopped
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/healthz >/dev/null || exit 1"]
+
+  # Вход снаружи. Пока нет доменов — порты 3000/3001/4000 по IP; с доменами — TLS на 443 (Caddyfile).
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "3000:3000", "3001:3001", "4000:4000"]
+    environment:
+      WEB_ADDRESS: ${WEB_ADDRESS:-:3000}
+      ADMIN_ADDRESS: ${ADMIN_ADDRESS:-:3001}
+      API_ADDRESS: ${API_ADDRESS:-:4000}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [api, web, admin]
+
+volumes:
+  pg:
+  caddy:

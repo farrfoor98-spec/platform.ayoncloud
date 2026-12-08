@@ -1,0 +1,5 @@
+# Скрипты и конфиги staging выполняются на Ubuntu — только LF.
+*.sh text eol=lf
+infra/staging/Caddyfile text eol=lf
+infra/**/*.yml text eol=lf
+infra/**/*.Dockerfile text eol=lf

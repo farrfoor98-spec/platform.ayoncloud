@@ -30,3 +30,31 @@ pnpm check               # границы слоёв, пути, типы, OpenSp
 | `TRUST_PROXY` | число прокси перед API, чтобы лимиты считались по настоящему IP |
 
 Нужны Node.js 20.19+, pnpm 9 и OpenSpec CLI: `npm i -g @fission-ai/openspec`.
+
+## Проверка и выкладка на staging
+
+Разработка — на Windows, staging — тестовый сервер Ubuntu. Подробности: `openspec/changes/add-ci-deploy`.
+
+```bash
+pnpm ci:local            # проверка отправленного коммита, статус ci/local в PR
+pnpm deploy:staging      # выкладка последнего проверенного коммита main
+```
+
+`pnpm ci:local` проверяет только закоммиченный и отправленный (`git push`) коммит: установка по lock-файлу, сборка, поиск секретов, `pnpm check`, миграции и e2e-тесты API на чистых Postgres и Redis (проект Docker `ayon-ci`, порты 55432 и 56379 — ваша база не затрагивается). Без зелёного статуса `ci/local` PR в `main` не сливается. `--no-status` — проверка без записи статуса.
+
+### Подготовка Windows (один раз)
+
+```powershell
+winget install Docker.DockerDesktop   # запустить перед проверкой
+winget install Gitleaks.Gitleaks
+winget install GitHub.cli
+gh auth login                          # статусы ci/local пишутся от вашего имени
+```
+
+Для выкладки — файл `%USERPROFILE%\.ayon\staging.json` (вне репозитория):
+
+```json
+{ "host": "deploy@<IP или имя сервера>", "identityFile": "C:\\Users\\<вы>\\.ssh\\ayon_deploy" }
+```
+
+SSH-ключ добавляет владелец сервера в `~deploy/.ssh/authorized_keys` (см. `infra/staging/README.md`).

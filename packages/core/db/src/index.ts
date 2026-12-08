@@ -15,8 +15,7 @@ export * from './schema/billing';
 export * from './schema/support';
 export * from './schema/auth';
 
-/** Версия схемы, которую ожидает код. Приложения отказываются стартовать на более старой базе. */
-export const EXPECTED_SCHEMA_VERSION = 2;
+export * from './schema-version';
 
 export function createDb(url: string) {
   return drizzle(postgres(url, { max: 10 }), { schema });
