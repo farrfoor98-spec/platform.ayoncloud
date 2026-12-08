@@ -4,3 +4,4 @@ export { ProvisioningService } from './modules/provisioning/provisioning.service
 export { DB, PROVIDERS } from './composition/tokens';
 export type { Providers } from './composition/providers';
 export { createApi } from './main';
+export { serveHealth } from './modules/health/health.server';

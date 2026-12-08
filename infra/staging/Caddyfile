@@ -1,0 +1,12 @@
+# Адреса — из staging.env. Порт (":3000") — HTTP по IP; домен ("staging.ayon.tj") — TLS автоматически.
+{$WEB_ADDRESS} {
+	reverse_proxy web:3000
+}
+
+{$ADMIN_ADDRESS} {
+	reverse_proxy admin:3001
+}
+
+{$API_ADDRESS} {
+	reverse_proxy api:4000
+}

@@ -2,6 +2,7 @@
   "name": "ayon-cloud",
   "private": true,
   "packageManager": "pnpm@9.12.0",
+  "engines": { "node": ">=20.19" },
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -10,7 +11,9 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:paths": "node scripts/check-paths.mjs",
     "check": "pnpm check:boundaries && pnpm check:paths && pnpm typecheck && pnpm --filter @ayon/ui --filter @ayon/domain --filter @ayon/sms-dev --filter @ayon/notification-dispatcher test && openspec validate --all --strict",
-    "docker": "docker compose -f infra/docker-compose.yml up -d",
+    "ci:local": "node scripts/ci-local.mjs",
+    "deploy:staging": "node scripts/deploy-staging.mjs",
+    "docker":"docker compose -f infra/docker-compose.yml up -d",
     "db:generate": "pnpm --filter @ayon/db generate",
     "db:migrate": "pnpm --filter @ayon/migrator start",
     "db:seed": "pnpm --filter @ayon/seed start"

@@ -12,4 +12,5 @@ async function main() {
   await migrate(drizzle(client), { migrationsFolder: join(__dirname, '..', 'migrations') });
   await client.end();
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+// Только текст ошибки: его последние строки уходят в сообщение «миграция не прошла» (infra/staging/deploy.sh).
+main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

@@ -5,7 +5,9 @@
  */
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { AppModule, DB, PROVIDERS, type Providers } from '@ayon/api';
+import { join } from 'node:path';
+import { AppModule, DB, PROVIDERS, serveHealth, type Providers } from '@ayon/api';
+import { assertSchemaVersion } from '@ayon/db';
 import { ModerationRepository, OtpRepository, OutboxRepository } from '@ayon/repository';
 import type { OutboxEventKind } from '@ayon/types';
 import { assertNoDevOtpInProduction } from '@ayon/domain';
@@ -18,6 +20,8 @@ const HANDLED: OutboxEventKind[] = ['service-provisioned', 'invoice-created', 'i
 async function main() {
   assertNoDevOtpInProduction();
   const app = await NestFactory.createApplicationContext(AppModule, { logger: false });
+  await assertSchemaVersion(app.get(DB));
+  serveHealth(app, 'notification-dispatcher', join(__dirname, '..'));
   const outbox = new OutboxRepository(app.get(DB));
   const otp = app.get(OtpRepository, { strict: false });
   const moderation = app.get(ModerationRepository, { strict: false });
@@ -43,4 +47,4 @@ async function main() {
     if (batch.length === 0) await new Promise((r) => setTimeout(r, 2000));
   }
 }
-if (require.main === module) main();
+if (require.main === module) main().catch((e) => { log.error(e instanceof Error ? e.message : String(e)); process.exit(1); });
