@@ -4,6 +4,10 @@
 x-app: &app
   # NODE_ENV — из staging.env (там staging, см. staging.env.example); образ по умолчанию — production.
   env_file: ${STAGING_ENV:-/etc/ayon/staging.env}
+  # Адреса базы и кэша собираются из паролей — в staging.env их не пишем (одна правда на пароль).
+  environment: &urls
+    DATABASE_URL: postgres://ayon:${POSTGRES_PASSWORD}@postgres:5432/ayon
+    REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
   restart: unless-stopped
   depends_on:
     postgres: { condition: service_healthy }
@@ -47,6 +51,7 @@ services:
     image: ayon-migrator:${TAG:?TAG не задан}
     build: { <<: *node-build, args: { APP: "@ayon/migrator", GIT_SHA: "${TAG}" } }
     env_file: ${STAGING_ENV:-/etc/ayon/staging.env}
+    environment: *urls
     command: ["node", "packages/task/migrator/dist/index.js"]
     depends_on:
       postgres: { condition: service_healthy }
