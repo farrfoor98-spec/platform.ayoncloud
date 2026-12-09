@@ -5,6 +5,7 @@
 export * from './shared';
 export * from './services';
 export * from './regions';
+export * from './catalog';
 export * from './orders';
 export * from './auth';
 export * from './moderation';

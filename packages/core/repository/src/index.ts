@@ -9,4 +9,5 @@ export * from './sessions';
 export * from './users';
 export * from './moderation';
 export * from './regions';
+export * from './catalog';
 // orders, billing (ledger + payments с идемпотентностью), services — по change add-phase1-order-flow

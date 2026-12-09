@@ -4,8 +4,9 @@ import { ProvisioningModule } from './modules/provisioning/provisioning.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ModerationModule } from './modules/moderation/moderation.module';
 import { RegionsModule } from './modules/regions/regions.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
 import { HealthModule } from './modules/health/health.module';
 
 /** Модули orders, payments добавляются по OpenSpec-изменениям (openspec/changes). */
-@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, HealthModule] })
+@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, HealthModule] })
 export class AppModule {}

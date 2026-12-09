@@ -36,7 +36,7 @@
 
 5. **Совместимость ОС** — таблица `plan_os_templates (plan_id, os_template_id)`, первичный ключ из обеих колонок. Новый тариф `vps` или `dedicated` по умолчанию получает все активные образы группы `os`; у тарифа `domain` образов нет.
 
-6. **Настройки по типу тарифа** (`specs` в jsonb, проверка — `core/domain/src/catalog/catalog.rules.ts`, `validatePlan`):
+6. **Настройки по типу тарифа** (`specs` в jsonb; проверка пределов — zod-схема `PlanBody` в `core/schema/src/catalog/catalog.schemas.ts`, ошибка поля — код из `CatalogErrorCode`):
    - `vps`: `cpu` 1–128, `ramGb` 1–2048, `diskGb` 10–100000, регионы, провайдер выдачи;
    - `dedicated`: `cpuModel` (строка, не пустая), `ramGb` 1–2048, `disks: { type: 'nvme' | 'ssd' | 'hdd', sizeGb: 10–100000 }[]` (1–24 дисков), регионы, провайдер выдачи;
    - `domain`: `tld` (`.tj`, `.com.tj` …), `priceMonthly` — регистрация за год, `specs.renewPrice` — продление за год; без регионов и ОС, провайдер — регистратор.
@@ -50,7 +50,7 @@
 
 10. **Доступ:** читать каталог в админке могут все `StaffRole` (`@Staff('engineer', 'accountant', 'moderator', 'admin')`), менять — только `@Staff('admin')`. Отказ — существующий `403 forbidden`, отдельного кода не вводим.
 
-11. **Слои:** правила статуса, проверки значений, цены и гонки — `core/domain/src/catalog/catalog.rules.ts`; запросы и аудит — `core/repository/src/catalog/catalog.repository.ts`; DTO и маршруты — `core/schema/src/catalog/catalog.{schemas,routes}.ts`; коды ошибок — `core/types/src/catalog/catalog.errors.ts`; тексты — `core/dictionary/src/catalog/catalog.{labels,texts,errors}.ts`; контроллер — `app/api/src/modules/catalog/catalog.{controller,module}.ts`; экран — `app/admin/app/(panel)/catalog/`; чтение каталога в кабинете — `app/web/app/_lib/catalog.ts`.
+11. **Слои:** правила статуса, цены и гонки — `core/domain/src/catalog/catalog.rules.ts`; запросы и аудит — `core/repository/src/catalog/catalog.repository.ts`; DTO и маршруты — `core/schema/src/catalog/catalog.{schemas,routes}.ts`; коды ошибок — `core/types/src/catalog/catalog.errors.ts`; тексты — `core/dictionary/src/catalog/catalog.{labels,texts,errors}.ts`; контроллер — `app/api/src/modules/catalog/catalog.{controller,module}.ts`; экран — `app/admin/app/(panel)/catalog/`; чтение каталога в кабинете — `app/web/app/_lib/catalog.ts`.
 
 ## API
 
@@ -64,6 +64,7 @@
 | `PUT /v1/admin/catalog/plans/:id/os` | `admin` | список id образов | 400 `validation_failed`, 401, 403, 404 |
 | `GET /v1/admin/catalog/os`, `GET /v1/admin/catalog/addons` | все `StaffRole` | образы, дополнения | 401, 403 |
 | `POST`/`PATCH /v1/admin/catalog/os[/:id]`, `/addons[/:id]` | `admin` | образ, дополнение | 400, 401, 403, 404 |
+| `GET /v1/admin/catalog/discounts` | все `StaffRole` | скидки за срок | 401, 403 |
 | `PUT /v1/admin/catalog/discounts` | `admin` | скидки 3/6/12 месяцев | 400 `validation_failed` (`percent` 0–50), 401, 403 |
 
 Для мастера заказа (маршруты — в `add-vps-ordering`, `add-domain-ordering`): `409 price_changed` с `details.total`, `409 plan_unavailable`.

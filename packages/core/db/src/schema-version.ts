@@ -5,7 +5,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
  * Версия схемы, которую ожидает код: номер последней миграции (idx в migrations/meta/_journal.json).
  * Поднимается вместе с каждой новой миграцией (`pnpm db:generate`).
  */
-export const EXPECTED_SCHEMA_VERSION = 2;
+export const EXPECTED_SCHEMA_VERSION = 3;
 
 /** Версия схемы в базе: номер последней применённой миграции; -1 — миграций ещё не было. */
 export async function readSchemaVersion(db: PostgresJsDatabase<any>): Promise<number> {

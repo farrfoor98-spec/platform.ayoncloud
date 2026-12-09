@@ -25,6 +25,8 @@ export const orderItems = pgTable('order_items', {
   periodMonths: integer('period_months').notNull(),
   config: jsonb('config').$type<{ hostname?: string; osTemplateId?: string; addonIds?: string[]; domainName?: string; sshKeyId?: string }>().notNull(),
   price: integer('price').notNull(),
+  /** Снимок цены продления на момент заказа: тариф + дополнения, дирамы за месяц (у домена — за год). Копируется в services.renew_price. */
+  renewPrice: integer('renew_price'),
   serviceId: uuid('service_id'),                         // заполняется при выдаче
 });
 
@@ -46,6 +48,8 @@ export const services = pgTable('services', {
   capabilities: jsonb('capabilities').$type<string[]>().notNull().default([]),
   ipv4: text('ipv4'),
   paidUntil: timestamp('paid_until', { withTimezone: true }),
+  /** Цена продления, зафиксированная при покупке (дирамы за месяц, у домена — за год). Продление — по ней, а не по прайсу. */
+  renewPrice: integer('renew_price'),
   autoRenew: text('auto_renew', { enum: ['on', 'off'] }).notNull().default('on'),
   ...timestamps,
 });

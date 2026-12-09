@@ -109,6 +109,9 @@ export function Showcase() {
                 {(['live', 'build', 'plan'] as const).map((s) => <StatusPill key={s} kind="region" status={s} locale={locale} />)}
                 <Badge tone="warn">Счёт не оплачен</Badge>
               </Demo>
+              <Demo title="Статусы тарифов">
+                {(['on_sale', 'on_request', 'withdrawn'] as const).map((s) => <StatusPill key={s} kind="plan" status={s} locale={locale} />)}
+              </Demo>
               <Demo title="Деньги">
                 <Money dirams={62415} locale={locale} size="xl" />
                 <Money dirams={1428000} locale={locale} size="lg" />
