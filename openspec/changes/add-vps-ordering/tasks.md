@@ -3,19 +3,19 @@
 ## 1. Домен и данные
 
 - [x] 1.1 `quote()` и переходы заказа в `core/domain/src/orders/`
-- [ ] 1.2 `core/domain/src/orders/`: `invoiceLabel(number, createdAt)` (`INV-2026-0042`), `invoiceDueAt(createdAt)` (+3 дня); исправить комментарий в `pricing.rules.ts` («округляется вверх, в пользу клиента»)
-- [ ] 1.3 `core/domain/test/orders.test.js`: сценарий цены «Бизнес» + резервные копии на 3 месяца, запрещённые переходы, номер и срок счёта
-- [ ] 1.4 `core/types/src/orders/orders.errors.ts` (`os_unavailable`, `addon_unavailable`) и `core/dictionary/src/orders/` (ошибки и тексты мастера, выделенного сервера и оформления на ru/tg/en)
-- [ ] 1.5 `core/db`: `order_number_seq`, `invoice_number_seq`, колонка `orders.terms_accepted_at`; `pnpm db:generate`, `EXPECTED_SCHEMA_VERSION`
-- [ ] 1.6 `core/repository/src/orders/`: `checkout(tx, …)` — заказ «ждёт оплаты», позиции с `price` и `renew_price`, счёт с номером и `due_at`, событие `invoice-created`; `markPaid(orderId, tx)` — услуги, задачи выдачи, `provisioning-task-created`
-- [ ] 1.7 `core/repository/test/orders.db.test.js`: всё или ничего при сбое, разные номера при параллельном оформлении, `markPaid` на два VPS, повторный `markPaid` → `invalid_transition`
+- [x] 1.2 `core/domain/src/orders/`: `invoiceLabel(number, createdAt)` (`INV-2026-0042`), `invoiceDueAt(createdAt)` (+3 дня); исправить комментарий в `pricing.rules.ts` («округляется вверх, в пользу клиента»)
+- [x] 1.3 `core/domain/test/orders.test.js`: сценарий цены «Бизнес» + резервные копии на 3 месяца, запрещённые переходы, номер и срок счёта
+- [x] 1.4 `core/types/src/orders/orders.errors.ts` (`os_unavailable`, `addon_unavailable`) и `core/dictionary/src/orders/` (ошибки и тексты мастера, выделенного сервера и оформления на ru/tg/en)
+- [x] 1.5 `core/db`: `order_number_seq`, `invoice_number_seq`, колонка `orders.terms_accepted_at`; `pnpm db:generate`, `EXPECTED_SCHEMA_VERSION`
+- [x] 1.6 `core/repository/src/orders/`: `checkout(tx, …)` — заказ «ждёт оплаты», позиции с `price` и `renew_price`, счёт с номером и `due_at`, событие `invoice-created`; `markPaid(orderId, tx)` — услуги, задачи выдачи, `provisioning-task-created`
+- [x] 1.7 `core/repository/test/orders.db.test.js`: всё или ничего при сбое, разные номера при параллельном оформлении, `markPaid` на два VPS, повторный `markPaid` → `invalid_transition`
 
 ## 2. API
 
-- [ ] 2.1 `core/schema/src/orders/`: `QuoteBody`, `QuoteDto`, `CreateVpsOrderBody` (без `sshKeyId`, с `expectedTotal`, `acceptTerms`), `CreateDedicatedOrderBody`, `CheckoutDto`; маршруты в `ordersRoutes`
-- [ ] 2.2 `app/api/src/modules/orders/`: `POST /v1/orders/quote` (`@Client()`, без записи)
-- [ ] 2.3 `POST /v1/orders/vps` и `/dedicated` (`@ApprovedAccount()`): проверки тарифа (`assertCheckout`), региона (`assertRegionOrderable` и регионы тарифа), ОС, дополнений; ошибка с `details.field`; подключить модуль в `app.module.ts`
-- [ ] 2.4 `app/api/test/orders.e2e.test.js`: цена из запроса игнорируется; регион «строится» → 422; ОС не совместима → 422; подорожание → 409 с новым итогом, удешевление → заказ по новой цене; снятый тариф → 409; неодобренный аккаунт → 403
+- [x] 2.1 `core/schema/src/orders/`: `QuoteBody`, `QuoteDto`, `CreateVpsOrderBody` (без `sshKeyId`, с `expectedTotal`, `acceptTerms`), `CreateDedicatedOrderBody`, `CheckoutDto`; маршруты в `ordersRoutes`
+- [x] 2.2 `app/api/src/modules/orders/`: `POST /v1/orders/quote` (`@Client()`, без записи)
+- [x] 2.3 `POST /v1/orders/vps` и `/dedicated` (`@ApprovedAccount()`): проверки тарифа (`assertCheckout`), региона (`assertRegionOrderable` и регионы тарифа), ОС, дополнений; ошибка с `details.field`; подключить модуль в `app.module.ts`
+- [x] 2.4 `app/api/test/orders.e2e.test.js`: цена из запроса игнорируется; регион «строится» → 422; ОС не совместима → 422; подорожание → 409 с новым итогом, удешевление → заказ по новой цене; снятый тариф → 409; неодобренный аккаунт → 403
 
 ## 3. Экраны
 
