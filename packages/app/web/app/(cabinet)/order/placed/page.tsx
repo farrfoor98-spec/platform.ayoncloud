@@ -1,7 +1,7 @@
 'use client';
 /**
- * «Заказ оформлен» (артборд F-Checkout): номер счёта, сумма, «Оплатить до …». Данные — из адреса после оформления;
- * страница счёта и оплата — в add-manual-billing.
+ * «Заказ оформлен» (артборд F-Checkout): номер счёта, сумма, «Оплатить до …» и ссылка на страницу счёта с реквизитами.
+ * Данные — из адреса после оформления; paid=1 — счёт сразу оплачен с баланса (add-manual-billing).
  */
 import { Suspense } from 'react';
 import Link from 'next/link';
@@ -15,6 +15,8 @@ function Placed() {
   const sp = useSearchParams();
   const total = Number(sp.get('total'));
   const due = sp.get('due');
+  const invoiceId = sp.get('invoiceId');
+  const paid = sp.get('paid') === '1';
   return (
     <PageBody>
       <Breadcrumbs locale={LOCALE} items={[{ label: at('newServer', LOCALE), href: '/order' }, { label: at('orderPlaced', LOCALE) }]} />
@@ -23,9 +25,14 @@ function Placed() {
         <Panel className="gap-0">
           <DataRow label={at('invoice', LOCALE)}>{sp.get('invoice')}</DataRow>
           {Number.isInteger(total) && <DataRow label={at('invoiceSum', LOCALE)}><Money dirams={total} locale={LOCALE} size="lg" /></DataRow>}
-          {due && <div className="pt-3"><Callout tone="warn">{dueText(due)}</Callout></div>}
-          <p className="pt-3 text-base text-muted">{at('orderPlacedText', LOCALE)}</p>
-          <div className="pt-3"><Link href="/" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>{at('toOverview', LOCALE)}</Link></div>
+          {paid
+            ? <div className="pt-3"><Callout tone="ok" title={at('paidFromBalance', LOCALE)}>{at('paidFromBalanceText', LOCALE)}</Callout></div>
+            : due && <div className="pt-3"><Callout tone="warn">{dueText(due)}</Callout></div>}
+          {!paid && <p className="pt-3 text-base text-muted">{at('orderPlacedText', LOCALE)}</p>}
+          <div className="flex flex-wrap gap-2 pt-3">
+            {invoiceId && <Link href={`/invoices/${invoiceId}`} className={buttonClasses({ size: 'sm' })}>{at('openInvoice', LOCALE)}</Link>}
+            <Link href="/" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>{at('toOverview', LOCALE)}</Link>
+          </div>
         </Panel>
       </Section>
     </PageBody>

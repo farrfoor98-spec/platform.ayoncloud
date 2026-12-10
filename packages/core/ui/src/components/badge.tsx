@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Locale, OrderStatus, PlanStatus, RegionStatus, ServiceStatus } from '@ayon/types';
-import { orderStatusLabel, planStatusLabel, regionStatusLabel, serviceStatusLabel } from '@ayon/dictionary';
+import type { InvoiceStatus, Locale, OrderStatus, PlanStatus, RegionStatus, ServiceStatus } from '@ayon/types';
+import { invoiceStatusLabel, orderStatusLabel, planStatusLabel, regionStatusLabel, serviceStatusLabel } from '@ayon/dictionary';
 import { cn } from '../lib/cn.js';
 
 export type Tone = 'ok' | 'work' | 'warn' | 'bad' | 'mute';
@@ -28,20 +28,23 @@ const serviceTone: Record<ServiceStatus, Tone> = { pending: 'mute', provisioning
 const orderTone: Record<OrderStatus, Tone> = { draft: 'mute', awaiting_payment: 'warn', paid: 'work', provisioning: 'work', completed: 'ok', cancelled: 'mute', refunded: 'mute' };
 const regionTone: Record<RegionStatus, Tone> = { live: 'ok', build: 'work', plan: 'mute', off: 'mute' };
 const planTone: Record<PlanStatus, Tone> = { on_sale: 'ok', on_request: 'warn', withdrawn: 'mute' };
+const invoiceTone: Record<InvoiceStatus, Tone> = { open: 'warn', paid: 'ok', void: 'mute' };
 
 type StatusProps =
   | { kind: 'service'; status: ServiceStatus; locale?: Locale; className?: string }
   | { kind: 'order'; status: OrderStatus; locale?: Locale; className?: string }
   | { kind: 'region'; status: RegionStatus; locale?: Locale; className?: string }
-  | { kind: 'plan'; status: PlanStatus; locale?: Locale; className?: string };
+  | { kind: 'plan'; status: PlanStatus; locale?: Locale; className?: string }
+  | { kind: 'invoice'; status: InvoiceStatus; locale?: Locale; className?: string };
 
-/** Статус услуги, заказа, региона или тарифа с подписью из @ayon/dictionary на языке интерфейса. */
+/** Статус услуги, заказа, региона, тарифа или счёта с подписью из @ayon/dictionary на языке интерфейса. */
 export function StatusPill(p: StatusProps) {
   const locale = p.locale ?? 'ru';
   const [tone, text] =
     p.kind === 'service' ? [serviceTone[p.status], serviceStatusLabel[p.status][locale]]
     : p.kind === 'order' ? [orderTone[p.status], orderStatusLabel[p.status][locale]]
     : p.kind === 'region' ? [regionTone[p.status], regionStatusLabel[p.status][locale]]
-    : [planTone[p.status], planStatusLabel[p.status][locale]];
+    : p.kind === 'plan' ? [planTone[p.status], planStatusLabel[p.status][locale]]
+    : [invoiceTone[p.status], invoiceStatusLabel[p.status][locale]];
   return <Badge tone={tone} className={p.className}>{text}</Badge>;
 }
