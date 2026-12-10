@@ -109,6 +109,12 @@ flowchart TB
 - Цена фиксируется в заказе (`order_items`) и услуге (`services.price_monthly`, `renew_price`); смена цены в каталоге их не трогает. Тариф с заказами не удаляется, только снимается.
 - При оформлении заказ вызывает `assertCheckout` из `core/domain`: снятый тариф — `409 plan_unavailable`, подорожание после показа цены — `409 price_changed`.
 
+### Заказ (spec `ordering`)
+- Цену считает только сервер: `POST /v1/orders/quote` (клиент, без записи); мастер «Новый VPS» и страница выделенного сервера показывают ответ, суммы — в сомони через `Money`.
+- `POST /v1/orders/vps` и `/dedicated` (`@ApprovedAccount()`): `OrdersService` в одной транзакции проверяет тариф (`assertCheckout`), регион, ОС и дополнения (ошибка с `details.field` — шаг мастера) и вызывает `OrdersRepository.checkout`: заказ «ждёт оплаты», счёт `INV-<год>-<0042>` (последовательность `invoice_number_seq`) со сроком оплаты 3 дня, событие `invoice-created`.
+- `OrdersRepository.markPaid(orderId, tx)` вызывает биллинг в транзакции оплаты: заказ → «выдаётся», услуги «ожидает выдачи», задачи `create`, событие `provisioning-task-created`.
+- Выбор в мастере хранится в адресе страницы (и в `sessionStorage` вкладки для «Назад» браузера); черновик заказа в базе не хранится.
+
 ### Деньги
 - Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей.
 - Платёж уникален по `(gateway, external_id)`.

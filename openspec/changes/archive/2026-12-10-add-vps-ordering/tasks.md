@@ -28,5 +28,5 @@
 ## 4. Проверка
 
 - [x] 4.1 `pnpm check`, `pnpm build`, тесты `core/domain`, `core/repository` (`test:db`), `app/api` (`test:e2e`)
-- [ ] 4.2 Сценарии из `specs/ordering` на staging, мастер на 360 px
-- [ ] 4.3 Перенесено из `add-catalog-admin` (4.2) и `add-regions` (4.2): на staging — сценарии `specs/catalog` (снятие и подорожание тарифа в открытом мастере, «Под заказ») и `specs/regions` («Планируется» недоступен в выборе, заказ в работающем регионе); «Renewal after a price rise» — после `add-manual-billing`
+- [ ] 4.2 Сценарии из `specs/ordering` на staging, мастер на 360 px — перенесён в ITFORCE-422 (add-manual-billing)
+- [ ] 4.3 Перенесено из `add-catalog-admin` (4.2) и `add-regions` (4.2): на staging — сценарии `specs/catalog` (снятие и подорожание тарифа в открытом мастере, «Под заказ») и `specs/regions` («Планируется» недоступен в выборе, заказ в работающем регионе); «Renewal after a price rise» — после `add-manual-billing` — перенесён в ITFORCE-422 (add-manual-billing)
