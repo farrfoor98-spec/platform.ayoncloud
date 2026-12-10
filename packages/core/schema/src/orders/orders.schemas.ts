@@ -42,7 +42,8 @@ export const OrderDto = z.object({
 
 /** Ответ оформления: заказ и счёт; label — «INV-2026-0042», dueAt — срок оплаты (ISO). */
 export const CheckoutDto = OrderDto.extend({
-  invoice: z.object({ id: z.string().uuid(), number: z.number().int(), label: z.string(), total: z.number().int(), dueAt: z.string() }),
+  /** paidFromBalance — счёт сразу оплачен с баланса, заказ уже в выдаче (add-manual-billing). */
+  invoice: z.object({ id: z.string().uuid(), number: z.number().int(), label: z.string(), total: z.number().int(), dueAt: z.string(), paidFromBalance: z.boolean() }),
 });
 export type CheckoutDto = z.infer<typeof CheckoutDto>;
 export type QuoteDto = z.infer<typeof QuoteDto>;

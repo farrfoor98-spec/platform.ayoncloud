@@ -3,6 +3,7 @@
  * Раскладка: src/<область>/<тема>.rules.ts, порты — src/ports/, общее — в shared/.
  */
 export * from './orders';
+export * from './billing';
 export * from './services';
 export * from './auth';
 export * from './moderation';

@@ -24,7 +24,7 @@ export interface CheckoutInput { accountId: string; userId: string; items: Check
 
 export interface CheckoutResult {
   order: { id: string; number: number; status: OrderStatus; total: number };
-  invoice: { id: string; number: number; total: number; dueAt: Date; createdAt: Date };
+  invoice: { id: string; number: number; total: number; dueAt: Date; createdAt: Date; paidFromBalance: boolean };
 }
 
 export interface MarkPaidResult { serviceIds: string[]; taskIds: string[] }

@@ -1,8 +1,9 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { type Db, type Tx, addons, invoices, orderItems, orders, osTemplates, periodDiscounts, planOsTemplates, planRegions, plans, provisioningTasks, regions, services } from '@ayon/db';
+import { type Db, type Tx, accounts, addons, invoices, orderItems, orders, osTemplates, periodDiscounts, planOsTemplates, planRegions, plans, provisioningTasks, regions, services } from '@ayon/db';
 import { assertOrderTransition, invoiceDueAt, planStatus } from '@ayon/domain';
 import { NotFoundError } from '@ayon/lib-errors';
 import { OutboxRepository } from '../outbox';
+import { BillingRepository } from '../billing/billing.repository';
 import type { CheckoutInput, CheckoutResult, MarkPaidResult, OrderContext, OrderContextQuery } from './orders.types';
 
 /**
@@ -48,13 +49,18 @@ export class OrdersRepository {
     }).returning();
     await tx.insert(orderItems).values(input.items.map((i) => ({ orderId: order!.id, ...i })));
     const now = new Date();
+    const [account] = await tx.select().from(accounts).where(eq(accounts.id, input.accountId));
+    if (!account) throw new NotFoundError('account');
     const [invoice] = await tx.insert(invoices).values({
       accountId: input.accountId, orderId: order!.id, kind: 'order', total: input.total, dueAt: invoiceDueAt(now), createdAt: now,
+      billingSnapshot: { kind: account.kind, name: account.name, taxId: account.taxId, legalAddress: account.legalAddress },
     }).returning();
     await OutboxRepository.enqueue(tx, 'invoice-created', invoice!.id, { invoiceId: invoice!.id, orderId: order!.id });
+    // Баланса хватает — счёт сразу оплачен с баланса, заказ уходит в выдачу (add-manual-billing, «Checkout pays from balance»).
+    const paidFromBalance = await BillingRepository.settleInvoice(tx, invoice!.id);
     return {
-      order: { id: order!.id, number: order!.number, status: order!.status, total: order!.total },
-      invoice: { id: invoice!.id, number: invoice!.number, total: invoice!.total, dueAt: invoice!.dueAt!, createdAt: invoice!.createdAt },
+      order: { id: order!.id, number: order!.number, status: paidFromBalance ? 'provisioning' : order!.status, total: order!.total },
+      invoice: { id: invoice!.id, number: invoice!.number, total: invoice!.total, dueAt: invoice!.dueAt!, createdAt: invoice!.createdAt, paidFromBalance },
     };
   }
 
@@ -64,6 +70,11 @@ export class OrdersRepository {
    * Заказ не в «ждёт оплаты» → invalid_transition, ничего не создаётся.
    */
   async markPaid(orderId: string, tx: Tx): Promise<MarkPaidResult> {
+    return OrdersRepository.markPaidIn(tx, orderId);
+  }
+
+  /** То же, что markPaid, без экземпляра: его зовёт BillingRepository.settleInvoice. */
+  static async markPaidIn(tx: Tx, orderId: string): Promise<MarkPaidResult> {
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
     if (!order) throw new NotFoundError('order');
     assertOrderTransition(order.status, 'paid');

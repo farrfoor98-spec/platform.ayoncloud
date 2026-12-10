@@ -4,6 +4,8 @@ import { id, timestamps } from './_common';
 import { accounts, users } from './accounts';
 import { orders, services } from './orders';
 
+export interface BillingSnapshot { kind: 'person' | 'company'; name: string; taxId: string | null; legalAddress: string | null }
+
 /** Номер счёта показывается как INV-<год>-<0042> (invoiceLabel в @ayon/domain); по годам не сбрасывается. */
 export const invoiceNumberSeq = pgSequence('invoice_number_seq', { startWith: 1 });
 
@@ -18,6 +20,8 @@ export const invoices = pgTable('invoices', {
   total: integer('total').notNull(),
   dueAt: timestamp('due_at', { withTimezone: true }),
   paidAt: timestamp('paid_at', { withTimezone: true }),
+  /** Реквизиты клиента на момент оформления (add-manual-billing): печатаются в PDF, не меняются вместе с аккаунтом. */
+  billingSnapshot: jsonb('billing_snapshot').$type<BillingSnapshot>(),
   ...timestamps,
 });
 

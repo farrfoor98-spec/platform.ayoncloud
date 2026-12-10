@@ -2,22 +2,22 @@
 
 ## 1. Данные и правила
 
-- [ ] 1.1 `core/domain/src/billing`: `amountDue(total, balance)`, `canSettle(total, balance)` + unit-тесты
-- [ ] 1.2 Схема: `invoices.billing_snapshot`, миграция `pnpm db:generate`, `EXPECTED_SCHEMA_VERSION`
-- [ ] 1.3 `BillingRepository.recordPayment` и `settleInvoice` в одной транзакции (design, решения 1–2), событие `order-paid`
-- [ ] 1.4 `BillingRepository.adjust` и `findBalanceMismatches` (решения 6–7)
-- [ ] 1.5 `OrdersRepository.checkout`: снимок реквизитов и `settleInvoice` после создания счёта
-- [ ] 1.6 Списки: счета аккаунта, счёт по id для аккаунта, админские счета и заказы с поиском (решение 13)
-- [ ] 1.7 Тесты на реальной базе: двойная платёжка, частичная оплата и доплата, переплата, оплата с баланса при оформлении, сбой посреди обработки, корректировка, баланс = журнал
+- [x] 1.1 `core/domain/src/billing`: `amountDue(total, balance)`, `canSettle(total, balance)` + unit-тесты
+- [x] 1.2 Схема: `invoices.billing_snapshot`, миграция `pnpm db:generate`, `EXPECTED_SCHEMA_VERSION`
+- [x] 1.3 `BillingRepository.recordPayment` и `settleInvoice` в одной транзакции (design, решения 1–2), событие `order-paid`
+- [x] 1.4 `BillingRepository.adjust` и `findBalanceMismatches` (решения 6–7)
+- [x] 1.5 `OrdersRepository.checkout`: снимок реквизитов и `settleInvoice` после создания счёта
+- [x] 1.6 Списки: счета аккаунта, счёт по id для аккаунта, админские счета и заказы с поиском (решение 13)
+- [x] 1.7 Тесты на реальной базе: двойная платёжка, частичная оплата и доплата, переплата, оплата с баланса при оформлении, сбой посреди обработки, корректировка, баланс = журнал
 
 ## 2. API
 
-- [ ] 2.1 Коды ошибок `invoice_not_found`, `invoice_not_open` в `core/types` и тексты ru/tg/en в `core/dictionary`
-- [ ] 2.2 Схемы и маршруты `billing` в `core/schema`; `GET /v1/admin/orders` в `orders`
-- [ ] 2.3 Клиент: `GET /v1/invoices`, `GET /v1/invoices/:id` (чужой → 404)
-- [ ] 2.4 Админка: `GET /v1/admin/invoices`, `POST /v1/admin/invoices/:id/payments` (`accountant`/`admin`, аудит), `GET /v1/admin/orders`
-- [ ] 2.5 PDF счёта `GET /v1/invoices/:id/pdf`: `pdfkit`, Noto Sans, реквизиты `COMPANY_*` (проверка при старте), `.env.example`
-- [ ] 2.6 e2e-тесты маршрутов: права (клиент, инженер → 403), 404 чужого счёта, повтор платёжки, 409 по оплаченному счёту, PDF отдаётся
+- [x] 2.1 Коды ошибок `invoice_not_found`, `invoice_not_open` в `core/types` и тексты ru/tg/en в `core/dictionary`
+- [x] 2.2 Схемы и маршруты `billing` в `core/schema`; `GET /v1/admin/orders` в `orders`
+- [x] 2.3 Клиент: `GET /v1/invoices`, `GET /v1/invoices/:id` (чужой → 404)
+- [x] 2.4 Админка: `GET /v1/admin/invoices`, `POST /v1/admin/invoices/:id/payments` (`accountant`/`admin`, аудит), `GET /v1/admin/orders`
+- [x] 2.5 PDF счёта `GET /v1/invoices/:id/pdf`: `pdfkit`, Noto Sans, реквизиты `COMPANY_*` (проверка при старте), `.env.example`
+- [x] 2.6 e2e-тесты маршрутов: права (клиент, инженер → 403), 404 чужого счёта, повтор платёжки, 409 по оплаченному счёту, PDF отдаётся
 
 ## 3. Экраны
 

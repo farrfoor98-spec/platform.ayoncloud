@@ -7,6 +7,7 @@
 import { regionsRoutes } from './regions';
 import { catalogRoutes } from './catalog';
 import { ordersRoutes } from './orders';
+import { billingRoutes } from './billing';
 import { servicesRoutes } from './services';
 import { authRoutes } from './auth';
 import { moderationRoutes } from './moderation';
@@ -15,6 +16,7 @@ export * from './shared';
 export * from './regions';
 export * from './catalog';
 export * from './orders';
+export * from './billing';
 export * from './services';
 export * from './auth';
 export * from './moderation';
@@ -23,6 +25,7 @@ export const ApiSchemas = {
   ...regionsRoutes,
   ...catalogRoutes,
   ...ordersRoutes,
+  ...billingRoutes,
   ...servicesRoutes,
   ...authRoutes,
   ...moderationRoutes,
