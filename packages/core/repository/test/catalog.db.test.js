@@ -3,7 +3,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomBytes, randomInt } = require('node:crypto');
-const { and, eq } = require('drizzle-orm');
+const { and, asc, eq } = require('drizzle-orm');
 const { accounts, auditLog, orders, orderItems, osTemplates, regions, services } = require('@ayon/db');
 const { UsersRepository, CatalogRepository } = require('../dist/index.js');
 const { setup, randomEmail } = require('./_db.js');
@@ -32,7 +32,8 @@ const vps = (over = {}) => ({
   kind: 'vps', code: `vps-${randomBytes(3).toString('hex')}`, name: 'Бизнес', status: 'on_sale', priceMonthly: 18900,
   provisioner: 'manual', regionIds: [region], specs: { cpu: 2, ramGb: 4, diskGb: 80 }, ...over,
 });
-const audit = (id) => db.select().from(auditLog).where(and(eq(auditLog.entity, 'plan'), eq(auditLog.entityId, id)));
+// По времени записи: без ORDER BY порядок строк в Postgres не гарантирован.
+const audit = (id) => db.select().from(auditLog).where(and(eq(auditLog.entity, 'plan'), eq(auditLog.entityId, id))).orderBy(asc(auditLog.createdAt));
 const minePlan = async (id) => (await repo.publicCatalog()).plans.find((p) => p.id === id);
 
 test('new plan gets active os images of group os; audit created', async () => {

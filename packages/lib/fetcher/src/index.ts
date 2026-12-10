@@ -23,7 +23,8 @@ export class FetchError extends Error {
 }
 
 export function createFetcher<M extends RouteMap>(routes: M, opts: { baseUrl: string; headers?: () => Record<string, string> }) {
-  return async function call<K extends keyof M & string>(route: K, input: In<M[K]>): Promise<z.output<M[K]['response']>> {
+  /** signal — отмена запроса (например, устаревший расчёт цены). */
+  return async function call<K extends keyof M & string>(route: K, input: In<M[K]>, init: { signal?: AbortSignal } = {}): Promise<z.output<M[K]['response']>> {
     const [method, pattern] = route.split(' ');
     const i = input as { params?: Record<string, string>; query?: Record<string, string>; body?: unknown };
     const path = pattern.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(String(i.params?.[k] ?? '')));
@@ -31,6 +32,7 @@ export function createFetcher<M extends RouteMap>(routes: M, opts: { baseUrl: st
     const res = await fetch(opts.baseUrl + path + qs, {
       method,
       credentials: 'include',
+      signal: init.signal,
       headers: { 'content-type': 'application/json', ...(opts.headers?.() ?? {}) },
       body: i.body === undefined ? undefined : JSON.stringify(routes[route].body?.parse(i.body) ?? i.body),
     });

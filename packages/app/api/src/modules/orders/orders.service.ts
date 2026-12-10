@@ -46,7 +46,12 @@ export class OrdersService {
       const ctx = await this.orders.context({ ...body, addonIds }, tx);
       const p = this.price(ctx, body, kind);
       const plan = ctx.plan!;
-      onField('planId', () => assertCheckout({ status: plan.status, serverTotal: p.total, expectedTotal: body.expectedTotal }));
+      // Снятый тариф — на шаге «Тариф» (field planId); подорожание — на шаге «Проверка» (без поля).
+      try {
+        assertCheckout({ status: plan.status, serverTotal: p.total, expectedTotal: body.expectedTotal });
+      } catch (e) {
+        throw e instanceof AppError && e.code === 'plan_unavailable' ? planUnavailable() : e;
+      }
       onField('regionId', () => {
         assertRegionOrderable(ctx.region);
         if (!plan.regionIds.includes(body.regionId)) assertRegionOrderable(null);

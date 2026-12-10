@@ -147,6 +147,7 @@ describe('ordering', () => {
       const up = await call('POST', '/v1/orders/vps', { cookie: client.cookie, body: order() });
       assert.deepEqual([up.status, up.json.code, up.json.details.total], [409, 'price_changed', 65265]);
       assert.equal(up.json.message, 'Цена изменилась: теперь 652,65 сомони');
+      assert.equal(up.json.details.field, undefined, 'price_changed is shown on the review step');
       await sql`UPDATE plans SET price_monthly = 17900 WHERE id = ${planId}`;
       const down = await call('POST', '/v1/orders/vps', { cookie: client.cookie, body: order() });
       assert.equal(down.status, 201, JSON.stringify(down.json));
