@@ -1,4 +1,4 @@
-/** Деньги — целые дирамы. Скидка за срок округляется вниз до дирама, в пользу клиента. */
+/** Деньги — целые дирамы. Скидка за срок округляется вверх до дирама, в пользу клиента. */
 export interface PriceInput { monthly: number; months: number; discountPercent: number; addonsMonthly: number[] }
 export function quote(p: PriceInput): { full: number; discount: number; total: number } {
   if (!Number.isInteger(p.monthly) || p.addonsMonthly.some((a) => !Number.isInteger(a))) throw new Error('Prices must be integer dirams');

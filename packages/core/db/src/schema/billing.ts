@@ -1,11 +1,15 @@
-import { pgTable, text, integer, uuid, timestamp, jsonb, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, uuid, timestamp, jsonb, uniqueIndex, pgSequence } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { id, timestamps } from './_common';
 import { accounts, users } from './accounts';
 import { orders, services } from './orders';
 
+/** Номер счёта показывается как INV-<год>-<0042> (invoiceLabel в @ayon/domain); по годам не сбрасывается. */
+export const invoiceNumberSeq = pgSequence('invoice_number_seq', { startWith: 1 });
+
 export const invoices = pgTable('invoices', {
   id: id(),
-  number: integer('number').notNull().unique(),
+  number: integer('number').notNull().unique().default(sql`nextval('invoice_number_seq')`),
   accountId: uuid('account_id').notNull().references(() => accounts.id),
   orderId: uuid('order_id').references(() => orders.id),       // первичный заказ
   serviceId: uuid('service_id').references(() => services.id), // или продление услуги

@@ -1,4 +1,5 @@
-import { pgTable, text, integer, jsonb, uuid, pgEnum, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, jsonb, uuid, pgEnum, timestamp, pgSequence } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { id, timestamps } from './_common';
 import { accounts, users } from './accounts';
 import { plans, regions } from './catalog';
@@ -6,14 +7,19 @@ import { plans, regions } from './catalog';
 export const orderStatusEnum = pgEnum('order_status', ['draft', 'awaiting_payment', 'paid', 'provisioning', 'completed', 'cancelled', 'refunded']);
 export const serviceStatusEnum = pgEnum('service_status', ['pending', 'provisioning', 'active', 'suspended', 'terminated', 'failed']);
 
+/** Номера заказов и счетов: пропуски после отката транзакции допустимы (add-vps-ordering, design 4). */
+export const orderNumberSeq = pgSequence('order_number_seq', { startWith: 1 });
+
 export const orders = pgTable('orders', {
   id: id(),
-  number: integer('number').notNull().unique(),          // №1048, из sequence
+  number: integer('number').notNull().unique().default(sql`nextval('order_number_seq')`), // №1048
   accountId: uuid('account_id').notNull().references(() => accounts.id),
   status: orderStatusEnum('status').notNull().default('draft'),
   total: integer('total').notNull(),                     // дирамы
   createdBy: uuid('created_by').references(() => users.id),
   paidAt: timestamp('paid_at', { withTimezone: true }),
+  /** Когда клиент принял оферту при оформлении (add-vps-ordering). */
+  termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),
   ...timestamps,
 });
 
