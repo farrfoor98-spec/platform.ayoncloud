@@ -12,4 +12,4 @@ export * from './regions';
 export * from './catalog';
 export * from './orders';
 export * from './billing';
-// services — по change add-manual-provisioning
+export * from './services'; // change add-manual-provisioning

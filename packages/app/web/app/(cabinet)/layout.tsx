@@ -6,7 +6,7 @@ import { AccountSwitcher, AppShell, LocaleProvider } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
-import { HomeIcon, LogoutIcon, ReceiptIcon, ServerPlusIcon, UserIcon } from '../_lib/icons';
+import { HomeIcon, LogoutIcon, ReceiptIcon, ServerIcon, ServerPlusIcon, UserIcon } from '../_lib/icons';
 
 export default function CabinetLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -37,6 +37,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
           groups={[
             { title: at('mainMenu', LOCALE), items: [
               { href: '/', label: at('overview', LOCALE), icon: <HomeIcon />, active: path === '/' },
+              { href: '/servers', label: at('serversTitle', LOCALE), icon: <ServerIcon />, active: path.startsWith('/servers') },
               { href: '/order', label: at('newServer', LOCALE), icon: <ServerPlusIcon />, active: path.startsWith('/order') },
               { href: '/invoices', label: at('invoicesTitle', LOCALE), icon: <ReceiptIcon />, active: path.startsWith('/invoices') },
             ] },

@@ -1,15 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { ProvisionResult } from '@ayon/types';
-import { assertServiceTransition } from '@ayon/domain';
+import { assertServiceTransition, provisioningDueAt } from '@ayon/domain';
 import { type Db, services, plans, provisioningTasks, auditLog } from '@ayon/db';
 import { CredentialsRepository, OutboxRepository } from '@ayon/repository';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
-import { NotFoundError } from '@ayon/lib-errors';
+import { AppError, NotFoundError } from '@ayon/lib-errors';
 import { DB, PROVIDERS, FIELD_CRYPTO } from '../../composition/tokens';
 import type { Providers } from '../../composition/providers';
 
-const SLA_MINUTES = 120;
 
 /** Одинаковый путь выдачи для этапов 1 и 2. Вызывается диспетчером и админкой. */
 @Injectable()
@@ -34,7 +33,8 @@ export class ProvisioningService {
     });
     if (outcome.kind === 'done') return this.finish(taskId, outcome.result, null);
     if (outcome.kind === 'waiting_human') {
-      await this.db.update(provisioningTasks).set({ state: 'waiting_human', dueAt: new Date(Date.now() + SLA_MINUTES * 60_000), lastError: outcome.reason }).where(eq(provisioningTasks.id, taskId));
+      // Срок ставит оплата (markPaidIn): 2 часа от оплаты, а не от обработки события.
+      await this.db.update(provisioningTasks).set({ state: 'waiting_human', dueAt: task.dueAt ?? provisioningDueAt(task.createdAt), lastError: outcome.reason, updatedAt: new Date() }).where(eq(provisioningTasks.id, taskId));
       return;
     }
     await this.db.update(provisioningTasks).set({ state: 'failed', lastError: outcome.error }).where(eq(provisioningTasks.id, taskId));
@@ -50,8 +50,11 @@ export class ProvisioningService {
     return this.db.transaction(async (tx) => {
       const [task] = await tx.select().from(provisioningTasks).where(eq(provisioningTasks.id, taskId)).for('update');
       if (!task) throw new NotFoundError('provisioning task');
+      if (task.state === 'done') throw new AppError('provisioning_task_done', 'provisioning task is already done', 409);
       const [svc] = await tx.select().from(services).where(eq(services.id, task.serviceId)).for('update');
-      assertServiceTransition(svc.status, 'active');
+      // Инженер может выдать доступ раньше диспетчера: услуга ещё «ожидает выдачи».
+      if (svc.status === 'pending') assertServiceTransition('pending', 'provisioning');
+      assertServiceTransition(svc.status === 'pending' ? 'provisioning' : svc.status, 'active');
       const provider = this.providers.provisioners.get(svc.provider);
       const [updated] = await tx.update(services).set({
         status: 'active', ipv4: r.ipv4, externalId: r.externalId ?? svc.externalId, capabilities: provider.capabilities(), updatedAt: new Date(),

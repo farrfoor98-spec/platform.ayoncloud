@@ -22,7 +22,10 @@ export class FetchError extends Error {
   constructor(public readonly status: number, public readonly body: unknown) { super(`HTTP ${status}`); }
 }
 
-export function createFetcher<M extends RouteMap>(routes: M, opts: { baseUrl: string; headers?: () => Record<string, string> }) {
+/** Функция вызова API по карте схем. Именованный тип — чтобы .d.ts потребителей ссылался на него, а не разворачивал всю карту (TS7056). */
+export type Fetcher<M extends RouteMap> = <K extends keyof M & string>(route: K, input: In<M[K]>, init?: { signal?: AbortSignal }) => Promise<z.output<M[K]['response']>>;
+
+export function createFetcher<M extends RouteMap>(routes: M, opts: { baseUrl: string; headers?: () => Record<string, string> }): Fetcher<M> {
   /** signal — отмена запроса (например, устаревший расчёт цены). */
   return async function call<K extends keyof M & string>(route: K, input: In<M[K]>, init: { signal?: AbortSignal } = {}): Promise<z.output<M[K]['response']>> {
     const [method, pattern] = route.split(' ');

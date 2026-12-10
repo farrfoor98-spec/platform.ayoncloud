@@ -14,3 +14,9 @@ export const serviceTransitions: Record<ServiceStatus, readonly ServiceStatus[]>
 export function assertServiceTransition(from: ServiceStatus, to: ServiceStatus): void {
   if (!serviceTransitions[from].includes(to)) throw new InvalidTransitionError('service', from, to);
 }
+
+/** Срок ручной выдачи — 2 часа от оплаты (spec service-provisioning «Manual provisioning queue»). */
+export const PROVISIONING_SLA_MINUTES = 120;
+
+/** Срок задачи выдачи, созданной в момент оплаты. */
+export const provisioningDueAt = (paidAt: Date): Date => new Date(paidAt.getTime() + PROVISIONING_SLA_MINUTES * 60_000);
