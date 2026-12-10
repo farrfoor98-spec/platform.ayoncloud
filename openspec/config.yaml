@@ -20,7 +20,7 @@ context: |
     src/<область>/<тема>.<вид>.ts + src/<область>/index.ts (реэкспорт папки)
     src/index.ts — только реэкспорт папок (и сборка общих карт вроде ApiSchemas)
     src/shared/ — общее для нескольких областей
-  Области: auth, moderation, orders, services, regions, outbox, credentials, sessions, otp, users, shared.
+  Области: auth, moderation, orders, services, regions, catalog, outbox, credentials, sessions, otp, users, shared.
   Виды: types (zod-перечисления и типы), errors (коды и тексты ошибок), schemas (DTO и тела запросов),
   routes (маршруты области для ApiSchemas), labels (подписи перечислений), texts (тексты экранов),
   rules (чистые правила домена), repository (доступ к данным), controller, service, module, guard (app/api).

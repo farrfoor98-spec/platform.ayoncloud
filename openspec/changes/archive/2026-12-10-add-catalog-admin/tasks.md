@@ -28,4 +28,4 @@
 ## 4. Проверка
 
 - [x] 4.1 `pnpm check`, `pnpm build`, тесты `core/domain`, `core/repository` (`test:db`), `app/api` (`test:e2e`)
-- [ ] 4.2 Сценарии из `specs/catalog` на staging; сценарии «Price and availability are checked at checkout» и «Renewal after a price rise» — после `add-vps-ordering`
+- [ ] 4.2 Сценарии из `specs/catalog` на staging; сценарии «Price and availability are checked at checkout» и «Renewal after a price rise» — после `add-vps-ordering` — не выполнено к архиву (2026-12-10); прогон на staging перенесён в задачи `add-vps-ordering` (ITFORCE-421)
