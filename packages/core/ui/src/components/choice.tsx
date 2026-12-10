@@ -46,10 +46,10 @@ export function SegmentedControl({ label, items, value, onValueChange }: { label
 export function Tabs({ label, items, defaultValue }: { label: string; items: { value: string; label: ReactNode; content: ReactNode }[]; defaultValue?: string }) {
   return (
     <RTabs.Root defaultValue={defaultValue ?? items[0]?.value} className="flex flex-col gap-4">
-      <RTabs.List aria-label={label} className="flex gap-6 overflow-x-auto border-b border-line">
+      <RTabs.List aria-label={label} className="flex gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-line)]">
         {items.map((it) => (
           <RTabs.Trigger key={it.value} value={it.value}
-            className="-mb-px h-10 whitespace-nowrap border-b-2 border-transparent px-0.5 text-base text-body data-[state=active]:border-brand data-[state=active]:font-semibold data-[state=active]:text-brand">
+            className="h-10 whitespace-nowrap border-b-2 border-transparent px-0.5 text-base text-body data-[state=active]:border-brand data-[state=active]:font-semibold data-[state=active]:text-brand">
             {it.label}
           </RTabs.Trigger>
         ))}

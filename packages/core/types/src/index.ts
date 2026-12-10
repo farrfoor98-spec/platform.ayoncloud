@@ -7,6 +7,7 @@ export * from './shared';
 export * from './orders';
 export * from './services';
 export * from './regions';
+export * from './catalog';
 export * from './outbox';
 export * from './auth';
 export * from './moderation';
