@@ -84,7 +84,7 @@ flowchart TB
 
 ### Путь заказа (одинаковый на этапах 1 и 2)
 1. Кабинет → `POST /v1/orders/vps` → заказ «ждёт оплаты», счёт, событие `invoice-created`.
-2. Оплата: вебхук шлюза или подтверждение бухгалтера → `recordSucceeded` (одна транзакция: платёж с защитой от повтора, журнал, заказ «оплачен» → «выдаётся», услуги, задачи выдачи, события `order-paid` и `provisioning-task-created`).
+2. Оплата: вебхук шлюза или подтверждение бухгалтера → `BillingRepository.recordPayment` (одна транзакция: платёж с защитой от повтора, запись в журнал и баланс; если баланса хватает — `settleInvoice`: списание, счёт «оплачен», заказ «выдаётся», услуги, задачи выдачи, события `order-paid` и `provisioning-task-created`).
 3. `provisioning-dispatcher` → провайдер тарифа:
    - этап 1 `manual` → задача `waiting_human` в «Очереди выдачи», срок 2 ч;
    - этап 2 `proxmox` → ВМ создана сразу.
@@ -112,11 +112,19 @@ flowchart TB
 ### Заказ (spec `ordering`)
 - Цену считает только сервер: `POST /v1/orders/quote` (клиент, без записи); мастер «Новый VPS» и страница выделенного сервера показывают ответ, суммы — в сомони через `Money`.
 - `POST /v1/orders/vps` и `/dedicated` (`@ApprovedAccount()`): `OrdersService` в одной транзакции проверяет тариф (`assertCheckout`), регион, ОС и дополнения (ошибка с `details.field` — шаг мастера) и вызывает `OrdersRepository.checkout`: заказ «ждёт оплаты», счёт `INV-<год>-<0042>` (последовательность `invoice_number_seq`) со сроком оплаты 3 дня, событие `invoice-created`.
-- `OrdersRepository.markPaid(orderId, tx)` вызывает биллинг в транзакции оплаты: заказ → «выдаётся», услуги «ожидает выдачи», задачи `create`, событие `provisioning-task-created`.
+- Счёт хранит снимок реквизитов клиента (`invoices.billing_snapshot`). Если баланса хватает на новый счёт, `checkout` сразу оплачивает его с баланса (`settleInvoice`), заказ уходит в выдачу, ответ — `invoice.paidFromBalance`.
+- `OrdersRepository.markPaidIn(tx, orderId)` вызывает биллинг в транзакции оплаты: заказ → «выдаётся», услуги «ожидает выдачи», задачи `create`, событие `provisioning-task-created`.
 - Выбор в мастере хранится в адресе страницы (и в `sessionStorage` вкладки для «Назад» браузера); черновик заказа в базе не хранится.
 
+### Оплата (spec `billing`)
+- Любой платёж идёт на баланс аккаунта (`ledger_entries` `payment`). Счёт закрывается, только когда баланса хватает на всю сумму (`canSettle` из `core/domain`): запись `charge`, счёт «оплачен», заказ в выдачу. Недоплата и переплата остаются на балансе.
+- Кабинет: `GET /v1/invoices` (баланс и счета), `GET /v1/invoices/:id` (реквизиты AYON, назначение платежа, «К оплате» с учётом баланса), `GET /v1/invoices/:id/pdf` (pdfkit, шрифт Golos Text).
+- Админка: `GET /v1/admin/invoices` («Платежи», неоплаченные сверху) и `GET /v1/admin/orders` («Заказы») — все сотрудники; `POST /v1/admin/invoices/:id/payments` — бухгалтер и администратор, шлюз `manual_invoice`, `external_id` = номер платёжки, аудит `billing.payment.confirmed`. Повтор платёжки → `alreadyRecorded`, второго зачисления нет.
+- Реквизиты AYON — `COMPANY_*` в окружении; без них вне production показывается образец «ОБРАЗЕЦ», production не запускается.
+- Корректировка — только в коде: `BillingRepository.adjust` (запись `adjustment` + аудит `billing.ledger.adjusted`).
+
 ### Деньги
-- Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей.
+- Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей (расхождения ищет `BillingRepository.findBalanceMismatches`).
 - Платёж уникален по `(gateway, external_id)`.
 
 ### Контракт API

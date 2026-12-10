@@ -30,6 +30,8 @@
 
 ## 4. Проверка
 
+> Задачи 4.3 и 4.4 не выполнены до архива (нет доступа к staging) и перенесены в ITFORCE-418 (add-ci-deploy).
+
 - [x] 4.1 `pnpm check`, `pnpm build`, тесты domain, repository (`test:db`), api (`test:e2e`)
 - [x] 4.2 Сценарии `specs/billing` и `specs/ordering` этого изменения на локальном стенде в браузере, 360 px
 - [ ] 4.3 На staging: сценарии `specs/billing`, включая двойное подтверждение одной платёжки
