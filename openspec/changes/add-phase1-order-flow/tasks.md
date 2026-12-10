@@ -19,6 +19,8 @@
 
 ## 4. Оплата
 
+Задачи 4.1–4.4 и спека `billing` перенесены в изменение `add-manual-billing` (ITFORCE-422).
+
 - [ ] 4.1 Репозиторий платежей и журнала: `recordSucceeded` в одной транзакции с `ON CONFLICT DO NOTHING`
 - [ ] 4.2 Вызов `OrdersRepository.markPaid` из `recordSucceeded` и событие `order-paid` (сам `markPaid` — в `add-vps-ordering`)
 - [ ] 4.3 Админка: подтверждение перевода бухгалтером (роль `accountant`/`admin`), номер платёжки в аудите

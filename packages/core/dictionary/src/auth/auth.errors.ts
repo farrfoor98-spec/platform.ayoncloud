@@ -3,6 +3,7 @@ import type { Dict } from '../shared';
 import { regionErrorText } from '../regions/regions.errors';
 import { catalogErrorText } from '../catalog/catalog.errors';
 import { orderErrorText } from '../orders/orders.errors';
+import { billingErrorText } from '../billing/billing.errors';
 
 // ---- Вход и регистрация (change add-auth). Тексты ошибок — точные формулировки из specs.
 
@@ -46,7 +47,7 @@ export const authErrorText: Dict<AuthErrorCode> = {
 
 /** Ошибка по коду (вход, модерация, регионы, каталог, заказ); неизвестный код — общий текст. */
 export function authError(code: string, locale: Locale, vars: Record<string, string> = {}): string {
-  const entry = ({ ...authErrorText, ...regionErrorText, ...catalogErrorText, ...orderErrorText } as Record<string, Record<Locale, string>>)[code];
+  const entry = ({ ...authErrorText, ...regionErrorText, ...catalogErrorText, ...orderErrorText, ...billingErrorText } as Record<string, Record<Locale, string>>)[code];
   const text = entry ? entry[locale] : { ru: 'Что-то пошло не так. Попробуйте ещё раз', tg: 'Хатое рух дод. Бори дигар кӯшиш кунед', en: 'Something went wrong. Try again' }[locale];
   return text.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
 }

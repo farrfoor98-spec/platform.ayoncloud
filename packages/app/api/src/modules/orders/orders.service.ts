@@ -69,7 +69,7 @@ export class OrdersService {
       });
       return {
         id: r.order.id, number: r.order.number, status: r.order.status, total: r.order.total, invoiceNumber: r.invoice.number,
-        invoice: { id: r.invoice.id, number: r.invoice.number, label: invoiceLabel(r.invoice.number, r.invoice.createdAt), total: r.invoice.total, dueAt: r.invoice.dueAt.toISOString() },
+        invoice: { id: r.invoice.id, number: r.invoice.number, label: invoiceLabel(r.invoice.number, r.invoice.createdAt), total: r.invoice.total, dueAt: r.invoice.dueAt.toISOString(), paidFromBalance: r.invoice.paidFromBalance },
       };
     });
   }

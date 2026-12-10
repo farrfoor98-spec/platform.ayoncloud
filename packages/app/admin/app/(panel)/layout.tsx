@@ -7,7 +7,7 @@ import { at, staffRoleLabel } from '@ayon/dictionary';
 import type { StaffRole } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
-import { CheckIcon, LogoutIcon, MapPinIcon, TagIcon, UserIcon, UsersIcon } from '../_lib/icons';
+import { BoxIcon, CheckIcon, LogoutIcon, MapPinIcon, ReceiptIcon, TagIcon, UserIcon, UsersIcon } from '../_lib/icons';
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -24,10 +24,12 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   }
 
   if (!me) return null;
-  // Группы и иконки — по артборду F-AdminClients; «Сотрудники» и «Регионы и дата-центры» видит только администратор, «Проверка клиентов» — модератор и администратор; «Тарифы и цены» — все сотрудники.
+  // Группы и иконки — по артборду F-AdminClients; «Заказы» и «Платежи» видят все сотрудники (подтверждает оплату бухгалтер и администратор); «Сотрудники» и «Регионы и дата-центры» видит только администратор, «Проверка клиентов» — модератор и администратор; «Тарифы и цены» — все сотрудники.
   const moderates = me.role === 'moderator' || me.role === 'admin';
   const groups: NavGroup[] = [
     { title: at('accountingMenu', LOCALE), items: [
+      { href: '/orders', label: at('ordersTitle', LOCALE), icon: <BoxIcon />, active: path === '/orders' },
+      { href: '/payments', label: at('paymentsTitle', LOCALE), icon: <ReceiptIcon />, active: path === '/payments' },
       { href: '/clients', label: at('clientsTitle', LOCALE), icon: <UsersIcon />, active: path === '/clients' },
       ...(moderates ? [{ href: '/reviews', label: at('reviewsTitle', LOCALE), icon: <CheckIcon />, active: path === '/reviews' }] : []),
       { href: '/catalog', label: at('catalogTitle', LOCALE), icon: <TagIcon />, active: path === '/catalog' },

@@ -129,7 +129,8 @@ export function useCheckout(kind: 'vps' | 'dedicated') {
       const r = await ayon(kind === 'vps' ? 'POST /v1/orders/vps' : 'POST /v1/orders/dedicated', {
         body: { planId: c.plan, regionId: c.region, osTemplateId: c.os, periodMonths: c.period, hostname: c.name, addonIds: c.addons, expectedTotal, acceptTerms: true },
       });
-      const q = new URLSearchParams({ order: String(r.number), invoice: r.invoice.label, total: String(r.invoice.total), due: r.invoice.dueAt });
+      const q = new URLSearchParams({ order: String(r.number), invoice: r.invoice.label, invoiceId: r.invoice.id, total: String(r.invoice.total), due: r.invoice.dueAt });
+      if (r.invoice.paidFromBalance) q.set('paid', '1');
       sessionStorage.removeItem(`order:${window.location.pathname}`);
       router.push(`/order/placed?${q.toString()}`);
       return null;
