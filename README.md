@@ -5,7 +5,7 @@
 
 - Архитектура и слои: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Как работать (людям и ИИ-агентам): [AGENTS.md](AGENTS.md)
-- Спецификации и изменения: [openspec/](openspec/) — текущее изменение `add-phase1-order-flow`
+- Спецификации и изменения: [openspec/](openspec/) — активные изменения: `openspec list`
 
 ## Быстрый старт
 

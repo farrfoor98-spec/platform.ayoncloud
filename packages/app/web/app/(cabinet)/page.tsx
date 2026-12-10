@@ -2,7 +2,7 @@
 /**
  * «Обзор» по артборду F-Dashboard: приветствие, «Ваши услуги», «Дата-центры».
  * Списка услуг в API пока нет — показываем пустое состояние. Над разделами — статус проверки данных (spec account-moderation).
- * TODO(change add-phase1-order-flow): таблица услуг из GET /v1/services; кнопки управления — по service.capabilities.
+ * TODO(change add-manual-provisioning): таблица услуг из GET /v1/services; кнопки управления — по service.capabilities.
  */
 import { Breadcrumbs, EmptyState, PageBody, PageHeader, Panel, RegionMap, Section } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
