@@ -86,7 +86,7 @@ flowchart TB
 1. Кабинет → `POST /v1/orders/vps` → заказ «ждёт оплаты», счёт, событие `invoice-created`.
 2. Оплата: вебхук шлюза или подтверждение бухгалтера → `BillingRepository.recordPayment` (одна транзакция: платёж с защитой от повтора, запись в журнал и баланс; если баланса хватает — `settleInvoice`: списание, счёт «оплачен», заказ «выдаётся», услуги, задачи выдачи, события `order-paid` и `provisioning-task-created`).
 3. `provisioning-dispatcher` → провайдер тарифа:
-   - этап 1 `manual` → задача `waiting_human` в «Очереди выдачи», срок 2 ч;
+   - этап 1 `manual` → задача `waiting_human` в «Очереди выдачи»; срок — 2 ч от оплаты (`due_at` ставит `markPaidIn`);
    - этап 2 `proxmox` → ВМ создана сразу.
 4. Инженер или провайдер передаёт доступы → услуга «работает», пароль зашифрован, capabilities провайдера, событие `service-provisioned` → письмо без пароля.
 
@@ -122,6 +122,14 @@ flowchart TB
 - Админка: `GET /v1/admin/invoices` («Платежи», неоплаченные сверху) и `GET /v1/admin/orders` («Заказы») — все сотрудники; `POST /v1/admin/invoices/:id/payments` — бухгалтер и администратор, шлюз `manual_invoice`, `external_id` = номер платёжки, аудит `billing.payment.confirmed`. Повтор платёжки → `alreadyRecorded`, второго зачисления нет.
 - Реквизиты AYON — `COMPANY_*` в окружении; без них вне production показывается образец «ОБРАЗЕЦ», production не запускается.
 - Корректировка — только в коде: `BillingRepository.adjust` (запись `adjustment` + аудит `billing.ledger.adjusted`).
+
+### Выдача (spec `service-provisioning`)
+- Срок задачи — `provisioningDueAt(paidAt)` из `core/domain` (`PROVISIONING_SLA_MINUTES = 120`), ставится в транзакции оплаты; `runTask` его не сдвигает.
+- `ProvisioningService.finish`: задача и услуга под `FOR UPDATE`; задача уже `done` → 409 `provisioning_task_done`. Услугу `pending` инженер может выдать раньше диспетчера; `runTask` потом увидит `done` и выйдет.
+- `ServicesRepository` (`core/repository/src/services`): услуги аккаунта с ходом заказа и очередь (`queued`, `running`, `waiting_human`, `failed` по сроку) — ОС и дополнения берутся из `order_items.config` через `order_items.service_id`.
+- Кабинет: `GET /v1/services`, `GET /v1/services/:id` (чужая — 404 `service_not_found`), `POST /v1/services/:id/credentials/reveal` — единственное место с паролем, аудит `service.credentials.revealed`.
+- Админка: `GET /v1/admin/provisioning-tasks` и `POST …/:id/complete` — `engineer`, `admin`.
+- Кнопки управления сервером — по `services.capabilities`; у ручного провайдера список пуст. «Написать инженеру» — Telegram поддержки из `NEXT_PUBLIC_SUPPORT_TELEGRAM_URL` (вшивается в сборку кабинета).
 
 ### Деньги
 - Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей (расхождения ищет `BillingRepository.findBalanceMismatches`).
