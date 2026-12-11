@@ -10,3 +10,4 @@ export * from './moderation';
 export * from './regions';
 export * from './catalog';
 export * from './ports';
+export * from './accounts';

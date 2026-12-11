@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { Locale } from '@ayon/types';
 import {
   AccountSwitcher, AppShell, Badge, Breadcrumbs, Button, Callout, Checkbox, CodeLine, DataRow, Dialog, EmptyState,
-  Field, Input, LocaleProvider, Meter, Money, OrderProgress, PageBody, PageHeader, Panel, RadioCardGroup, RegionMap,
+  Field, Input, LocaleProvider, Menu, MenuItem, MenuSeparator, Meter, Money, OrderProgress, PageBody, PageHeader, Panel, RadioCardGroup, RegionMap,
   Section, SecretField, SegmentedControl, Select, StatusPill, Switch, Table, Tabs, Td, Textarea, Th, Tooltip, Tr,
   WizardFooter, buttonClasses, type MapRegion,
 } from '@ayon/ui';
@@ -42,7 +42,14 @@ export function Showcase() {
     <LocaleProvider locale={locale}>
       <AppShell
         brand={<span className="text-lg font-semibold text-brand">AYON cloud</span>}
-        account={<AccountSwitcher name="ITFORCE" subtitle="Компания · 3 сотрудника" initial="I" />}
+        account={
+          <Menu label="Аккаунты" trigger={<AccountSwitcher name="ITFORCE" subtitle="Компания · 3 сотрудника" initial="I" />}>
+            <MenuItem selected onSelect={() => undefined}>ITFORCE <Badge tone="ok">Проверен</Badge></MenuItem>
+            <MenuItem onSelect={() => undefined}>ООО «Памир Трейд» <Badge tone="work">На проверке</Badge></MenuItem>
+            <MenuSeparator />
+            <MenuItem onSelect={() => undefined}>Добавить компанию</MenuItem>
+          </Menu>
+        }
         groups={[
           { title: 'Кабинет', items: [{ href: '#', label: 'Обзор' }, { href: '#', label: 'Серверы', badge: '2' }, { href: '#', label: 'Домены' }] },
           { title: 'Разработка', items: [{ href: '/ui-kit', label: 'UI-кит', active: true, children: [{ href: '#tokens', label: 'Токены' }, { href: '#controls', label: 'Элементы' }, { href: '#patterns', label: 'Шаблоны' }] }] },
@@ -117,10 +124,14 @@ export function Showcase() {
                 <Money dirams={1428000} locale={locale} size="lg" />
                 <Money dirams={-2800} locale={locale} className="font-semibold text-bad-ink" />
               </Demo>
-              <Demo title="Окна и подсказки">
+              <Demo title="Окна, меню и подсказки">
                 <Dialog trigger={<Button variant="secondary">Перезагрузить сервер</Button>} title="Перезагрузить web-01?"
                   description="Сервер будет недоступен около минуты. Несохранённые данные в памяти пропадут."
                   footer={<><Button variant="secondary">Отмена</Button><Button>Перезагрузить</Button></>} />
+                <Menu label="Действия" trigger={<Button variant="secondary">Ещё</Button>}>
+                  <MenuItem onSelect={() => undefined}>Переименовать</MenuItem>
+                  <MenuItem onSelect={() => undefined}>Удалить</MenuItem>
+                </Menu>
                 <Tooltip content="Цена включает НДС"><Button variant="ghost">Почему такая цена?</Button></Tooltip>
               </Demo>
             </Panel>

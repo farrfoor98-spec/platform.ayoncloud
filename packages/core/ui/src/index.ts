@@ -12,7 +12,7 @@ export { Badge, StatusPill, type Tone } from './components/badge.js';
 export { Section, Panel, DataRow, Meter, Callout, EmptyState } from './components/surface.js';
 export { Table, Th, Td, Tr } from './components/table.js';
 export { RadioCardGroup, SegmentedControl, Tabs, type Choice } from './components/choice.js';
-export { Dialog, Tooltip } from './components/overlay.js';
+export { Dialog, Menu, MenuItem, MenuSeparator, Tooltip } from './components/overlay.js';
 export { AppShell, AccountSwitcher, type NavItem, type NavGroup } from './components/shell.js';
 export { Breadcrumbs, PageHeader, PageBody } from './components/page.js';
 export { WizardFooter, OrderProgress } from './components/flow.js';

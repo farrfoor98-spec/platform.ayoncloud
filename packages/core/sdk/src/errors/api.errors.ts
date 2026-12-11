@@ -1,7 +1,7 @@
 import { FetchError } from '@ayon/lib-fetcher';
 
 /** field — поле, к которому относится ошибка оформления (шаг мастера); total — новый итог при price_changed (дирамы). */
-export interface ApiErrorInfo { status: number; code: string; details?: { fields?: Record<string, string>; retryAfter?: number; field?: string; total?: number } }
+export interface ApiErrorInfo { status: number; code: string; details?: { fields?: Record<string, string>; retryAfter?: number; field?: string; total?: number; /** ssh_key_duplicate — название уже добавленного ключа */ name?: string } }
 
 /** Код ошибки поля, заданный в схеме (`.max(60, { message: 'launch_note_too_long' })`); обычные тексты zod — не коды. */
 const FIELD_CODE = /^[a-z][a-z0-9_]*$/;

@@ -1,57 +1,130 @@
 'use client';
-/** Страницы кабинета — только после входа: без сессии (401) — на «Вход в кабинет». Каркас и меню — по артборду F-Dashboard. */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+/**
+ * Страницы кабинета — только после входа: без сессии (401) — на «Вход в кабинет». Каркас и меню — по артборду F-Dashboard.
+ * Переключатель аккаунта (change add-account-profile): меню аккаунтов и «Добавить компанию»; смена аккаунта перерисовывает страницу.
+ */
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AccountSwitcher, AppShell, LocaleProvider } from '@ayon/ui';
+import { AccountSwitcher, AppShell, Button, Callout, Dialog, Field, Input, LocaleProvider, Menu, MenuItem, MenuSeparator } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
-import { LOCALE, ayon, formError } from '../_lib/api';
+import { LOCALE, ayon, formError, selectAccount } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
+import { AccountContext, pickAccountId, rememberAccountId } from '../_lib/account';
+import { ReviewBadge } from '../_lib/review';
 import { HomeIcon, LogoutIcon, ReceiptIcon, ServerIcon, ServerPlusIcon, UserIcon } from '../_lib/icons';
 
 export default function CabinetLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const [me, setMe] = useState<Me | null>(null);
+  const [accountId, setAccountId] = useState<string>();
+  const [adding, setAdding] = useState(false);
 
-  const reload = useCallback(async () => {
+  /** fresh — первый вход: заголовок аккаунта прошлой сессии не отправляем, пока не сверили его с me.accounts. */
+  const load = useCallback(async (fresh: boolean, prefer?: string) => {
     try {
-      setMe(await loadMe());
+      if (fresh) selectAccount(undefined);
+      const m = await loadMe();
+      if (prefer) rememberAccountId(prefer);
+      const id = pickAccountId(m.accounts);
+      selectAccount(id);
+      setAccountId(id);
+      setMe(m);
     } catch (e) {
       if (formError(e).status === 401) router.replace('/login');
     }
   }, [router]);
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => { void load(true); }, [load]);
+  const reload = useCallback(() => load(false), [load]);
+  const switchTo = useCallback((id: string) => load(false, id), [load]);
 
   async function logout() {
     await ayon('POST /v1/auth/logout', {}).catch(() => undefined);
+    selectAccount(undefined);
     router.replace('/login');
   }
 
   if (!me) return null;
+  const account = me.accounts.find((a) => a.id === accountId);
+  const name = account?.name ?? me.fullName;
   return (
     <LocaleProvider locale={LOCALE}>
       <MeContext.Provider value={{ me, reload }}>
-        <AppShell
-          brand={<span className="text-lg font-semibold text-brand">{at('brand', LOCALE)}</span>}
-          account={<AccountSwitcher name={me.fullName} subtitle={me.email} initial={me.fullName.slice(0, 1).toUpperCase()} />}
-          groups={[
-            { title: at('mainMenu', LOCALE), items: [
-              { href: '/', label: at('overview', LOCALE), icon: <HomeIcon />, active: path === '/' },
-              { href: '/servers', label: at('serversTitle', LOCALE), icon: <ServerIcon />, active: path.startsWith('/servers') },
-              { href: '/order', label: at('newServer', LOCALE), icon: <ServerPlusIcon />, active: path.startsWith('/order') },
-              { href: '/invoices', label: at('invoicesTitle', LOCALE), icon: <ReceiptIcon />, active: path.startsWith('/invoices') },
-            ] },
-            { title: at('settingsMenu', LOCALE), items: [{ href: '/profile', label: at('profileTitle', LOCALE), icon: <UserIcon />, active: path === '/profile' }] },
-          ]}
-          sidebarFooter={
-            <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base text-body hover:bg-surface">
-              <LogoutIcon />{at('logout', LOCALE)}
-            </button>
-          }
-        >
-          {children}
-        </AppShell>
+        <AccountContext.Provider value={{ account, switchTo }}>
+          <AppShell
+            brand={<span className="text-lg font-semibold text-brand">{at('brand', LOCALE)}</span>}
+            account={
+              <Menu label={at('accountsMenu', LOCALE)} trigger={
+                <AccountSwitcher name={name} initial={name.slice(0, 1).toUpperCase()}
+                  subtitle={account ? at(account.kind === 'company' ? 'companyAccount' : 'personAccount', LOCALE) : me.email} />
+              }>
+                {me.accounts.length > 1 && (
+                  <>
+                    {me.accounts.map((a) => (
+                      <MenuItem key={a.id} selected={a.id === accountId} onSelect={() => { if (a.id !== accountId) void switchTo(a.id); }}>
+                        <span className="truncate">{a.name}</span><ReviewBadge account={a} />
+                      </MenuItem>
+                    ))}
+                    <MenuSeparator />
+                  </>
+                )}
+                <MenuItem onSelect={() => setAdding(true)}>{at('addCompany', LOCALE)}</MenuItem>
+              </Menu>
+            }
+            groups={[
+              { title: at('mainMenu', LOCALE), items: [
+                { href: '/', label: at('overview', LOCALE), icon: <HomeIcon />, active: path === '/' },
+                { href: '/servers', label: at('serversTitle', LOCALE), icon: <ServerIcon />, active: path.startsWith('/servers') },
+                { href: '/order', label: at('newServer', LOCALE), icon: <ServerPlusIcon />, active: path.startsWith('/order') },
+                { href: '/invoices', label: at('invoicesTitle', LOCALE), icon: <ReceiptIcon />, active: path.startsWith('/invoices') },
+              ] },
+              { title: at('settingsMenu', LOCALE), items: [{ href: '/profile', label: at('profileTitle', LOCALE), icon: <UserIcon />, active: path === '/profile' }] },
+            ]}
+            sidebarFooter={
+              <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base text-body hover:bg-surface">
+                <LogoutIcon />{at('logout', LOCALE)}
+              </button>
+            }
+          >
+            {/* key: при смене аккаунта страница монтируется заново и заново загружает свои данные. */}
+            <div key={accountId} className="flex min-w-0 flex-1 flex-col">{children}</div>
+          </AppShell>
+          <AddCompany open={adding} onOpenChange={setAdding} onCreated={async (id) => { setAdding(false); await switchTo(id); router.push('/'); }} />
+        </AccountContext.Provider>
       </MeContext.Provider>
     </LocaleProvider>
+  );
+}
+
+/** «Добавить компанию»: название, ИНН, адрес. Новая компания — «На проверке» (spec account-profile → Additional company). */
+function AddCompany({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (id: string) => Promise<void> }) {
+  const [v, setV] = useState({ name: '', taxId: '', legalAddress: '' });
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(''); setFields({});
+    try {
+      const r = await ayon('POST /v1/accounts', { body: v });
+      setV({ name: '', taxId: '', legalAddress: '' });
+      await onCreated(r.id);
+    } catch (err) {
+      const f = formError(err);
+      setFields(f.fields);
+      if (!Object.keys(f.fields).length) setError(f.message);
+    } finally { setBusy(false); }
+  }
+  const input = (k: keyof typeof v, extra: Record<string, string> = {}) => <Input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} {...extra} />;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title={at('addCompany', LOCALE)} description={at('addCompanyLead', LOCALE)}>
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {error && <Callout tone="bad">{error}</Callout>}
+        <Field label={at('companyName', LOCALE)} error={fields.name}>{input('name', { autoComplete: 'organization' })}</Field>
+        <Field label={at('taxId', LOCALE)} error={fields.taxId}>{input('taxId', { inputMode: 'numeric' })}</Field>
+        <Field label={at('legalAddress', LOCALE)} error={fields.legalAddress}>{input('legalAddress')}</Field>
+        <Button type="submit" loading={busy}>{at('addCompany', LOCALE)}</Button>
+      </form>
+    </Dialog>
   );
 }

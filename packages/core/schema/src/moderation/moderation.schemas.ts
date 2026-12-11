@@ -4,9 +4,12 @@ import { PersonData, CompanyData } from '../auth/auth.schemas';
 
 // ---- Модерация аккаунтов (spec account-moderation)
 
-/** Исправление данных после возврата: как шаг 2 регистрации, без телефона, пароля и вида аккаунта. */
+/**
+ * Данные из регистрации — после возврата или в проверенном аккаунте (тогда он уйдёт на проверку): как шаг 2 регистрации,
+ * без телефона, пароля, вида аккаунта и email (email — POST /v1/profile/email с подтверждением, change add-account-profile).
+ */
 export const AccountProfileBody = z.object({
-  fullName: z.string().max(200), email: z.string().max(200),
+  fullName: z.string().max(200),
   person: PersonData.optional(), company: CompanyData.optional(),
 });
 export const AccountProfileDto = z.object({

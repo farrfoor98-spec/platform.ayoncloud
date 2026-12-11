@@ -15,4 +15,6 @@ export const outboxEventKindLabel: Dict<OutboxEventKind> = {
   'provisioning-task-waiting': { ru: 'Новая выдача', tg: 'Пешниҳоди нав', en: 'New provisioning task' },
   'provisioning-task-overdue': { ru: 'Просрочена выдача', tg: 'Мӯҳлати пешниҳод гузашт', en: 'Provisioning overdue' },
   'outbox-event-dead': { ru: 'Событие не обработано', tg: 'Ҳодиса коркард нашуд', en: 'Event not processed' },
+  'email-change-requested': { ru: 'Запрошена смена почты', tg: 'Иваз кардани почта дархост шуд', en: 'Email change requested' },
+  'email-changed': { ru: 'Почта изменена', tg: 'Почта иваз шуд', en: 'Email changed' },
 };

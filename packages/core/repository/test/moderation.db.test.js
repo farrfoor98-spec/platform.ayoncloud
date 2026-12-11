@@ -33,7 +33,7 @@ async function register(kind = 'company') {
   });
 }
 
-const fix = { fullName: 'Алишер Рахимов', email: '', company: { name: 'ООО «Памир Трейд»', taxId: '020099999', legalAddress: 'Душанбе, Рудаки 1' } };
+const fix = { fullName: 'Алишер Рахимов', company: { name: 'ООО «Памир Трейд»', taxId: '020099999', legalAddress: 'Душанбе, Рудаки 1' } };
 
 test('new account is pending, in the queue and its status is in profile', async () => {
   const { userId, accountId } = await register();
@@ -89,7 +89,7 @@ test('return: comment shown to client, SMS event with encrypted phone only, audi
 
 test('edit is locked while pending; after return client fixes and resubmits', async () => {
   const { userId, accountId } = await register();
-  const body = { ...fix, email: randomEmail() };
+  const body = { ...fix };
   await assert.rejects(mod.updateProfile(accountId, userId, body), { code: 'profile_locked', status: 409 });
   await assert.rejects(mod.resubmit(accountId, userId), { code: 'profile_locked' });
   await mod.returnForCorrection(accountId, moderatorId, 'ИНН не совпадает с названием компании');
@@ -104,19 +104,31 @@ test('edit is locked while pending; after return client fixes and resubmits', as
   await assert.rejects(mod.updateProfile(accountId, userId, body), { code: 'profile_locked' });
 });
 
-test('email taken by another user is rejected on fix', async () => {
-  const other = await register();
-  const otherEmail = (await usersRepo.profile(other.userId)).email;
+test('fix does not change email (change add-account-profile: email only with confirmation)', async () => {
   const { userId, accountId } = await register();
+  const before = (await usersRepo.profile(userId)).email;
   await mod.returnForCorrection(accountId, moderatorId, 'Проверьте email владельца');
-  await assert.rejects(mod.updateProfile(accountId, userId, { ...fix, email: otherEmail.toUpperCase() }), { code: 'email_taken', status: 409 });
+  await mod.updateProfile(accountId, userId, { ...fix, email: randomEmail() });
+  assert.equal((await usersRepo.profile(userId)).email, before);
+});
+
+test('approved account: change goes back to review and queue, no change keeps approved', async () => {
+  const { userId, accountId } = await register();
+  await mod.approve(accountId, moderatorId);
+  const same = { fullName: 'Алишер Рахимов', company: { name: 'ООО «Памир Трейд»', taxId: '020012345', legalAddress: 'Душанбе' } };
+  assert.equal(await mod.updateProfile(accountId, userId, same), 'approved');
+  assert.equal(await mod.reviewStatus(accountId), 'approved');
+  assert.equal(await mod.updateProfile(accountId, userId, { ...same, company: { ...same.company, name: 'ООО «Памир Трейд Групп»' } }), 'pending');
+  assert.equal(await mod.reviewStatus(accountId), 'pending');
+  assert.ok((await mod.queue(1000)).some((x) => x.id === accountId));
+  await assert.rejects(mod.updateProfile(accountId, userId, same), { code: 'profile_locked', status: 409 });
 });
 
 test('another client cannot edit or resubmit the account', async () => {
   const { accountId } = await register();
   const stranger = await register();
   await mod.returnForCorrection(accountId, moderatorId, 'ИНН не совпадает с названием компании');
-  await assert.rejects(mod.updateProfile(accountId, stranger.userId, { ...fix, email: randomEmail() }), { code: 'not_found' });
+  await assert.rejects(mod.updateProfile(accountId, stranger.userId, { ...fix }), { code: 'not_found' });
   await assert.rejects(mod.resubmit(accountId, stranger.userId), { code: 'not_found' });
 });
 

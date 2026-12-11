@@ -6,7 +6,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { join } from 'node:path';
-import { AppModule, DB, PROVIDERS, serveHealth, type Providers } from '@ayon/api';
+import { AppModule, DB, FIELD_CRYPTO, PROVIDERS, serveHealth, type Providers } from '@ayon/api';
 import { assertSchemaVersion } from '@ayon/db';
 import {
   BillingRepository, ModerationRepository, NOTIFICATION_EVENT_KINDS, NotificationsRepository, OtpRepository, OutboxRepository, ServicesRepository,
@@ -30,7 +30,7 @@ async function main() {
   const otp = app.get(OtpRepository, { strict: false });
   const moderation = app.get(ModerationRepository, { strict: false });
   const { sms, mail, staffChat } = app.get<symbol, Providers>(PROVIDERS);
-  const notifications = new NotificationsRepository(db);
+  const notifications = new NotificationsRepository(db, app.get(FIELD_CRYPTO)); // crypto — токен ссылки смены почты
   const deps: DispatchDeps = {
     log: notifications, data: notifications, mail, staffChat,
     urls: { app: process.env.APP_URL ?? 'http://localhost:3000', admin: process.env.ADMIN_URL ?? 'http://localhost:3001' },

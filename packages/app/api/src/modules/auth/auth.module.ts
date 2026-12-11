@@ -21,6 +21,6 @@ import { AccountsController, AdminAuthController, AdminUsersController, AuthCont
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ApiErrorFilter },
   ],
-  exports: [UsersRepository, SessionsRepository, OtpRepository, ModerationRepository],
+  exports: [UsersRepository, SessionsRepository, OtpRepository, ModerationRepository, AuthService],
 })
 export class AuthModule {}

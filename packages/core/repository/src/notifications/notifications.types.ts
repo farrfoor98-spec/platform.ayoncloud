@@ -5,6 +5,7 @@ export const NOTIFICATION_EVENT_KINDS: OutboxEventKind[] = [
   'invoice-created', 'order-paid', 'service-provisioned', 'invoice-overdue',
   'provisioning-task-waiting', 'provisioning-task-overdue', 'outbox-event-dead', 'region-status-changed',
   'sms-otp-requested', 'account-review-returned',
+  'email-change-requested', 'email-changed', // change add-account-profile
 ];
 
 export type NotificationChannel = 'email' | 'staff_chat';

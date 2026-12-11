@@ -11,6 +11,7 @@ import { LOCALE } from '../_lib/api';
 import { useMe } from '../_lib/me';
 import { useMapRegions } from '../_lib/regions-context';
 import { ReviewBanner } from '../_lib/review';
+import { useAccount } from '../_lib/account';
 import { useLoad } from '../_lib/billing';
 import { AttentionList, ServicesTable, inProgress, loadServices } from '../_lib/services';
 
@@ -21,6 +22,7 @@ function greeting(name: string, now = new Date()): string {
 
 export default function OverviewPage() {
   const { me } = useMe();
+  const { account } = useAccount();
   const regions = useMapRegions();
   const { data: services, error } = useLoad(loadServices, []);
   const firstName = me.fullName.trim().split(/\s+/)[0] ?? me.fullName;
@@ -29,7 +31,7 @@ export default function OverviewPage() {
     <PageBody>
       <Breadcrumbs locale={LOCALE} items={[{ label: at('overview', LOCALE) }]} />
       <PageHeader title={greeting(firstName)} subtitle={at('overviewLead', LOCALE)} />
-      <ReviewBanner account={me.accounts[0]} />
+      <ReviewBanner account={account} />
       {error && <Callout tone="bad">{error.message}</Callout>}
       {preparing.length > 0 && (
         <Section title={at('attentionTitle', LOCALE)}>

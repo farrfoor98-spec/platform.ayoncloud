@@ -48,6 +48,43 @@ const mailTexts = {
   },
   openAccess: { ru: 'Открыть доступы', tg: 'Кушодани дастрасӣ', en: 'Open access details' },
 
+  // change add-account-profile: смена почты
+  emailConfirmSubject: { ru: 'Подтвердите новую почту', tg: 'Почтаи навро тасдиқ кунед', en: 'Confirm your new email' },
+  emailConfirmLead: {
+    ru: 'Чтобы входить в AYON cloud с адресом {email}, подтвердите его. Ссылка действует до {until} (время Душанбе) и только один раз.',
+    tg: 'Барои ворид шудан ба AYON cloud бо суроғаи {email} онро тасдиқ кунед. Пайванд то {until} (вақти Душанбе) ва танҳо як маротиба амал мекунад.',
+    en: 'To sign in to AYON cloud with {email}, please confirm it. The link works once, until {until} (Dushanbe time).',
+  },
+  emailConfirmIgnore: {
+    ru: 'Если вы не запрашивали смену почты, просто удалите это письмо.',
+    tg: 'Агар шумо иваз кардани почтаро дархост накарда бошед, ин мактубро нест кунед.',
+    en: 'If you did not ask to change your email, just delete this message.',
+  },
+  confirmEmail: { ru: 'Подтвердить почту', tg: 'Тасдиқи почта', en: 'Confirm email' },
+  emailRequestedSubject: { ru: 'Запрошена смена почты', tg: 'Иваз кардани почта дархост шуд', en: 'Email change requested' },
+  emailRequestedLead: {
+    ru: 'Для вашего аккаунта запрошена смена почты на {email}. Почта изменится, только если открыть ссылку из письма на новый адрес.',
+    tg: 'Барои аккаунти шумо иваз кардани почта ба {email} дархост шуд. Почта танҳо пас аз кушодани пайванд аз мактуб ба суроғаи нав иваз мешавад.',
+    en: 'Someone asked to change your account email to {email}. It changes only after the link in the email to the new address is opened.',
+  },
+  emailNotYou: {
+    ru: 'Если это были не вы, смените пароль.',
+    tg: 'Агар ин шумо набошед, паролро иваз кунед.',
+    en: 'If this was not you, change your password.',
+  },
+  emailChangedSubject: { ru: 'Почта аккаунта изменена', tg: 'Почтаи аккаунт иваз шуд', en: 'Your account email was changed' },
+  emailChangedLead: {
+    ru: 'Почта вашего аккаунта изменена на {email}. Теперь входите с новым адресом, письма будут приходить туда.',
+    tg: 'Почтаи аккаунти шумо ба {email} иваз шуд. Акнун бо суроғаи нав ворид шавед, мактубҳо ба он меоянд.',
+    en: 'Your account email is now {email}. Sign in with the new address; emails will go there.',
+  },
+  emailChangedNotYou: {
+    ru: 'Если это были не вы, срочно напишите в поддержку.',
+    tg: 'Агар ин шумо набошед, фавран ба дастгирӣ нависед.',
+    en: 'If this was not you, contact support right away.',
+  },
+  openProfile: { ru: 'Открыть профиль', tg: 'Кушодани профил', en: 'Open profile' },
+
   invoiceOverdueSubject: { ru: 'Срок оплаты счёта {invoice} прошёл', tg: 'Мӯҳлати пардохти ҳисоби {invoice} гузашт', en: 'Invoice {invoice} is overdue' },
   invoiceOverdueLead: {
     ru: 'Срок оплаты счёта {invoice} на {amount} прошёл {due}. Оплатите счёт, чтобы мы начали выдачу.',

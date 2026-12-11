@@ -32,9 +32,22 @@ export function normalizeReviewComment(comment: string | undefined | null): stri
   return c;
 }
 
-/** Данные аккаунта клиент меняет только после возврата на исправление. */
+/**
+ * Данные аккаунта клиент меняет после возврата на исправление и в проверенном аккаунте (change add-account-profile);
+ * пока данные на проверке — нельзя.
+ */
 export function canEditProfile(status: AccountReviewStatus): boolean {
-  return status === 'returned';
+  return status === 'returned' || status === 'approved';
+}
+
+/**
+ * Статус после сохранения данных из регистрации (spec account-moderation → Approved account data change).
+ * Проверенный аккаунт с изменениями уходит на проверку сразу; возвращённый ждёт «Отправить на проверку»;
+ * без изменений статус не меняется. В статусе pending — 409 profile_locked.
+ */
+export function afterProfileEdit(status: AccountReviewStatus, changed: boolean): AccountReviewStatus {
+  if (!canEditProfile(status)) throw new AppError('profile_locked', 'profile locked', 409);
+  return status === 'approved' && changed ? 'pending' : status;
 }
 
 /** Заказ и оплата — только для проверенного аккаунта. */

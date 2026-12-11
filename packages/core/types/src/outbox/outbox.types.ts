@@ -15,5 +15,8 @@ export const OutboxEventKind = z.enum([
   'provisioning-task-waiting',
   'provisioning-task-overdue',
   'outbox-event-dead',
+  // change add-account-profile: письма о смене почты
+  'email-change-requested',
+  'email-changed',
 ]);
 export type OutboxEventKind = z.infer<typeof OutboxEventKind>;

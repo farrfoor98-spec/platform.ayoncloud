@@ -1,37 +1,55 @@
 'use client';
 /**
- * «Профиль и компания» (F-Profile): статус проверки данных и их исправление после возврата модератором;
- * «Безопасность» — 2FA включить/выключить по коду, пароль — сменить.
+ * «Профиль и компания» (F-Profile): личные данные и язык писем, смена почты по ссылке, данные компании и банковские реквизиты
+ * выбранного аккаунта (change add-account-profile); исправление данных после возврата модератором;
+ * «Безопасность» — 2FA, пароль, SSH-ключи.
  */
-import { useState, type FormEvent } from 'react';
-import { Badge, Button, Callout, DataRow, Dialog, Field, Input, PageBody, PageHeader, Section } from '@ayon/ui';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Badge, Button, Callout, DataRow, Dialog, Field, Input, PageBody, PageHeader, Panel, Section, Select } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
+import type { Locale } from '@ayon/types';
 import { LOCALE, ago, ayon, formError } from '../../_lib/api';
 import { TwoFactorSetup } from '../../_lib/two-factor';
 import { useMe } from '../../_lib/me';
+import { useAccount, type Account } from '../../_lib/account';
 import { FixAccountForm, ReviewBadge, ReviewBanner } from '../../_lib/review';
+import { ChangeEmail } from './email-change';
+import { BankSection, CompanySection } from './company';
+import { SshKeysRow } from './ssh-keys';
+
+const loadProfile = () => ayon('GET /v1/profile', {});
+type Profile = Awaited<ReturnType<typeof loadProfile>>;
+const LOCALES: { value: Locale; key: 'localeRu' | 'localeTg' | 'localeEn' }[] = [
+  { value: 'ru', key: 'localeRu' }, { value: 'tg', key: 'localeTg' }, { value: 'en', key: 'localeEn' },
+];
+const dateTime = (d: Date) => new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short', timeStyle: 'short' }).format(d);
 
 export default function ProfilePage() {
   const { me, reload } = useMe();
-  const account = me.accounts[0];
+  const { account } = useAccount();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [error, setError] = useState('');
+  const reloadProfile = useCallback(async () => {
+    try { setProfile(await loadProfile()); } catch (e) { setError(formError(e).message); }
+  }, []);
+  useEffect(() => { void reloadProfile(); }, [reloadProfile]);
+  const changeEmail = <ChangeEmail onSent={reloadProfile} />;
   return (
     <PageBody>
       <PageHeader title={at('profileTitle', LOCALE)} subtitle={at('profileLead', LOCALE)} />
+      {error && <Callout tone="bad">{error}</Callout>}
       {account?.reviewStatus === 'returned' ? (
         <section id="account">
           <Section title={at('accountData', LOCALE)}>
             <ReviewBanner account={account} action={false} />
-            <FixAccountForm onDone={reload} />
+            <FixAccountForm onDone={reload} emailAction={changeEmail} />
           </Section>
         </section>
-      ) : (
-        <Section title={at('personalData', LOCALE)}>
-          {account && <DataRow label={at('reviewStatus', LOCALE)}><ReviewBadge account={account} /></DataRow>}
-          <DataRow label={at('fullName', LOCALE)}>{me.fullName}</DataRow>
-          <DataRow label={at('email', LOCALE)}>{me.email}</DataRow>
-          <DataRow label={at('phone', LOCALE)}>{me.phone ?? '—'}</DataRow>
-        </Section>
+      ) : profile && (
+        <PersonalSection account={account} profile={profile} onSaved={async () => { await Promise.all([reloadProfile(), reload()]); }} changeEmail={changeEmail} />
       )}
+      {account?.kind === 'company' && account.reviewStatus !== 'returned' && <CompanySection account={account} />}
+      {account?.kind === 'company' && <BankSection account={account} />}
       <Section title={at('security', LOCALE)}>
         <DataRow label={at('twoFactorTitle', LOCALE)}>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -48,8 +66,84 @@ export default function ProfilePage() {
             <ChangePassword />
           </div>
         </DataRow>
+        <SshKeysRow />
       </Section>
     </PageBody>
+  );
+}
+
+/**
+ * «Личные данные» (spec account-profile → Personal details): ФИО и язык писем; телефон и почта — только чтение,
+ * почта меняется через ссылку. ФИО владельца проверенного аккаунта частного лица — через диалог «Данные уйдут на проверку».
+ */
+function PersonalSection({ account, profile, onSaved, changeEmail }: { account: Account | undefined; profile: Profile; onSaved: () => Promise<void>; changeEmail: ReactNode }) {
+  const [fullName, setFullName] = useState(profile.fullName);
+  const [locale, setLocale] = useState<Locale>(profile.locale);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const nameChanged = fullName.trim() !== profile.fullName;
+
+  async function save() {
+    setBusy(true); setError(''); setFields({}); setNotice('');
+    try {
+      await ayon('PATCH /v1/profile', { body: { fullName, locale } });
+      setNotice(at('changesSaved', LOCALE));
+      await onSaved();
+    } catch (err) {
+      const f = formError(err);
+      setFields(f.fields);
+      if (!Object.keys(f.fields).length) setError(f.message);
+    } finally { setBusy(false); }
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (nameChanged && account?.kind === 'person' && account.reviewStatus === 'approved') setConfirm(true);
+    else void save();
+  }
+
+  return (
+    <Section title={at('personalData', LOCALE)}>
+      <Panel className="gap-0">
+        {account && <DataRow label={at('reviewStatus', LOCALE)}><ReviewBadge account={account} /></DataRow>}
+        <DataRow label={at('phone', LOCALE)}>
+          <span className="flex flex-col items-end gap-0.5">
+            <span>{profile.phone ?? '—'}</span>
+            <span className="text-sm font-normal text-muted">{at('phoneReadOnly', LOCALE)}</span>
+          </span>
+        </DataRow>
+        <DataRow label={at('email', LOCALE)}>
+          <span className="flex flex-col items-end gap-2">
+            <span className="flex flex-wrap items-center justify-end gap-3"><span className="break-all">{profile.email}</span>{changeEmail}</span>
+            {profile.pendingEmail && (
+              <span className="text-sm font-normal text-muted">
+                {at('pendingEmail', LOCALE, { email: profile.pendingEmail.newEmail, until: dateTime(profile.pendingEmail.expiresAt) })}
+              </span>
+            )}
+          </span>
+        </DataRow>
+        <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4 pt-4" noValidate>
+          {error && <Callout tone="bad">{error}</Callout>}
+          {notice && <Callout tone="ok">{notice}</Callout>}
+          <Field label={at(account?.kind === 'company' ? 'contactName' : 'fullName', LOCALE)} error={fields.fullName}>
+            <Input autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          </Field>
+          <Field label={at('mailLanguage', LOCALE)} error={fields.locale}>
+            <Select value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
+              {LOCALES.map((l) => <option key={l.value} value={l.value}>{at(l.key, LOCALE)}</option>)}
+            </Select>
+          </Field>
+          <div><Button type="submit" loading={busy} disabled={!nameChanged && locale === profile.locale}>{at('saveChanges', LOCALE)}</Button></div>
+        </form>
+      </Panel>
+      <Dialog open={confirm} onOpenChange={setConfirm} title={at('resubmitTitle', LOCALE)} description={at('resubmitLead', LOCALE)}
+        footer={<>
+          <Button variant="secondary" onClick={() => setConfirm(false)}>{at('cancel', LOCALE)}</Button>
+          <Button onClick={() => { setConfirm(false); void save(); }}>{at('send', LOCALE)}</Button>
+        </>} />
+    </Section>
   );
 }
 

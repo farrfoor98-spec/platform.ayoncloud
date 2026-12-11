@@ -4,7 +4,19 @@
   "private": true,
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "scripts": { "build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit", "test": "tsc -p tsconfig.json && node --test test/*.test.js" },
-  "dependencies": {"@ayon/types":"workspace:*","@ayon/lib-errors":"workspace:*"},
-  "devDependencies": { "typescript": "^5.6.3", "@types/node": "^22.0.0" }
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@ayon/lib-errors": "workspace:*",
+    "@ayon/types": "workspace:*",
+    "sshpk": "^1.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/sshpk": "^1.17.5",
+    "typescript": "^5.6.3"
+  }
 }

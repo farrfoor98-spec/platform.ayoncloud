@@ -16,10 +16,10 @@ test('9-char comment is rejected', () => assert.throws(() => d.normalizeReviewCo
 test('10-char comment is trimmed and accepted', () => assert.equal(d.normalizeReviewComment('  1234567890 '), '1234567890'));
 test('1001-char comment is rejected', () => assert.throws(() => d.normalizeReviewComment('x'.repeat(1001)), { code: 'review_comment_required' }));
 
-test('only returned profile is editable', () => {
+test('returned and approved profiles are editable, pending is not', () => {
   assert.equal(d.canEditProfile('returned'), true);
   assert.equal(d.canEditProfile('pending'), false);
-  assert.equal(d.canEditProfile('approved'), false);
+  assert.equal(d.canEditProfile('approved'), true);
 });
 test('only approved account can order', () => {
   assert.equal(d.canOrder({ reviewStatus: 'approved' }), true);

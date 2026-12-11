@@ -17,7 +17,7 @@ import { DB } from '../../composition/tokens';
 export interface ClientMeta { ip: string | null; userAgent: string | null }
 export interface IssuedSession { token: string; maxAgeMs?: number }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function phoneOrThrow(input: string): string {
@@ -120,9 +120,23 @@ export class AuthService {
     });
   }
 
-  async changePassword(userId: string, sessionId: string, v: { currentPassword: string; newPassword: string }) {
+  /**
+   * Текущий пароль в кабинете (смена пароля и почты): неверный — неудачная попытка входа с блокировкой на 15 минут,
+   * во время блокировки — 423 login_locked, верный — сбрасывает счётчик (spec client-auth → Password change).
+   */
+  async verifyCurrentPassword(userId: string, password: string, field: string) {
     const user = await this.users.findById(userId);
-    if (!(await this.users.verifyPassword(user, v.currentPassword))) throw fieldError('currentPassword', 'password_wrong');
+    if (!user) throw new AppError('unauthenticated', 'no user', 401);
+    if (isLoginLocked(user.lockedUntil, new Date())) throw new AppError('login_locked', 'locked', 423);
+    if (!(await this.users.verifyPassword(user, password))) {
+      if (await this.failAndMaybeLock(user)) throw new AppError('login_locked', 'locked', 423);
+      throw fieldError(field, 'password_wrong');
+    }
+    if (user.failedLoginCount) await this.users.resetLoginFailures(userId);
+  }
+
+  async changePassword(userId: string, sessionId: string, v: { currentPassword: string; newPassword: string }) {
+    await this.verifyCurrentPassword(userId, v.currentPassword, 'currentPassword');
     if ([...v.newPassword].length < PASSWORD_MIN_LENGTH) throw fieldError('newPassword', 'password_too_short');
     await this.users.setPassword(userId, v.newPassword);
     await this.sessions.revokeAllForUser(userId, { exceptId: sessionId });
@@ -228,12 +242,15 @@ export function validateRegistration(b: z.output<typeof RegisterBody>, phone: st
   return { ...f, ...validateAccountData(b.kind, b, now) };
 }
 
-/** Данные аккаунта — общие для регистрации и исправления после возврата модератором (spec account-moderation). */
-export function validateAccountData(kind: AccountKind, b: Pick<z.output<typeof RegisterBody>, 'fullName' | 'email' | 'person' | 'company'>, now = new Date()): Record<string, AuthErrorCode> {
+/**
+ * Данные аккаунта — общие для регистрации и изменения после возврата или в проверенном аккаунте (spec account-moderation).
+ * email проверяется, только если передан: при изменении данных его нет (change add-account-profile).
+ */
+export function validateAccountData(kind: AccountKind, b: Pick<z.output<typeof RegisterBody>, 'fullName' | 'person' | 'company'> & { email?: string }, now = new Date()): Record<string, AuthErrorCode> {
   const f: Record<string, AuthErrorCode> = {};
   const req = (key: string, v: string | undefined) => { if (!v?.trim()) f[key] = 'field_required'; return !!v?.trim(); };
   req('fullName', b.fullName);
-  if (req('email', b.email) && !EMAIL_RE.test(b.email.trim())) f.email = 'email_invalid';
+  if (b.email !== undefined && req('email', b.email) && !EMAIL_RE.test(b.email.trim())) f.email = 'email_invalid';
   if (kind === 'person') {
     const p = b.person;
     req('person.passportNumber', p?.passportNumber);

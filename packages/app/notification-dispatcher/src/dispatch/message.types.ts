@@ -6,6 +6,10 @@ export interface MailTemplates {
   'order-paid': { invoice: string; orderNumber: number };
   'service-ready': { serverName: string; ipv4: string | null; serviceId: string };
   'invoice-overdue': { invoice: string; amountDirams: number; dueAt: Date; invoiceId: string };
+  // change add-account-profile. token — одноразовая ссылка подтверждения: единственное исключение из «No secrets in messages» (design, решение 1).
+  'email-change-confirm': { newEmail: string; token: string; expiresAt: Date };
+  'email-change-requested': { maskedEmail: string };
+  'email-changed': { maskedEmail: string };
 }
 export interface StaffTemplates {
   'staff-invoice-created': { invoice: string; amountDirams: number; accountName: string };

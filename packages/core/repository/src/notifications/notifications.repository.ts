@@ -1,6 +1,8 @@
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
-import { type Db, accountMembers, accounts, auditLog, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, users } from '@ayon/db';
+import type { FieldCrypto } from '@ayon/lib-field-crypto';
+import { type Db, accountMembers, accounts, auditLog, emailChanges, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, users } from '@ayon/db';
 import { Locale } from '@ayon/types';
+import type { EmailChangeMail } from '../accounts/accounts.types';
 import type { DeliveryKey, FailedNotification, InvoiceInfo, MailRecipient, OrderInfo, ServiceInfo, TaskInfo } from './notifications.types';
 import { NOTIFICATION_EVENT_KINDS } from './notifications.types';
 
@@ -9,7 +11,8 @@ import { NOTIFICATION_EVENT_KINDS } from './notifications.types';
  * «Не более одного раза»: перед отправкой begin() — строка (событие, канал, получатель); уже `sent` — не отправлять.
  */
 export class NotificationsRepository {
-  constructor(private readonly db: Db) {}
+  /** crypto нужен только для emailChange — расшифровать токен ссылки подтверждения. */
+  constructor(private readonly db: Db, private readonly crypto?: FieldCrypto) {}
 
   /** true — отправлять; false — это сообщение уже ушло (повтор события). */
   async begin(k: DeliveryKey): Promise<boolean> {
@@ -76,6 +79,17 @@ export class NotificationsRepository {
   }
 
   // --- данные для писем и сообщений
+
+  /** Смена почты (change add-account-profile): адреса, токен для ссылки и язык пользователя. */
+  async emailChange(id: string): Promise<EmailChangeMail | null> {
+    if (!this.crypto) throw new Error('NotificationsRepository: FieldCrypto is required for emailChange');
+    const [r] = await this.db.select({
+      userId: emailChanges.userId, oldEmail: emailChanges.oldEmail, newEmail: emailChanges.newEmail, token: emailChanges.tokenEncrypted,
+      expiresAt: emailChanges.expiresAt, locale: users.locale,
+    }).from(emailChanges).innerJoin(users, eq(users.id, emailChanges.userId)).where(eq(emailChanges.id, id)).limit(1);
+    if (!r) return null;
+    return { ...r, token: this.crypto.decrypt(r.token), locale: Locale.safeParse(r.locale).success ? (r.locale as EmailChangeMail['locale']) : 'ru' };
+  }
 
   /** Владельцы аккаунта с почтой и языком. */
   async owners(accountId: string): Promise<MailRecipient[]> {

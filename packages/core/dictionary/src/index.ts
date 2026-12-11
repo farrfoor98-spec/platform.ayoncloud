@@ -11,3 +11,4 @@ export * from './billing';
 export * from './auth';
 export * from './moderation';
 export * from './notifications';
+export * from './accounts';

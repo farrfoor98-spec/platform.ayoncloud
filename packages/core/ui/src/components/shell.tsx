@@ -1,6 +1,6 @@
 'use client';
 import * as RD from '@radix-ui/react-dialog';
-import type { ReactNode } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 import { useLocale } from '../lib/i18n.js';
 import { t } from '../lib/strings.js';
@@ -73,10 +73,10 @@ export function AppShell({ account, groups, sidebarFooter, children, brand }: {
   );
 }
 
-/** Переключатель аккаунта в верхней части сайдбара. */
-export function AccountSwitcher({ name, subtitle, initial, onClick }: { name: string; subtitle: string; initial: string; onClick?: () => void }) {
+/** Переключатель аккаунта в верхней части сайдбара; с forwardRef — открывает Menu. */
+export const AccountSwitcher = forwardRef<HTMLButtonElement, { name: string; subtitle: string; initial: string } & ButtonHTMLAttributes<HTMLButtonElement>>(function AccountSwitcher({ name, subtitle, initial, className, ...p }, ref) {
   return (
-    <button type="button" onClick={onClick} className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-left">
+    <button ref={ref} type="button" {...p} className={cn('flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-left', className)}>
       <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-apricot text-base font-semibold text-ink">{initial}</span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-base font-semibold text-ink">{name}</span>
@@ -84,4 +84,4 @@ export function AccountSwitcher({ name, subtitle, initial, onClick }: { name: st
       </span>
     </button>
   );
-}
+});

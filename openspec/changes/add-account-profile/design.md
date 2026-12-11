@@ -55,7 +55,7 @@
 
 Оба письма первого события идут одному пользователю, а журнал пускает одно сообщение на `(событие, канал, получатель)`. Поэтому у письма на новый адрес получатель `user:<uuid>:new-email`, у письма на старый — `user:<uuid>`. Формат `user:${string}` это допускает, и в журнале по-прежнему нет адресов.
 
-Язык писем — `users.locale` на момент обработки. Код: `core/types/src/outbox/outbox.types.ts` (виды), `app/notification-dispatcher/src/handlers/email-change.handler.ts`, `src/templates/email-change.template.ts`, тексты — `core/dictionary/src/notifications/notifications.texts.ts`. Данные для обработчика — новый метод `NotificationsRepository.emailChange(id)`: старый и новый адрес, расшифрованный токен, язык.
+Язык писем — `users.locale` на момент обработки. Код: `core/types/src/outbox/outbox.types.ts` (виды), `app/notification-dispatcher/src/handlers/email-change.handler.ts`, `src/templates/email-change.template.ts`, тексты — `core/dictionary/src/notifications/notifications.texts.ts`. Данные для обработчика — новый метод `NotificationsRepository.emailChange(id)`: старый и новый адрес, расшифрованный токен, язык. Для расшифровки репозиторий получает `FieldCrypto` вторым, необязательным аргументом конструктора; диспетчер передаёт его из `FIELD_CRYPTO` приложения API.
 
 ### 3. Изменение проверенных данных
 
@@ -80,7 +80,7 @@ Email убираю из `AccountProfileBody`: смена почты идёт т�
 - RSA короче 2048 бит → `ssh_key_weak`;
 - иначе → `{ type, bits, fingerprint: 'SHA256:…', normalized }`, где `normalized` — `тип base64` без комментария.
 
-В базе: `ssh_keys.fingerprint` (not null) + уникальный индекс `(account_id, fingerprint)`. Строк в таблице нет, поэтому not null без значения по умолчанию безопасен. Повтор ловим индексом (`ssh_key_duplicate` с названием существующего ключа в `details`), лимит 50 — `count` в той же транзакции. Комментарий из ключа не храню: название даёт клиент.
+В базе: `ssh_keys.fingerprint` + уникальный индекс `(account_id, fingerprint)`. Колонку я оставил nullable: по правилам миграций колонки только добавляются, а not null без значения по умолчанию сломает базу, где строки уже есть. Все новые ключи пишутся с отпечатком, а Postgres не считает два null дубликатами. Повтор ловим индексом (`ssh_key_duplicate` с названием существующего ключа в `details`), лимит 50 — `count` в той же транзакции. Комментарий из ключа не храню: название даёт клиент.
 
 Другие варианты: свой разбор base64 и длины модуля — легко ошибиться на ECDSA. `ssh-keygen -lf` в процессе — внешний бинарник в API. `sshpk` — чистый JS, без нативных зависимостей.
 
@@ -94,7 +94,7 @@ Email убираю из `AccountProfileBody`: смена почты идёт т�
 
 ### 7. Блокировка при смене пароля
 
-`AuthService.changePassword` до проверки пароля смотрит `isLoginLocked` (→ 429 `login_locked`). При неверном пароле вызывает `registerLoginFailure` — тот же метод репозитория, что при входе. При успехе сбрасывает счётчик. То же для `POST /v1/profile/email`.
+`AuthService.verifyCurrentPassword` до проверки пароля смотрит `isLoginLocked` (→ 423 `login_locked`, тот же код, что при входе). При неверном пароле засчитывает неудачную попытку тем же методом, что при входе; пятая неудача сразу отвечает 423. При успехе сбрасывает счётчик. Его вызывают `changePassword` и `POST /v1/profile/email`.
 
 ### 8. Слои и файлы
 
@@ -117,9 +117,9 @@ Email убираю из `AccountProfileBody`: смена почты идёт т�
 | -- | -- | -- | -- |
 | `GET /v1/profile` | клиент | ФИО, email, телефон, язык, ожидающая смена почты (адрес и срок) | 401 |
 | `PATCH /v1/profile` `{ fullName?, locale? }` | клиент | личные данные | 400 `field_required` |
-| `POST /v1/profile/email` `{ newEmail, password }` | клиент | запрос смены почты | 400 `email_invalid`, `email_same`, `password_wrong`; 409 `email_taken`; 429 `login_locked` |
+| `POST /v1/profile/email` `{ newEmail, password }` | клиент | запрос смены почты | 400 `email_invalid`, `email_same`, `password_wrong`; 409 `email_taken`; 423 `login_locked` |
 | `POST /v1/profile/email/confirm` `{ token }` | публичный | подтверждение | 400 `email_change_expired`; 409 `email_taken` |
-| `POST /v1/auth/password/change` | клиент | есть; + блокировка | + 429 `login_locked` |
+| `POST /v1/auth/password/change` | клиент | есть; + блокировка | + 423 `login_locked` |
 | `GET /v1/accounts` | клиент | аккаунты пользователя: id, вид, название, статус проверки | — |
 | `POST /v1/accounts` `{ name, taxId, legalAddress }` | клиент | новая компания, `pending`, владелец — пользователь | 400 `field_required`, `tax_id_invalid` |
 | `GET /v1/accounts/:id` | участник | данные и банковские реквизиты | 404 `not_found` |
@@ -140,11 +140,11 @@ Email убираю из `AccountProfileBody`: смена почты идёт т�
 | Смена почты | макета нет — `Dialog` | `Field` нового адреса и текущего пароля | после отправки — «Мы отправили ссылку на {email}. Пока вы её не откроете, действует прежний адрес» |
 | Подтверждение почты | макета нет — страница в `AuthFrame` | `Callout` | загрузка — текст «Проверяем ссылку…»; успех — «Почта изменена. Входите с новым адресом» и кнопка «В кабинет»; ошибка — текст ошибки |
 | Смена пароля | `Dialog` (есть) | три `Field` | без изменений, плюс текст блокировки |
-| SSH-ключи | макета нет — `Dialog` из `F-Profile` | `Table` (название, отпечаток в `CodeLine`, добавлен, удалить), `Field` названия, `Textarea` ключа, `Button` «Добавить ключ» | пусто — «Ключей пока нет»; удаление — подтверждение «Удалить ключ «{name}»? С уже созданных серверов он не удалится» |
-| Переключатель аккаунта | `F-Profile`, сайдбар | `AccountSwitcher` + новый `Menu` в `core/ui/src/components/overlay.tsx` (Radix Dropdown Menu, как `Dialog` на Radix): аккаунты со `ReviewBadge`, «Добавить компанию»; `Menu` — в витрину `/ui-kit` | один аккаунт — в меню только «Добавить компанию» |
+| SSH-ключи | макета нет — `Dialog` из `F-Profile` | список карточек (название, отпечаток в `CodeLine`, дата добавления, «Удалить»): окно диалога узкое при любой ширине, таблица в нём не помещается; `Field` названия, `Textarea` ключа, `Button` «Добавить ключ» | пусто — «Ключей пока нет»; удаление — подтверждение «Удалить ключ «{name}»? С уже созданных серверов он не удалится» прямо в карточке, без второго окна |
+| Переключатель аккаунта | `F-Profile`, сайдбар | `AccountSwitcher` + новый `Menu` в `core/ui/src/components/overlay.tsx` (Radix Dropdown Menu, как `Dialog` на Radix; немодальное, чтобы пункт «Добавить компанию» открывал `Dialog` без блокировки страницы): аккаунты со `ReviewBadge`, «Добавить компанию»; `Menu` — в витрину `/ui-kit` | один аккаунт — в меню только «Добавить компанию» |
 | Добавить компанию | макета нет — `Dialog` | `Field` названия, ИНН, адреса | после создания — переключение на новую компанию и баннер «Данные на проверке…» |
 
-Ширина 360 px: таблица ключей превращается в карточки, как `Table` на других экранах.
+Ширина 360 px: формы профиля в одну колонку, ключи — те же карточки, горизонтальной прокрутки нет.
 
 ## Risks / Trade-offs
 
@@ -156,7 +156,7 @@ Email убираю из `AccountProfileBody`: смена почты идёт т�
 
 ## Migration Plan
 
-1. Миграция: `email_changes`, `ssh_keys.fingerprint` + индекс. Строк в `ssh_keys` нет, данные не переносятся.
+1. Миграция: `email_changes`, `ssh_keys.fingerprint` (nullable) + индекс. Строк в `ssh_keys` нет, данные не переносятся.
 2. Выкладка api, диспетчера уведомлений и web вместе. Старый web без `X-Account-Id` продолжает работать у клиентов с одним аккаунтом.
 3. Откат: предыдущая версия приложений; новые колонки и таблица ей не мешают.
 
