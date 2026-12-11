@@ -102,7 +102,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/next-app.Dockerfile
-      args: { APP: "@ayon/web", APP_DIR: packages/app/web, PORT: "3000", NEXT_PUBLIC_API_URL: "${PUBLIC_API_URL:?PUBLIC_API_URL не задан в staging.env}", GIT_SHA: "${TAG}" }
+      args: { APP: "@ayon/web", APP_DIR: packages/app/web, PORT: "3000", NEXT_PUBLIC_API_URL: "${PUBLIC_API_URL:?PUBLIC_API_URL не задан в staging.env}", NEXT_PUBLIC_SUPPORT_TELEGRAM_URL: "${SUPPORT_TELEGRAM_URL:-}", GIT_SHA: "${TAG}" }
     # Карта регионов грузится на сервере Next.js: API — по имени сервиса внутри сети (change add-regions).
     environment: { API_INTERNAL_URL: "http://api:4000" }
     restart: unless-stopped

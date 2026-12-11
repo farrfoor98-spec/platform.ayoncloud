@@ -1,15 +1,18 @@
 'use client';
 /**
- * «Обзор» по артборду F-Dashboard: приветствие, «Ваши услуги», «Дата-центры».
- * Списка услуг в API пока нет — показываем пустое состояние. Над разделами — статус проверки данных (spec account-moderation).
- * TODO(change add-phase1-order-flow): таблица услуг из GET /v1/services; кнопки управления — по service.capabilities.
+ * «Обзор» по артборду F-Dashboard: приветствие, «Требует внимания» (серверы, которые готовятся, — ход заказа и время готовности),
+ * «Ваши услуги», «Дата-центры». Над разделами — статус проверки данных (spec account-moderation).
+ * Услуги — GET /v1/services (change add-manual-provisioning); пароля в списках нет.
  */
-import { Breadcrumbs, EmptyState, PageBody, PageHeader, Panel, RegionMap, Section } from '@ayon/ui';
+import Link from 'next/link';
+import { Breadcrumbs, Callout, EmptyState, PageBody, PageHeader, Panel, RegionMap, Section, buttonClasses } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE } from '../_lib/api';
 import { useMe } from '../_lib/me';
 import { useMapRegions } from '../_lib/regions-context';
 import { ReviewBanner } from '../_lib/review';
+import { useLoad } from '../_lib/billing';
+import { AttentionList, ServicesTable, inProgress, loadServices } from '../_lib/services';
 
 function greeting(name: string, now = new Date()): string {
   const h = now.getHours();
@@ -19,17 +22,32 @@ function greeting(name: string, now = new Date()): string {
 export default function OverviewPage() {
   const { me } = useMe();
   const regions = useMapRegions();
+  const { data: services, error } = useLoad(loadServices, []);
   const firstName = me.fullName.trim().split(/\s+/)[0] ?? me.fullName;
+  const preparing = services?.filter(inProgress) ?? [];
   return (
     <PageBody>
       <Breadcrumbs locale={LOCALE} items={[{ label: at('overview', LOCALE) }]} />
       <PageHeader title={greeting(firstName)} subtitle={at('overviewLead', LOCALE)} />
       <ReviewBanner account={me.accounts[0]} />
+      {error && <Callout tone="bad">{error.message}</Callout>}
+      {preparing.length > 0 && (
+        <Section title={at('attentionTitle', LOCALE)}>
+          <AttentionList items={preparing} />
+        </Section>
+      )}
       <div className={regions ? 'grid gap-4 xl:grid-cols-[3fr_2fr]' : 'grid gap-4'}>
-        <Section title={at('servicesTitle', LOCALE)}>
-          <Panel className="flex-1 justify-center">
-            <EmptyState title={at('servicesEmpty', LOCALE)}>{at('servicesEmptyLead', LOCALE)}</EmptyState>
-          </Panel>
+        <Section title={at('servicesTitle', LOCALE)} className="min-w-0"
+          actions={services && services.length > 0 ? <Link href="/servers" className="text-base font-semibold text-brand hover:underline">{at('allServers', LOCALE)}</Link> : undefined}>
+          {services && services.length > 0 ? <ServicesTable items={services.slice(0, 5)} /> : (
+            <Panel className="flex-1 justify-center">
+              {services && (
+                <EmptyState title={at('servicesEmpty', LOCALE)} action={<Link href="/order/vps" className={buttonClasses({ size: 'sm' })}>{at('newVps', LOCALE)}</Link>}>
+                  {at('servicesEmptyLead', LOCALE)}
+                </EmptyState>
+              )}
+            </Panel>
+          )}
         </Section>
         {/* Карточка «Дата-центры» (spec regions): данные с сервера; API недоступен — карточки нет, страница работает. */}
         {regions && (

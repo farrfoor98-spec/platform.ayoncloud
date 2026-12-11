@@ -4,6 +4,7 @@ import { regionsTexts } from '../regions/regions.texts';
 import { catalogTexts } from '../catalog/catalog.texts';
 import { ordersTexts } from '../orders/orders.texts';
 import { billingTexts } from '../billing/billing.texts';
+import { servicesTexts } from '../services/services.texts';
 
 const authTexts = {
   brand: { ru: 'AYON cloud', tg: 'AYON cloud', en: 'AYON cloud' },
@@ -80,7 +81,7 @@ const authTexts = {
   greetingEvening: { ru: 'Добрый вечер, {name}', tg: 'Шом ба хайр, {name}', en: 'Good evening, {name}' },
   overviewLead: { ru: 'Здесь появятся ваши серверы, домены и счета.', tg: 'Дар ин ҷо серверҳо, доменҳо ва ҳисобҳои шумо пайдо мешаванд.', en: 'Your servers, domains and invoices will appear here.' },
   servicesTitle: { ru: 'Ваши услуги', tg: 'Хизматрасониҳои шумо', en: 'Your services' },
-  servicesEmpty: { ru: 'Услуг пока нет', tg: 'Ҳоло хизматрасонӣ нест', en: 'No services yet' },
+  servicesEmpty: { ru: 'Здесь появятся ваши серверы и домены', tg: 'Серверҳо ва доменҳои шумо дар ин ҷо пайдо мешаванд', en: 'Your servers and domains will appear here' },
   servicesEmptyLead: { ru: 'Заказанные серверы и домены будут в этом списке.', tg: 'Серверҳо ва доменҳои фармоишдода дар ин рӯйхат мешаванд.', en: 'Servers and domains you order will be listed here.' },
   datacentersTitle: { ru: 'Дата-центры', tg: 'Маркази додаҳо', en: 'Data centers' },
   datacentersLead: { ru: 'Серверы — в Душанбе. Худжанд откроется следующим', tg: 'Серверҳо — дар Душанбе. Хуҷанд навбатӣ кушода мешавад', en: 'Servers are in Dushanbe. Khujand opens next' },
@@ -116,6 +117,7 @@ const authTexts = {
   ...catalogTexts,
   ...ordersTexts,
   ...billingTexts,
+  ...servicesTexts,
 } satisfies Record<string, Record<Locale, string>>;
 
 export type AuthTextKey = keyof typeof authTexts;

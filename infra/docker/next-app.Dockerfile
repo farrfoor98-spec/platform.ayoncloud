@@ -1,6 +1,7 @@
 # Образ Next-приложения (web, admin) в режиме standalone.
 #   APP — имя пакета (@ayon/web), APP_DIR — папка (packages/app/web), PORT — порт приложения,
-#   NEXT_PUBLIC_API_URL — адрес API для браузера (вшивается при сборке), GIT_SHA — коммит для /healthz.
+#   NEXT_PUBLIC_API_URL — адрес API для браузера (вшивается при сборке), GIT_SHA — коммит для /healthz,
+#   NEXT_PUBLIC_SUPPORT_TELEGRAM_URL — Telegram поддержки для «Написать инженеру» (кабинет; пусто — кнопки нет).
 FROM node:22-alpine AS base
 RUN corepack enable
 WORKDIR /app
@@ -8,7 +9,8 @@ WORKDIR /app
 FROM base AS build
 ARG APP
 ARG NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} NEXT_TELEMETRY_DISABLED=1
+ARG NEXT_PUBLIC_SUPPORT_TELEGRAM_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} NEXT_PUBLIC_SUPPORT_TELEGRAM_URL=${NEXT_PUBLIC_SUPPORT_TELEGRAM_URL} NEXT_TELEMETRY_DISABLED=1
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile

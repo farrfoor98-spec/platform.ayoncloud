@@ -1,7 +1,7 @@
 import { ApiSchemas } from '@ayon/schema';
-import { createFetcher } from '@ayon/lib-fetcher';
+import { createFetcher, type Fetcher } from '@ayon/lib-fetcher';
 
-export function createAyonClient(opts: { baseUrl: string; token?: () => string | undefined; accountId?: () => string | undefined }) {
+export function createAyonClient(opts: { baseUrl: string; token?: () => string | undefined; accountId?: () => string | undefined }): Fetcher<typeof ApiSchemas> {
   return createFetcher(ApiSchemas, {
     baseUrl: opts.baseUrl,
     headers: () => {

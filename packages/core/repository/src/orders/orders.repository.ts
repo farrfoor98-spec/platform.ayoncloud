@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { type Db, type Tx, accounts, addons, invoices, orderItems, orders, osTemplates, periodDiscounts, planOsTemplates, planRegions, plans, provisioningTasks, regions, services } from '@ayon/db';
-import { assertOrderTransition, invoiceDueAt, planStatus } from '@ayon/domain';
+import { assertOrderTransition, invoiceDueAt, planStatus, provisioningDueAt } from '@ayon/domain';
 import { NotFoundError } from '@ayon/lib-errors';
 import { OutboxRepository } from '../outbox';
 import { BillingRepository } from '../billing/billing.repository';
@@ -89,7 +89,7 @@ export class OrdersRepository {
         name: item.config.hostname ?? item.config.domainName ?? plan.code, provider: plan.provisioner, renewPrice: item.renewPrice,
       }).returning({ id: services.id });
       await tx.update(orderItems).set({ serviceId: svc!.id }).where(and(eq(orderItems.id, item.id), eq(orderItems.orderId, orderId)));
-      const [task] = await tx.insert(provisioningTasks).values({ serviceId: svc!.id, action: 'create' }).returning({ id: provisioningTasks.id });
+      const [task] = await tx.insert(provisioningTasks).values({ serviceId: svc!.id, action: 'create', dueAt: provisioningDueAt(now) }).returning({ id: provisioningTasks.id });
       await OutboxRepository.enqueue(tx, 'provisioning-task-created', task!.id, { orderId, serviceId: svc!.id });
       result.serviceIds.push(svc!.id);
       result.taskIds.push(task!.id);
