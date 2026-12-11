@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import { type Db, type Tx, accounts, auditLog, invoices, ledgerEntries, orderItems, orders, payments, plans } from '@ayon/db';
 import { canSettle } from '@ayon/domain';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
@@ -186,6 +186,20 @@ export class BillingRepository {
         invoice: invoiceId ? { id: invoiceId, number: invoiceNumber!, createdAt: invoiceCreatedAt!, status: invoiceStatus!, dueAt: invoiceDueAt } : null,
       })),
     };
+  }
+
+  /**
+   * Открытые счета с прошедшим сроком оплаты → одно событие invoice-overdue на счёт (change add-notifications, решение 6).
+   * Пометка overdue_notified_at и событие — в одной транзакции.
+   */
+  async markOverdueInvoices(now = new Date()): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const rows = await tx.update(invoices).set({ overdueNotifiedAt: now })
+        .where(and(eq(invoices.status, 'open'), lt(invoices.dueAt, now), isNull(invoices.overdueNotifiedAt)))
+        .returning({ id: invoices.id });
+      for (const r of rows) await OutboxRepository.enqueue(tx, 'invoice-overdue', r.id, { invoiceId: r.id });
+      return rows.length;
+    });
   }
 
   private async existingPayment(tx: Tx, gateway: string, externalId: string): Promise<RecordPaymentResult | null> {

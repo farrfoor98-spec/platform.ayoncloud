@@ -12,3 +12,4 @@ export * from './catalog';
 export * from './outbox';
 export * from './auth';
 export * from './moderation';
+export * from './notifications';

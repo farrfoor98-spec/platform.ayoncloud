@@ -10,7 +10,7 @@
     "test": "turbo run test",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:paths": "node scripts/check-paths.mjs",
-    "check": "pnpm check:boundaries && pnpm check:paths && pnpm typecheck && pnpm --filter @ayon/ui --filter @ayon/domain --filter @ayon/sms-dev --filter @ayon/notification-dispatcher test && openspec validate --all --strict",
+    "check": "pnpm check:boundaries && pnpm check:paths && pnpm typecheck && pnpm --filter @ayon/ui --filter @ayon/domain --filter @ayon/sms-dev --filter @ayon/mail-dev --filter @ayon/mail-smtp --filter @ayon/staff-chat-dev --filter @ayon/staff-chat-telegram --filter @ayon/notification-dispatcher test && openspec validate --all --strict",
     "ci:local": "node scripts/ci-local.mjs",
     "deploy:staging": "node scripts/deploy-staging.mjs",
     "docker":"docker compose -f infra/docker-compose.yml up -d",

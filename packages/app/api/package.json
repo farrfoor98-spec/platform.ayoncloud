@@ -24,6 +24,10 @@
     "@ayon/repository": "workspace:*",
     "@ayon/schema": "workspace:*",
     "@ayon/sms-dev": "workspace:^",
+    "@ayon/mail-dev": "workspace:^",
+    "@ayon/mail-smtp": "workspace:^",
+    "@ayon/staff-chat-dev": "workspace:^",
+    "@ayon/staff-chat-telegram": "workspace:^",
     "@ayon/types": "workspace:*",
     "@fontsource/golos-text": "^5.2.0",
     "@nestjs/common": "^10.4.0",
@@ -37,6 +41,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@ayon/dictionary": "workspace:^",
     "@nestjs/cli": "^10.4.0",
     "@types/express": "^4.17.21",
     "@types/node": "^22.20.7",

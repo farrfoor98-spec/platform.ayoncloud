@@ -20,6 +20,8 @@ export const invoices = pgTable('invoices', {
   total: integer('total').notNull(),
   dueAt: timestamp('due_at', { withTimezone: true }),
   paidAt: timestamp('paid_at', { withTimezone: true }),
+  /** Когда поставлено событие invoice-overdue (change add-notifications): напоминание уходит один раз. */
+  overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }),
   /** Реквизиты клиента на момент оформления (add-manual-billing): печатаются в PDF, не меняются вместе с аккаунтом. */
   billingSnapshot: jsonb('billing_snapshot').$type<BillingSnapshot>(),
   ...timestamps,

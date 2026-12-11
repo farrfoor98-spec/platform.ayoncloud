@@ -1,0 +1,18 @@
+import type { OutboxEventKind } from '@ayon/types';
+import type { Dict } from '../shared';
+
+/** Виды событий outbox — для экрана «Уведомления» в админке и сообщений о dead letter. */
+export const outboxEventKindLabel: Dict<OutboxEventKind> = {
+  'order-paid': { ru: 'Оплата получена', tg: 'Пардохт қабул шуд', en: 'Payment received' },
+  'provisioning-task-created': { ru: 'Задача выдачи создана', tg: 'Вазифаи пешниҳод сохта шуд', en: 'Provisioning task created' },
+  'service-provisioned': { ru: 'Сервер готов', tg: 'Сервер омода аст', en: 'Server ready' },
+  'service-provisioning-failed': { ru: 'Выдача не удалась', tg: 'Пешниҳод анҷом наёфт', en: 'Provisioning failed' },
+  'invoice-created': { ru: 'Новый счёт', tg: 'Ҳисоби нав', en: 'New invoice' },
+  'invoice-overdue': { ru: 'Счёт просрочен', tg: 'Мӯҳлати ҳисоб гузашт', en: 'Invoice overdue' },
+  'region-status-changed': { ru: 'Статус региона изменён', tg: 'Ҳолати минтақа тағйир ёфт', en: 'Region status changed' },
+  'sms-otp-requested': { ru: 'SMS-код', tg: 'Рамзи SMS', en: 'SMS code' },
+  'account-review-returned': { ru: 'Данные возвращены на исправление', tg: 'Маълумот барои ислоҳ баргардонида шуд', en: 'Details returned for correction' },
+  'provisioning-task-waiting': { ru: 'Новая выдача', tg: 'Пешниҳоди нав', en: 'New provisioning task' },
+  'provisioning-task-overdue': { ru: 'Просрочена выдача', tg: 'Мӯҳлати пешниҳод гузашт', en: 'Provisioning overdue' },
+  'outbox-event-dead': { ru: 'Событие не обработано', tg: 'Ҳодиса коркард нашуд', en: 'Event not processed' },
+};

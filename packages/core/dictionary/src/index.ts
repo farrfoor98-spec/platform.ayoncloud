@@ -10,3 +10,4 @@ export * from './orders';
 export * from './billing';
 export * from './auth';
 export * from './moderation';
+export * from './notifications';

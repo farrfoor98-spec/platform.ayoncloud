@@ -7,7 +7,7 @@ import { at, staffRoleLabel } from '@ayon/dictionary';
 import type { StaffRole } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
-import { BoxIcon, CheckIcon, ServerIcon, LogoutIcon, MapPinIcon, ReceiptIcon, TagIcon, UserIcon, UsersIcon } from '../_lib/icons';
+import { BellIcon, BoxIcon, CheckIcon, ServerIcon, LogoutIcon, MapPinIcon, ReceiptIcon, TagIcon, UserIcon, UsersIcon } from '../_lib/icons';
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -24,7 +24,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   }
 
   if (!me) return null;
-  // Группы и иконки — по артборду F-AdminClients; «Очередь выдачи» — инженер и администратор; «Заказы» и «Платежи» видят все сотрудники (подтверждает оплату бухгалтер и администратор); «Сотрудники» и «Регионы и дата-центры» видит только администратор, «Проверка клиентов» — модератор и администратор; «Тарифы и цены» — все сотрудники.
+  // Группы и иконки — по артборду F-AdminClients; «Очередь выдачи» — инженер и администратор; «Заказы» и «Платежи» видят все сотрудники (подтверждает оплату бухгалтер и администратор); «Сотрудники», «Регионы и дата-центры» и «Уведомления» видит только администратор, «Проверка клиентов» — модератор и администратор; «Тарифы и цены» — все сотрудники.
   const moderates = me.role === 'moderator' || me.role === 'admin';
   const provisions = me.role === 'engineer' || me.role === 'admin'; // «Очередь выдачи» (change add-manual-provisioning)
   const groups: NavGroup[] = [
@@ -39,6 +39,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     ...(me.role === 'admin' ? [{ title: at('settingsMenu', LOCALE), items: [
       { href: '/staff', label: at('staffTitle', LOCALE), icon: <UserIcon />, active: path === '/staff' },
       { href: '/regions', label: at('regionsTitle', LOCALE), icon: <MapPinIcon />, active: path === '/regions' },
+      { href: '/notifications', label: at('notificationsTitle', LOCALE), icon: <BellIcon />, active: path === '/notifications' }, // add-notifications
     ] }] : []),
   ];
   const role = staffRoleLabel[me.role as StaffRole]?.[LOCALE] ?? me.role;

@@ -150,7 +150,7 @@ Telegram-сообщения — обычный текст без `parse_mode`: �
 | Маршрут | Доступ | Ответ | Ошибки |
 | -- | -- | -- | -- |
 | `GET /v1/admin/notifications/failed` | admin | `{ items: [{ eventId, kind, aggregateId, accountName, attempts, error, deadAt }] }`, по `dead_at` убыв., до 200 | 401, 403 «Недостаточно прав» |
-| `POST /v1/admin/notifications/:eventId/retry` | admin | `204` | 401, 403, 404 «Событие не найдено» (нет или уже не в dead letter) |
+| `POST /v1/admin/notifications/:eventId/retry` | admin | `200 { ok: true }` — как у остальных маршрутов ApiSchemas | 401, 403, 404 `notification_not_found` «Событие не найдено» (нет или уже не в dead letter) |
 
 ## Экраны
 

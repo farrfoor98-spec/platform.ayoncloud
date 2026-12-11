@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { ProvisionResult } from '@ayon/types';
 import { assertServiceTransition, provisioningDueAt } from '@ayon/domain';
 import { type Db, services, plans, provisioningTasks, auditLog } from '@ayon/db';
@@ -34,7 +34,14 @@ export class ProvisioningService {
     if (outcome.kind === 'done') return this.finish(taskId, outcome.result, null);
     if (outcome.kind === 'waiting_human') {
       // Срок ставит оплата (markPaidIn): 2 часа от оплаты, а не от обработки события.
-      await this.db.update(provisioningTasks).set({ state: 'waiting_human', dueAt: task.dueAt ?? provisioningDueAt(task.createdAt), lastError: outcome.reason, updatedAt: new Date() }).where(eq(provisioningTasks.id, taskId));
+      // Переход к инженеру и событие для Telegram — в одной транзакции; повтор runTask второго события не даёт (add-notifications).
+      await this.db.transaction(async (tx) => {
+        const [moved] = await tx.update(provisioningTasks)
+          .set({ state: 'waiting_human', dueAt: task.dueAt ?? provisioningDueAt(task.createdAt), lastError: outcome.reason, updatedAt: new Date() })
+          .where(and(eq(provisioningTasks.id, taskId), ne(provisioningTasks.state, 'waiting_human')))
+          .returning({ id: provisioningTasks.id });
+        if (moved) await OutboxRepository.enqueue(tx, 'provisioning-task-waiting', taskId);
+      });
       return;
     }
     await this.db.update(provisioningTasks).set({ state: 'failed', lastError: outcome.error }).where(eq(provisioningTasks.id, taskId));

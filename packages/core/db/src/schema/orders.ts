@@ -84,6 +84,7 @@ export const provisioningTasks = pgTable('provisioning_tasks', {
   state: text('state', { enum: ['queued', 'running', 'waiting_human', 'done', 'failed'] }).notNull().default('queued'),
   assigneeId: uuid('assignee_id').references(() => users.id),
   dueAt: timestamp('due_at', { withTimezone: true }),     // SLA
+  overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }), // событие provisioning-task-overdue поставлено (add-notifications)
   attempts: integer('attempts').notNull().default(0),
   lastError: text('last_error'),
   ...timestamps,
