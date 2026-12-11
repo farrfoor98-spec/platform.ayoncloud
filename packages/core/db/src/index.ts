@@ -6,14 +6,16 @@ import * as orders from './schema/orders';
 import * as billing from './schema/billing';
 import * as support from './schema/support';
 import * as auth from './schema/auth';
+import * as notifications from './schema/notifications';
 
-export const schema = { ...accounts, ...catalog, ...orders, ...billing, ...support, ...auth };
+export const schema = { ...accounts, ...catalog, ...orders, ...billing, ...support, ...auth, ...notifications };
 export * from './schema/accounts';
 export * from './schema/catalog';
 export * from './schema/orders';
 export * from './schema/billing';
 export * from './schema/support';
 export * from './schema/auth';
+export * from './schema/notifications';
 
 export * from './schema-version';
 

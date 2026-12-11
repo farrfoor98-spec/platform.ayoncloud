@@ -84,6 +84,12 @@ importers:
       '@ayon/lib-logger':
         specifier: workspace:*
         version: link:../../lib/logger
+      '@ayon/mail-dev':
+        specifier: workspace:^
+        version: link:../../provider/mail-dev
+      '@ayon/mail-smtp':
+        specifier: workspace:^
+        version: link:../../provider/mail-smtp
       '@ayon/payment-manual-invoice':
         specifier: workspace:*
         version: link:../../provider/payment-manual-invoice
@@ -105,6 +111,12 @@ importers:
       '@ayon/sms-dev':
         specifier: workspace:^
         version: link:../../provider/sms-dev
+      '@ayon/staff-chat-dev':
+        specifier: workspace:^
+        version: link:../../provider/staff-chat-dev
+      '@ayon/staff-chat-telegram':
+        specifier: workspace:^
+        version: link:../../provider/staff-chat-telegram
       '@ayon/types':
         specifier: workspace:*
         version: link:../../core/types
@@ -139,6 +151,9 @@ importers:
         specifier: ^3.23.8
         version: 3.25.76
     devDependencies:
+      '@ayon/dictionary':
+        specifier: workspace:^
+        version: link:../../core/dictionary
       '@nestjs/cli':
         specifier: ^10.4.0
         version: 10.4.9
@@ -515,6 +530,44 @@ importers:
         specifier: ^5.6.3
         version: 5.9.3
 
+  packages/provider/mail-dev:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/lib-logger':
+        specifier: workspace:*
+        version: link:../../lib/logger
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/provider/mail-smtp:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/lib-logger':
+        specifier: workspace:*
+        version: link:../../lib/logger
+      nodemailer:
+        specifier: ^6.9.16
+        version: 6.10.1
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      '@types/nodemailer':
+        specifier: ^6.4.17
+        version: 6.4.24
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
   packages/provider/payment-manual-invoice:
     dependencies:
       '@ayon/domain':
@@ -577,6 +630,38 @@ importers:
         version: 5.9.3
 
   packages/provider/sms-dev:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/lib-logger':
+        specifier: workspace:*
+        version: link:../../lib/logger
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/provider/staff-chat-dev:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/lib-logger':
+        specifier: workspace:*
+        version: link:../../lib/logger
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/provider/staff-chat-telegram:
     dependencies:
       '@ayon/domain':
         specifier: workspace:*
@@ -1830,6 +1915,9 @@ packages:
   '@types/node@22.20.7':
     resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
 
+  '@types/nodemailer@6.4.24':
+    resolution: {integrity: sha512-Ww4u0rT9wQNXh4JiQaIwx3QWdcOFXzOjQA2zc+jtFYNmQiT4mIUqcDin51bDFdkzKubFnQCZNK7FIHlPKQ/q9w==}
+
   '@types/pdfkit@0.17.7':
     resolution: {integrity: sha512-VMOZDWw7HtNtLbjIuHIhVArm9PlV0gxpz32jAl1IuXWlIgbr1lKFoTsrtvEzY8a9BIpQJEE5DwNPKD50otTs6g==}
 
@@ -3054,6 +3142,10 @@ packages:
   node-releases@2.0.67:
     resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
     engines: {node: '>=18'}
+
+  nodemailer@6.10.1:
+    resolution: {integrity: sha512-Z+iLaBGVaSjbIzQ4pX6XV41HrooLsQ10ZWPUehGmuantvzWoDVBnmsdUcOIDM1t+yPor5pDhVlDESgOMEGxhHA==}
+    engines: {node: '>=6.0.0'}
 
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
@@ -4783,6 +4875,10 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
+  '@types/nodemailer@6.4.24':
+    dependencies:
+      '@types/node': 22.20.7
+
   '@types/pdfkit@0.17.7':
     dependencies:
       '@types/node': 22.20.7
@@ -6020,6 +6116,8 @@ snapshots:
   node-gyp-build@4.8.4: {}
 
   node-releases@2.0.67: {}
+
+  nodemailer@6.10.1: {}
 
   normalize-path@3.0.0: {}
 

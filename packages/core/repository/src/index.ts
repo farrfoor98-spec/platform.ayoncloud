@@ -13,3 +13,4 @@ export * from './catalog';
 export * from './orders';
 export * from './billing';
 export * from './services'; // change add-manual-provisioning
+export * from './notifications'; // change add-notifications

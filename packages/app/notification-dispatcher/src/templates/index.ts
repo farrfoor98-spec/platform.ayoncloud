@@ -1,0 +1,19 @@
+import type { MailMessageSpec, Urls } from '../dispatch/message.types';
+import type { RenderedMail } from './layout.template';
+import { invoiceCreatedMail } from './invoice-created.template';
+import { invoiceOverdueMail } from './invoice-overdue.template';
+import { orderPaidMail } from './order-paid.template';
+import { serviceReadyMail } from './service-ready.template';
+
+export { renderStaff } from './staff.template';
+export { escapeHtml, fitSubject, link, SUBJECT_MAX, type RenderedMail } from './layout.template';
+
+/** Письмо по имени шаблона. */
+export function renderMail(m: MailMessageSpec, urls: Urls): RenderedMail {
+  switch (m.template) {
+    case 'invoice-created': return invoiceCreatedMail(m.data, m.locale, urls);
+    case 'order-paid': return orderPaidMail(m.data, m.locale, urls);
+    case 'service-ready': return serviceReadyMail(m.data, m.locale, urls);
+    case 'invoice-overdue': return invoiceOverdueMail(m.data, m.locale, urls);
+  }
+}

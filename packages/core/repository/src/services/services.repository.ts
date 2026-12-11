@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { type Db, accounts, addons, orderItems, orders, osTemplates, plans, provisioningTasks, regions, serviceCredentials, services } from '@ayon/db';
 import { AppError } from '@ayon/lib-errors';
 import type { OrderStatus } from '@ayon/types';
 import type { QueueTask, ServiceDetail, ServiceSummary } from './services.types';
+import { OutboxRepository } from '../outbox';
 
 const IN_PROGRESS = ['pending', 'provisioning', 'failed'] as const;
 const QUEUE_STATES = ['queued', 'running', 'waiting_human', 'failed'] as const;
@@ -108,6 +109,20 @@ export class ServicesRepository {
       serviceId: r.serviceId!, orderNumber: r.orderNumber, orderStatus: r.orderStatus, orderCreatedAt: r.orderCreatedAt, paidAt: r.paidAt,
       periodMonths: r.periodMonths, osTemplateId: r.config.osTemplateId ?? null, addonIds: r.config.addonIds ?? [],
     }]));
+  }
+
+  /**
+   * Просроченные задачи у инженера → одно событие provisioning-task-overdue на задачу (change add-notifications, решение 6).
+   * Пометка overdue_notified_at и событие — в одной транзакции: несколько копий диспетчера и перезапуск не дают дублей.
+   */
+  async markOverdueTasks(now = new Date()): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const rows = await tx.update(provisioningTasks).set({ overdueNotifiedAt: now })
+        .where(and(eq(provisioningTasks.state, 'waiting_human'), lt(provisioningTasks.dueAt, now), isNull(provisioningTasks.overdueNotifiedAt)))
+        .returning({ id: provisioningTasks.id });
+      for (const r of rows) await OutboxRepository.enqueue(tx, 'provisioning-task-overdue', r.id);
+      return rows.length;
+    });
   }
 
   private async catalogNames(links: OrderLink[]) {

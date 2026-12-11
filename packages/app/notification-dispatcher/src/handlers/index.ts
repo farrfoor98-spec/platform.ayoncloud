@@ -1,0 +1,25 @@
+import type { OutboxEventKind } from '@ayon/types';
+import type { Handler } from './handler.types';
+import { invoiceCreated } from './invoice-created.handler';
+import { invoiceOverdue } from './invoice-overdue.handler';
+import { orderPaid } from './order-paid.handler';
+import { outboxEventDead } from './outbox-event-dead.handler';
+import { provisioningTaskOverdue, provisioningTaskWaiting } from './provisioning-task.handler';
+import { serviceProvisioned } from './service-provisioned.handler';
+
+export * from './handler.types';
+
+/** Без сообщений: событие без строки в таблице «События и сообщения» (spec → Event to message mapping). */
+const none: Handler = async () => [];
+
+/** Таблица «События и сообщения» из design.md. SMS-события обрабатывает sms.ts. */
+export const HANDLERS: Partial<Record<OutboxEventKind, Handler>> = {
+  'invoice-created': invoiceCreated,
+  'order-paid': orderPaid,
+  'service-provisioned': serviceProvisioned,
+  'invoice-overdue': invoiceOverdue,
+  'provisioning-task-waiting': provisioningTaskWaiting,
+  'provisioning-task-overdue': provisioningTaskOverdue,
+  'outbox-event-dead': outboxEventDead,
+  'region-status-changed': none,
+};

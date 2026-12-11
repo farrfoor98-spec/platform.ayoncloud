@@ -207,6 +207,9 @@ describe('service provisioning', () => {
     const [t] = await sql`SELECT state, due_at FROM provisioning_tasks WHERE id = ${task.id}`;
     assert.equal(t.state, 'waiting_human');
     assert.equal(t.due_at.toISOString(), task.dueAt, 'due date is not moved by the dispatcher');
+    // add-notifications: «Новая выдача» в Telegram — одно событие, даже если runTask вызван дважды
+    const waiting = await sql`SELECT count(*)::int AS n FROM outbox_events WHERE kind = 'provisioning-task-waiting' AND aggregate_id = ${task.id}`;
+    assert.equal(waiting[0].n, 1);
     await call('POST', `/v1/admin/provisioning-tasks/${task.id}/complete`, { cookie: engineerCookie, body: access });
     await prov.runTask(task.id);
     const [svc] = await sql`SELECT status FROM services WHERE id = ${task.service.id}`;

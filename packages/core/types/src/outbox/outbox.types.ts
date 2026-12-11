@@ -11,5 +11,9 @@ export const OutboxEventKind = z.enum([
   'region-status-changed',
   'sms-otp-requested',
   'account-review-returned',
+  // change add-notifications: свои события для уведомлений — событие забирает только один диспетчер
+  'provisioning-task-waiting',
+  'provisioning-task-overdue',
+  'outbox-event-dead',
 ]);
 export type OutboxEventKind = z.infer<typeof OutboxEventKind>;

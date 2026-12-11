@@ -169,9 +169,12 @@ flowchart TB
 3. Если меняются данные — репозиторий в `core/repository`, событие в outbox при необходимости.
 
 ### D) Добавить уведомление
-1. Вид события в `core/types` (`OutboxEventKind`).
+1. Вид события в `core/types` (`OutboxEventKind`) и подпись в `core/dictionary/src/notifications/notifications.labels.ts`. Событие забирает только один диспетчер: если вид уже забирает выдача, заведите отдельный вид для уведомления.
 2. `OutboxRepository.enqueue(tx, kind, aggregateId)` в транзакции, которая меняет данные.
-3. Обработчик в `notification-dispatcher`, тексты на ru/tg/en.
+3. Обработчик `app/notification-dispatcher/src/handlers/<событие>.handler.ts`: возвращает список сообщений `{ channel, recipient, template, data }` и сам ничего не отправляет. В `data` — только то, что видно в письме: без паролей, кодов, телефонов и реквизитов. Подключить в `handlers/index.ts`, вид — в `NOTIFICATION_EVENT_KINDS` (`core/repository`).
+4. Письмо — шаблон `src/templates/<шаблон>.template.ts` поверх `layout.template.ts`, тексты в `core/dictionary/src/notifications/notifications.texts.ts` на ru/tg/en (тема ≤ 60 символов); сообщение сотрудникам — `staff.template.ts`, на русском. Ссылки — только из `APP_URL` / `ADMIN_URL` и id.
+5. Строка в таблице «События и сообщения» спеки `notifications`, unit-тест обработчика (кому, какой шаблон, нет секретов).
+Отправку, журнал «не более одного раза», повторы и dead letter делает общий цикл `src/dispatch/dispatch.loop.ts` — его не трогать.
 
 ### E) Изменить схему базы
 1. `core/db/src/schema/*.ts` → `pnpm db:generate` → миграция в `task/migrator/migrations`.

@@ -10,5 +10,9 @@ services:
   redis:
     image: redis:7
     ports: ["6379:6379"]
+  # Почта для разработки (change add-notifications): SMTP_URL=smtp://localhost:1025, письма — http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["1025:1025", "8025:8025"]
 volumes:
   pg:

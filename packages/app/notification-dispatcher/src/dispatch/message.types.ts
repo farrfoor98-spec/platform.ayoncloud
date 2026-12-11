@@ -1,0 +1,25 @@
+import type { Locale } from '@ayon/types';
+
+/** Данные шаблонов. Только то, что показывается в письме: ни паролей, ни логинов, ни телефонов, ни реквизитов. */
+export interface MailTemplates {
+  'invoice-created': { invoice: string; amountDirams: number; orderNumber: number | null; dueAt: Date | null; invoiceId: string };
+  'order-paid': { invoice: string; orderNumber: number };
+  'service-ready': { serverName: string; ipv4: string | null; serviceId: string };
+  'invoice-overdue': { invoice: string; amountDirams: number; dueAt: Date; invoiceId: string };
+}
+export interface StaffTemplates {
+  'staff-invoice-created': { invoice: string; amountDirams: number; accountName: string };
+  'staff-task-waiting': { planName: string; regionName: string | null; dueAt: Date | null };
+  'staff-task-overdue': { planName: string; regionName: string | null; dueAt: Date | null };
+  'staff-event-dead': { kind: string; error: string; onScreen: boolean };
+}
+export type MailTemplateName = keyof MailTemplates;
+export type StaffTemplateName = keyof StaffTemplates;
+
+export type MailMessageSpec = { [K in MailTemplateName]: { channel: 'email'; recipient: `user:${string}`; to: string; locale: Locale; template: K; data: MailTemplates[K] } }[MailTemplateName];
+export type StaffMessageSpec = { [K in StaffTemplateName]: { channel: 'staff_chat'; recipient: 'staff'; template: K; data: StaffTemplates[K] } }[StaffTemplateName];
+/** Сообщение, которое вернул обработчик. Отправляет общий цикл (design add-notifications, решение 3). */
+export type MessageSpec = MailMessageSpec | StaffMessageSpec;
+
+/** Адреса кабинета и админки — единственный источник ссылок (spec notifications → Links only to AYON). */
+export interface Urls { app: string; admin: string }
