@@ -20,7 +20,8 @@ flowchart TB
   end
   PG[("PostgreSQL")]
   PVE["Proxmox (этап 2)"]
-  REG["Реестр .tj (этап 2, EPP)"]
+  REG["Реестр .tj (WHOIS; этап 2 — EPP)"]
+  PDNS["PowerDNS ns1/ns2"]
   BANK["Банк: карта/QR (после договора)"]
 
   Web -->|"@ayon/sdk"| API
@@ -31,6 +32,7 @@ flowchart TB
   PD --> Provider
   Provider -.-> PVE
   Provider -.-> REG
+  Provider -.-> PDNS
   BANK -.->|"вебхук"| API
   Apps --> Shared
 ```
@@ -47,6 +49,7 @@ flowchart TB
 - Забирают пачки событий `OutboxRepository.claim(kinds)`: `FOR UPDATE SKIP LOCKED`, аренда 60 с — можно держать несколько копий.
 - Успех — событие удаляется. Ошибка — повтор через 15 с × 2ⁿ (до 6 ч), после 8 попыток — dead letter (`dead_at`).
 - Доставка «хотя бы один раз»: обработчики обязаны быть идемпотентными.
+- `provisioning-dispatcher` забирает `provisioning-task-created` и `dns-changed`, а ещё раз в час (и при старте) проверяет продления доменов (`renewals.loop.ts`).
 
 ### Задачи
 - `task/migrator` — единственный, кто меняет схему базы в staging и production.
@@ -130,6 +133,15 @@ flowchart TB
 - Кабинет: `GET /v1/services`, `GET /v1/services/:id` (чужая — 404 `service_not_found`), `POST /v1/services/:id/credentials/reveal` — единственное место с паролем, аудит `service.credentials.revealed`.
 - Админка: `GET /v1/admin/provisioning-tasks` и `POST …/:id/complete` — `engineer`, `admin`.
 - Кнопки управления сервером — по `services.capabilities`; у ручного провайдера список пуст. «Написать инженеру» — Telegram поддержки из `NEXT_PUBLIC_SUPPORT_TELEGRAM_URL` (вшивается в сборку кабинета).
+
+### Домены (spec `domains`)
+- Домен — услуга `services.kind = 'domain'` и строка `domains`; статус («Регистрируется», «Активен», «Скоро истекает», «Истёк», «Удалён из реестра», «Не зарегистрирован») не хранится, его считает `domainStatus` из `core/domain`. Зоны .tj и .com.tj — тарифы каталога `kind = 'domain'`.
+- Поиск `GET /v1/domains/search`: лимит 10 в минуту на аккаунт; занятые у нас имена — без запроса к реестру; остальные — `registrar.checkAvailability` (WHOIS реестра, кэш 60 с, сбой → «проверим вручную»).
+- Заказ `POST /v1/orders/domains`: несколько имён одним счётом, данные владельца шифруются в `order_items.config` (`sealRegistrant`). Оплата создаёт задачи `register`; занятое после оплаты имя — «Имя занято», сумма имени возвращается на баланс, заказ не отменяется.
+- Задачи реестра (`register`, `renew`, `set_nameservers`) идут тем же путём, что выдача серверов: `runDomainTask` → регистратор; на этапе 1 ответ `waiting_human`, сотрудник закрывает задачу `POST /v1/admin/provisioning-tasks/:id/complete-domain`. Данные владельца — `GET …/:id/registrant`, аудит каждого показа.
+- Продление: `POST /v1/domains/:id/renew` выставляет счёт `renewal` (повторный вызов возвращает тот же). Цикл продлений (`DomainsRepository.processRenewals`, правила в `renewal.rules.ts`): при автопродлении за 14 дней выставляет счёт и, если хватает баланса, оплачивает его (`domain-renewing`); пока продление не оплачено — напоминания `domain-expiring` за 30, 14 и 3 дня. Оплата счёта продления создаёт задачу `renew`.
+- DNS: записи в `dns_records`, правила — `core/domain` (`dns-record.rules.ts`). Любое изменение пишет `dns-changed`; диспетчер собирает зону целиком и отдаёт порту `DnsProvider` (`dns-dev` — лог, `dns-powerdns` — полный `PATCH` rrsets и NOTIFY вторичному). Свои серверы имён скрывают записи и снимают зону; провайдер выбирает `DNS_PROVIDER`.
+- «Удалён из реестра» — только администратор и только для истёкшего домена (`POST /v1/admin/domains/:id/delete`): имя освобождается, зона снимается.
 
 ### Деньги
 - Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей (расхождения ищет `BillingRepository.findBalanceMismatches`).
