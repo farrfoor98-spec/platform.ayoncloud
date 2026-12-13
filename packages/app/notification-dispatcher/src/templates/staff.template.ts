@@ -1,4 +1,4 @@
-import { formatMoney, formatTjDeadline, outboxEventKindLabel, st } from '@ayon/dictionary';
+import { domainTaskKindLabel, formatMoney, formatTjDeadline, outboxEventKindLabel, st } from '@ayon/dictionary';
 import { OutboxEventKind } from '@ayon/types';
 import type { StaffMessageSpec, Urls } from '../dispatch/message.types';
 import { link } from './layout.template';
@@ -10,6 +10,12 @@ export function renderStaff(m: StaffMessageSpec, urls: Urls, now = new Date()): 
       return st('invoiceCreated', { invoice: m.data.invoice, amount: formatMoney(m.data.amountDirams, 'ru'), account: m.data.accountName, url: link(urls.admin, 'payments') });
     case 'staff-task-waiting':
     case 'staff-task-overdue':
+      if (m.data.domain) {
+        return st(m.template === 'staff-task-waiting' ? 'domainTaskWaiting' : 'domainTaskOverdue', {
+          task: domainTaskKindLabel[m.data.domain.kind].ru, domain: m.data.domain.fqdn,
+          due: m.data.dueAt ? formatTjDeadline(m.data.dueAt, now) : '—', url: link(urls.admin, 'provisioning'),
+        });
+      }
       return st(m.template === 'staff-task-waiting' ? 'taskWaiting' : 'taskOverdue', {
         plan: m.data.planName, region: m.data.regionName ?? st('noRegion'),
         due: m.data.dueAt ? formatTjDeadline(m.data.dueAt, now) : '—', url: link(urls.admin, 'provisioning'),

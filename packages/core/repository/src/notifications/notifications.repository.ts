@@ -1,9 +1,10 @@
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
-import { type Db, accountMembers, accounts, auditLog, emailChanges, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, users } from '@ayon/db';
+import { type Db, accountMembers, accounts, auditLog, domains, emailChanges, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, users } from '@ayon/db';
+import { displayFqdn } from '@ayon/domain';
 import { Locale } from '@ayon/types';
 import type { EmailChangeMail } from '../accounts/accounts.types';
-import type { DeliveryKey, FailedNotification, InvoiceInfo, MailRecipient, OrderInfo, ServiceInfo, TaskInfo } from './notifications.types';
+import type { DeliveryKey, DomainInfo, FailedNotification, InvoiceInfo, MailRecipient, OrderInfo, ServiceInfo, TaskInfo } from './notifications.types';
 import { NOTIFICATION_EVENT_KINDS } from './notifications.types';
 
 /**
@@ -124,12 +125,28 @@ export class NotificationsRepository {
   async task(taskId: string): Promise<TaskInfo | null> {
     const [r] = await this.db.select({
       taskId: provisioningTasks.id, state: provisioningTasks.state, dueAt: provisioningTasks.dueAt,
-      serviceName: services.name, planName: plans.name, regionName: regions.name,
+      serviceName: services.name, planName: plans.name, regionName: regions.name, action: provisioningTasks.action, serviceKind: services.kind,
     }).from(provisioningTasks)
       .innerJoin(services, eq(services.id, provisioningTasks.serviceId))
       .innerJoin(plans, eq(plans.id, services.planId))
       .leftJoin(regions, eq(regions.id, services.regionId))
       .where(eq(provisioningTasks.id, taskId));
     return r ?? null;
+  }
+
+  async domain(domainId: string): Promise<DomainInfo | null> {
+    const [r] = await this.db.select({
+      domainId: domains.id, fqdn: domains.fqdn, accountId: services.accountId, serviceStatus: services.status, expiresAt: domains.expiresAt,
+      renewPrice: services.renewPrice, serviceId: services.id,
+    }).from(domains).innerJoin(services, eq(services.id, domains.serviceId)).where(eq(domains.id, domainId));
+    if (!r) return null;
+    const renewals = r.expiresAt
+      ? await this.db.select({ id: invoices.id, status: invoices.status }).from(invoices)
+        .where(and(eq(invoices.serviceId, r.serviceId), eq(invoices.kind, 'renewal'), eq(invoices.periodEnd, r.expiresAt)))
+      : [];
+    return {
+      domainId: r.domainId, fqdn: displayFqdn(r.fqdn), accountId: r.accountId, serviceStatus: r.serviceStatus, expiresAt: r.expiresAt, renewPrice: r.renewPrice,
+      renewalPaid: renewals.some((i) => i.status === 'paid'), openInvoiceId: renewals.find((i) => i.status === 'open')?.id ?? null,
+    };
   }
 }

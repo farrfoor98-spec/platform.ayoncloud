@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Capability, OrderStatus, ServiceStatus } from '@ayon/types';
+import { Capability, DomainTaskKind, OrderStatus, ServiceStatus } from '@ayon/types';
 
 /** Услуги клиента и очередь выдачи (change add-manual-provisioning, spec service-provisioning). Пароля нет нигде, кроме ответа reveal. */
 const Kind = z.enum(['vps', 'dedicated', 'domain']);
@@ -40,6 +40,11 @@ export const ProvisioningTaskDto = z.object({
   account: z.object({ id: z.string().uuid(), name: z.string() }),
   order: z.object({ number: z.number().int(), periodMonths: z.number().int() }).nullable(),
   plan: PlanDto, region: RegionRefDto.nullable(), osName: z.string().nullable(), addons: z.array(z.string()),
+  /** Задача по домену (add-domain-ordering): тип, имя, текущая дата окончания, NS, номер счёта продления. У серверов — null. */
+  domain: z.object({
+    kind: DomainTaskKind, domainId: z.string().uuid(), fqdn: z.string(), expiresAt: z.string().datetime().nullable(),
+    nameservers: z.array(z.string()), invoiceNumber: z.number().int().nullable(), price: z.number().int().nullable(),
+  }).nullable(),
 });
 export type ProvisioningTaskDto = z.infer<typeof ProvisioningTaskDto>;
 

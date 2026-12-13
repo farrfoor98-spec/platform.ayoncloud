@@ -17,9 +17,12 @@ function Placed() {
   const due = sp.get('due');
   const invoiceId = sp.get('invoiceId');
   const paid = sp.get('paid') === '1';
+  // from=domains — заказ доменов (add-domain-ordering): хлебные крошки ведут к «Доменам».
+  const domains = sp.get('from') === 'domains';
+  const back = domains ? { label: at('domainsTitle', LOCALE), href: '/domains' } : { label: at('newServer', LOCALE), href: '/order' };
   return (
     <PageBody>
-      <Breadcrumbs locale={LOCALE} items={[{ label: at('newServer', LOCALE), href: '/order' }, { label: at('orderPlaced', LOCALE) }]} />
+      <Breadcrumbs locale={LOCALE} items={[back, { label: at('orderPlaced', LOCALE) }]} />
       <PageHeader title={at('orderPlaced', LOCALE)} subtitle={at('orderNumber', LOCALE, { n: sp.get('order') ?? '' })} />
       <Section className="max-w-xl">
         <Panel className="gap-0">
@@ -28,7 +31,7 @@ function Placed() {
           {paid
             ? <div className="pt-3"><Callout tone="ok" title={at('paidFromBalance', LOCALE)}>{at('paidFromBalanceText', LOCALE)}</Callout></div>
             : due && <div className="pt-3"><Callout tone="warn">{dueText(due)}</Callout></div>}
-          {!paid && <p className="pt-3 text-base text-muted">{at('orderPlacedText', LOCALE)}</p>}
+          {!paid && <p className="pt-3 text-base text-muted">{at(domains ? 'domainOrderPlacedText' : 'orderPlacedText', LOCALE)}</p>}
           <div className="flex flex-wrap gap-2 pt-3">
             {invoiceId && <Link href={`/invoices/${invoiceId}`} className={buttonClasses({ size: 'sm' })}>{at('openInvoice', LOCALE)}</Link>}
             <Link href="/" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>{at('toOverview', LOCALE)}</Link>

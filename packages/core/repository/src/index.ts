@@ -15,3 +15,4 @@ export * from './billing';
 export * from './services'; // change add-manual-provisioning
 export * from './notifications'; // change add-notifications
 export * from './accounts'; // change add-account-profile
+export * from './domains'; // change add-domain-ordering

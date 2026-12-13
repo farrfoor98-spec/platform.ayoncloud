@@ -121,6 +121,36 @@ services:
       <<: *health
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/healthz >/dev/null || exit 1"]
 
+  # DNS доменов клиентов (change add-domain-ordering, решение 5): ns1 — первичный с HTTP API (его зовёт диспетчер выдачи),
+  # ns2 — вторичный, получает зоны по AXFR (autoprimary + NOTIFY). Данные — SQLite в своих томах, к базе приложения не привязаны.
+  # Наружу: ns1 — 53/udp+tcp, ns2 — 5353 (на staging один IP; на проде ns1 и ns2 — разные адреса).
+  pdns-primary:
+    image: powerdns/pdns-auth-49:4.9.20
+    restart: unless-stopped
+    networks: { default: {}, dns: { ipv4_address: 172.28.53.10 } }
+    ports: ["53:53/udp", "53:53/tcp"]
+    volumes: [pdns-primary:/var/lib/powerdns]
+    command:
+      - --api=yes
+      - --api-key=${PDNS_API_KEY:?PDNS_API_KEY не задан в staging.env}
+      - --webserver=yes
+      - --webserver-address=0.0.0.0
+      - --webserver-allow-from=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      - --primary=yes
+      - --also-notify=172.28.53.11
+      - --allow-axfr-ips=172.28.53.11
+      - --default-soa-content=ns1.ayon.tj. hostmaster.ayon.tj. 0 10800 3600 604800 300
+
+  pdns-secondary:
+    image: powerdns/pdns-auth-49:4.9.20
+    restart: unless-stopped
+    networks: { dns: { ipv4_address: 172.28.53.11 } }
+    ports: ["5353:53/udp", "5353:53/tcp"]
+    volumes: [pdns-secondary:/var/lib/powerdns]
+    # Первичный (по IP) — «autoprimary» для зон с NS ns1.ayon.tj: по его NOTIFY зона создаётся и забирается сама.
+    entrypoint: ["/bin/sh", "-c", "pdnsutil add-autoprimary 172.28.53.10 ns1.ayon.tj >/dev/null 2>&1; exec /usr/bin/tini -- /usr/local/sbin/pdns_server-startup --secondary=yes --autosecondary=yes --allow-notify-from=172.28.53.10"]
+    depends_on: [pdns-primary]
+
   # Вход снаружи. Пока нет доменов — порты 3000/3001/4000 по IP; с доменами — TLS на 443 (Caddyfile).
   caddy:
     image: caddy:2
@@ -135,6 +165,14 @@ services:
       - caddy:/data
     depends_on: [api, web, admin]
 
+networks:
+  default: {}
+  # Фиксированные адреса: autoprimary, also-notify и allow-axfr в PowerDNS задаются IP.
+  dns:
+    ipam: { config: [{ subnet: 172.28.53.0/24 }] }
+
 volumes:
   pg:
   caddy:
+  pdns-primary:
+  pdns-secondary:

@@ -28,7 +28,7 @@
 
 ### 1. Домен — услуга `services.kind = 'domain'` и строка `domains`
 
-После оплаты `markPaidIn` уже создаёт по услуге на позицию. Для позиции-домена я добавляю в той же транзакции строку `domains`: `fqdn` из `config.domainName`, данные владельца копирую из аккаунта (решение 7), `account_id` дублирую для выборок без join, `nameservers` берутся по умолчанию. Задача выдачи получает `action = 'create'`, как у сервера.
+После оплаты `markPaidIn` уже создаёт по услуге на позицию. Для позиции-домена я добавляю в той же транзакции строку `domains`: `fqdn` из `config.domainName`, данные владельца — из позиции заказа (решение 7), `account_id` дублирую для выборок без join, `nameservers` берутся по умолчанию. Задача выдачи получает `action = 'create'`, как у сервера.
 
 Уникальный `fqdn`: если имя уже занято у другого клиента AYON (две оплаты одного имени подряд), я не создаю строку `domains`, а сразу провожу позицию по пути «Имя занято» (решение 4) в той же транзакции оплаты. Так оплата никогда не падает на уникальном индексе. Домен, удалённый из реестра, освобождает имя: при удалении `fqdn` переименовывается в `<fqdn>#deleted-<id>`, и уникальный индекс не мешает зарегистрировать имя заново. *Альтернатива* — частичный уникальный индекс `WHERE status <> 'deleted'`. Я её отверг: статуса у `domains` нет (решение 2), а заводить его ради индекса — значит хранить один факт в двух местах.
 
@@ -49,7 +49,7 @@
 
 Хранится только то, что меняют люди: статус услуги и дата окончания. «Скоро истекает» и «Истёк» переходят сами, по времени, без фоновой задачи. `services.paidUntil` у домена равен `domains.expiresAt`: обе даты пишутся в одной транзакции.
 
-«Удалить из реестра» — действие сотрудника на странице задач админки. Срок, в течение которого истёкший домен ещё можно продлить, реестр пока не назвал, поэтому автоматического удаления нет (Open Questions).
+«Удалить из реестра» — действие администратора на странице задач админки: я вывел под очередью блок «Истёкшие домены» (`GET /v1/admin/domains/expired`), инженер его видит, но кнопка есть только у администратора, как в таблице API. Срок, в течение которого истёкший домен ещё можно продлить, реестр пока не назвал, поэтому автоматического удаления нет (Open Questions).
 
 ### 3. Выполнение задач по домену — через `Registrar`
 
@@ -74,7 +74,7 @@
 - запись в журнале `ledger_entries` `reason = 'refund'` на `+order_items.price` (`invoiceId` — счёт заказа), обновление `balanceCache`;
 - событие `domain-registration-failed` (имя, сумма в дирамах, `accountId`).
 
-Заказ остаётся в «выдаётся» и переходит в «выполнен», когда закрыты все его задачи; в `refunded` он уходит, только если все позиции вернулись на баланс. *Альтернатива* — сразу перевести заказ в `refunded` — неверна для заказа из нескольких имён, где остальные зарегистрированы.
+Заказ остаётся в «выдаётся» (перехода в «выполнен» в коде пока нет и для серверов); в `refunded` он уходит, только если все позиции вернулись на баланс. *Альтернатива* — сразу перевести заказ в `refunded` — неверна для заказа из нескольких имён, где остальные зарегистрированы.
 
 ### 5. DNS — свой PowerDNS, синхронизация зоны через outbox
 
@@ -90,19 +90,19 @@ interface DnsProvider { readonly id: string; syncZone(zone: DnsZone): Promise<vo
 
 *Альтернатива* — писать в PowerDNS прямо из запроса API. Я её отверг: при сбое PowerDNS запрос клиента падает, а повтора нет.
 
-PowerDNS — authoritative-сервер с бэкендом `gpgsql` на отдельной базе. Два экземпляра (`ns1`, `ns2`): API принимает только первичный, второй получает зону через AXFR (`master`/`slave`). На staging оба запускаются в `infra/staging` из образа `powerdns/pdns-auth-49`.
+PowerDNS — authoritative-сервер (образ `powerdns/pdns-auth-49:4.9.20`), данные — SQLite в своём томе у каждого экземпляра, к базе приложения не привязаны. Два экземпляра: `ns1` — первичный с HTTP API, `ns2` — вторичный. Зону на `ns2` создаёт autoprimary по NOTIFY от `ns1` и забирает по AXFR. Адреса в сети `dns` фиксированные, потому что autoprimary, `also-notify` и `allow-axfr-ips` задаются IP. После каждого изменения провайдер вызывает `PUT …/notify`, иначе первичный разошлёт NOTIFY только в своём минутном цикле. Связку я проверил локально тем же `compose.yml`: зона и её изменение появляются на обоих серверах за 3 с. На staging один IP, поэтому наружу `ns1` слушает 53, а `ns2` — 5353; на проде `ns1` и `ns2` должны быть разными адресами.
 
 ### 6. Правила записей — чистая функция
 
 `validateRecord(record, existing): { ok: true } | { ok: false; reason }` в `core/domain/src/domains/dns-record.rules.ts`. `reason` ∈ `ipv4`, `ipv6`, `cname_root`, `cname_conflict`, `mx_priority`, `txt_length`, `name`, `ttl`, `hostname`. Ошибка API — `dns_record_invalid` с `details.reason`, а текст у поля берётся из словаря по `reason`. TTL — одно из 300, 3600, 86400.
 
-`dns_records.ttl` и `priority` сейчас `text`. Таблица пуста, поэтому в миграции я перевожу их в `integer` (`USING ttl::integer`), а из перечисления `type` убираю NS, SRV и CAA. Значения CNAME и MX (имя хоста) хранятся без точки на конце; точку добавляет провайдер.
+`dns_records.ttl` и `priority` хранятся как `text`. Я оставил их текстом: миграции в проекте только расширяющие (ARCHITECTURE.md, playbook E), а смена типа колонки ломает откат. Перевод в число и обратно — в `DnsRecordsRepository`. Из перечисления `type` (оно есть только в TypeScript) я убрал NS, SRV и CAA. Значения CNAME и MX (имя хоста) хранятся без точки на конце; точку добавляет провайдер.
 
 ### 7. Данные владельца
 
 `registrantContact(account, owner)` в `core/domain/src/domains/registrant.rules.ts` возвращает либо `{ kind: 'person', fullName, phone, passport }`, либо `{ kind: 'company', name, taxId, legalAddress }`, либо список пропущенных полей. Перед оформлением проверяется: аккаунт `approved` (`account_not_approved`, текст уже есть) и полнота данных (`registrant_incomplete` с `details.missing: ('tax_id' | 'legal_address' | 'passport' | 'phone')[]`); текст подсказки выбирается по первому пропущенному полю. Адрес частного лица не требуется: реестр его не просит (мой выбор подтверждён).
 
-При оплате `DomainsRepository` расшифровывает паспорт и телефон, собирает контакт и шифрует его целиком в `registrantContactEncrypted`. Расшифровка — только в `DomainsRepository.registrationTask(id)` для экрана задачи, право — `engineer` и `admin`. Контакт не попадает в `outbox.payload`, в журнал уведомлений и в логи.
+При оформлении `DomainsRepository.sealRegistrant` расшифровывает паспорт и телефон, собирает контакт и шифрует его целиком; зашифрованный контакт лежит в позиции заказа (`order_items.config.registrant`), а при оплате копируется в `registrantContactEncrypted` без расшифровки. Так оплата (`markPaidIn`, она статическая и ключей не знает) не зависит от шифрования, а реестр получает данные на момент оформления. Расшифровка — только в `DomainsRepository.registrationTask(id)` для экрана задачи, право — `engineer` и `admin`. Контакт не попадает в `outbox.payload`, в журнал уведомлений и в логи.
 
 ### 8. Поиск доступности
 
@@ -122,7 +122,7 @@ PowerDNS — authoritative-сервер с бэкендом `gpgsql` на отд
 
 Отдельный пакет `task/domain-renewals` с cron потребовал бы нового расписания в инфраструктуре. Вместо него я сделал цикл `checkDomainRenewals(now)` в `provisioning-dispatcher` раз в час, по образцу `checkOverdue`. Метод `DomainsRepository.dueRenewals(now)` работает по доменам `active` с `expiresAt ≤ now + 30 дн.`:
 
-- **Напоминания.** Порог — наибольший из 30/14/3, который уже наступил. Если он меньше `reminded_at_days` (или тот пуст) и продление не оплачено, ставится событие `domain-expiring` и `reminded_at_days = порог`, всё в одной транзакции (`FOR UPDATE SKIP LOCKED`). Получение новой даты окончания сбрасывает `reminded_at_days` в `NULL`.
+- **Напоминания.** Порог — последний наступивший из 30/14/3, то есть наименьший из тех, до которых уже дошли (20 дней → 30, 14 → 14). Если он меньше `reminded_at_days` (или тот пуст) и продление не оплачено, ставится событие `domain-expiring` и `reminded_at_days = порог`, всё в одной транзакции (`FOR UPDATE SKIP LOCKED`). Получение новой даты окончания сбрасывает `reminded_at_days` в `NULL`.
 - **Автопродление** (`services.autoRenew = 'on'`, ≤ 14 дн.). Если нет открытого или оплаченного счёта продления на текущий `expiresAt` (в `invoices` хранится `periodEnd`), система выставляет счёт `kind = 'renewal'` и сразу пробует `settleInvoice`. Хватило баланса — задача `renew_domain` и событие `domain-renewing`; не хватило — счёт остаётся открытым и попадает в напоминание. Так «не больше одного раза за срок» держится на счёте, а не на отдельном флаге.
 - **«Продление оплачено»** = есть счёт `renewal` со статусом `paid` и `periodEnd` = текущий `expiresAt`.
 
@@ -179,6 +179,7 @@ PowerDNS — authoritative-сервер с бэкендом `gpgsql` на отд
 | `GET /v1/admin/provisioning-tasks` | engineer, admin | очередь: у задач по доменам `domain`, `taskKind` | 403 |
 | `GET /v1/admin/provisioning-tasks/:id/registrant` | engineer, admin | данные владельца для регистрации; аудит `domain.registrant.viewed` | 403, 404 |
 | `POST /v1/admin/provisioning-tasks/:id/complete-domain` | engineer, admin | `registered` / `renewed` / `ns_set` / `taken` | `task_already_done`, `domain_expiry_invalid`, 403 |
+| `GET /v1/admin/domains/expired` | engineer, admin | истёкшие домены для кнопки «Удалён из реестра» на странице задач | — |
 | `POST /v1/admin/domains/:id/delete` | admin | «Удалён из реестра» | `domain_not_expired`, 403 |
 
 Чужой домен даёт 404 — так же, как чужой сервер.
@@ -205,7 +206,7 @@ PowerDNS — authoritative-сервер с бэкендом `gpgsql` на отд
 
 ## Migration Plan
 
-1. Миграция (`pnpm db:generate`): `domains.account_id` (NOT NULL; таблица пуста), `domains.reminded_at_days integer`, `dns_records.ttl/priority → integer`, `invoices.period_end timestamptz`, индекс `domains (expires_at)`. Расширяющая — старый код её не замечает.
+1. Миграция (`pnpm db:generate`): `domains.account_id` (допускает NULL, код пишет всегда), `domains.reminded_at_days integer`, `invoices.period_end timestamptz`, индекс `domains (expires_at)`. Расширяющая — старый код её не замечает.
 2. PowerDNS на staging, затем переменные `DNS_PROVIDER=powerdns`, `PDNS_API_URL`, `PDNS_API_KEY`, `REGISTRY_WHOIS_HOST` в секретах staging. Без них API работает с `dns-dev` и поиском `unknown`.
 3. Выкладка API, диспетчеров, web и admin одной версией (как сейчас).
 4. Откат: прошлая версия приложений; новые колонки не мешают. Зоны в PowerDNS остаются и не вредят.

@@ -6,6 +6,7 @@ export const NOTIFICATION_EVENT_KINDS: OutboxEventKind[] = [
   'provisioning-task-waiting', 'provisioning-task-overdue', 'outbox-event-dead', 'region-status-changed',
   'sms-otp-requested', 'account-review-returned',
   'email-change-requested', 'email-changed', // change add-account-profile
+  'domain-expiring', 'domain-renewing', 'domain-registration-failed', // change add-domain-ordering
 ];
 
 export type NotificationChannel = 'email' | 'staff_chat';
@@ -19,7 +20,17 @@ export interface MailRecipient { userId: string; email: string; locale: Locale }
 export interface InvoiceInfo { invoiceId: string; number: number; createdAt: Date; total: number; dueAt: Date | null; status: 'open' | 'paid' | 'void'; accountId: string; accountName: string; orderNumber: number | null }
 export interface OrderInfo { orderId: string; number: number; accountId: string }
 export interface ServiceInfo { serviceId: string; name: string; ipv4: string | null; accountId: string }
-export interface TaskInfo { taskId: string; state: string; dueAt: Date | null; serviceName: string; planName: string; regionName: string | null }
+/** action и serviceKind — чтобы в Telegram у доменов был тип задачи (add-domain-ordering); serviceName у домена — его имя. */
+export interface TaskInfo { taskId: string; state: string; dueAt: Date | null; serviceName: string; planName: string; regionName: string | null; action: string; serviceKind: string }
+
+/**
+ * Домен для писем (add-domain-ordering): имя, дата, цена продления и состояние продления. Данных владельца нет.
+ * renewalPaid — оплачено продление текущего срока; openInvoiceId — открытый счёт на него.
+ */
+export interface DomainInfo {
+  domainId: string; fqdn: string; accountId: string; serviceStatus: string; expiresAt: Date | null; renewPrice: number | null;
+  renewalPaid: boolean; openInvoiceId: string | null;
+}
 
 export interface FailedNotification {
   eventId: string;

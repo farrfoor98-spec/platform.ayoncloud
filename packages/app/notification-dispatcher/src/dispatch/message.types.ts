@@ -10,13 +10,19 @@ export interface MailTemplates {
   'email-change-confirm': { newEmail: string; token: string; expiresAt: Date };
   'email-change-requested': { maskedEmail: string };
   'email-changed': { maskedEmail: string };
+  // change add-domain-ordering. Имя, дата, суммы в дирамах и id для ссылки — данных владельца нет.
+  'domain-expiring': { domain: string; expiresAt: Date; renewPriceDirams: number | null; domainId: string; invoiceId: string | null };
+  'domain-renewing': { domain: string; amountDirams: number; domainId: string };
+  'domain-registration-failed': { domain: string; amountDirams: number };
 }
 export interface StaffTemplates {
   'staff-invoice-created': { invoice: string; amountDirams: number; accountName: string };
-  'staff-task-waiting': { planName: string; regionName: string | null; dueAt: Date | null };
-  'staff-task-overdue': { planName: string; regionName: string | null; dueAt: Date | null };
+  /** domain — задача по домену (add-domain-ordering): тип задачи и имя вместо тарифа и региона. */
+  'staff-task-waiting': { planName: string; regionName: string | null; dueAt: Date | null; domain?: StaffDomainTask };
+  'staff-task-overdue': { planName: string; regionName: string | null; dueAt: Date | null; domain?: StaffDomainTask };
   'staff-event-dead': { kind: string; error: string; onScreen: boolean };
 }
+export interface StaffDomainTask { kind: 'register' | 'renew' | 'nameservers'; fqdn: string }
 export type MailTemplateName = keyof MailTemplates;
 export type StaffTemplateName = keyof StaffTemplates;
 

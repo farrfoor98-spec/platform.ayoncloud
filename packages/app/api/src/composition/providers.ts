@@ -2,7 +2,7 @@
  * Корень композиции провайдеров. ЕДИНСТВЕННОЕ место, где приложение знает о конкретных реализациях.
  * Этап 2 = новая строка здесь + plans.provisioner = '<id>' в админке.
  */
-import type { Provisioner, Registrar, PaymentGateway, SmsGateway, MailGateway, StaffChatGateway } from '@ayon/domain';
+import type { Provisioner, Registrar, PaymentGateway, SmsGateway, MailGateway, StaffChatGateway, DnsProvider } from '@ayon/domain';
 import { NotFoundError } from '@ayon/lib-errors';
 import { ManualProvisioner } from '@ayon/provisioner-manual';
 import { ProxmoxProvisioner } from '@ayon/provisioner-proxmox';
@@ -13,6 +13,8 @@ import { DevMailGateway } from '@ayon/mail-dev';
 import { SmtpMailGateway } from '@ayon/mail-smtp';
 import { DevStaffChatGateway } from '@ayon/staff-chat-dev';
 import { TelegramStaffChatGateway } from '@ayon/staff-chat-telegram';
+import { DevDnsProvider } from '@ayon/dns-dev';
+import { PowerDnsProvider } from '@ayon/dns-powerdns';
 
 function registry<T extends { id: string }>(kind: string, items: T[]) {
   const map = new Map(items.map((i) => [i.id, i]));
@@ -29,12 +31,17 @@ export function buildProviders(env: NodeJS.ProcessEnv = process.env) {
     new DevStaffChatGateway(env),
     new TelegramStaffChatGateway({ botToken: env.TELEGRAM_BOT_TOKEN ?? '', chatId: env.TELEGRAM_STAFF_CHAT_ID ?? '' }),
   ]);
+  const dns = registry<DnsProvider>('dns provider', [
+    new DevDnsProvider(env),
+    new PowerDnsProvider({ apiUrl: env.PDNS_API_URL ?? '', apiKey: env.PDNS_API_KEY ?? '' }),
+  ]);
   return {
     provisioners: registry<Provisioner>('provisioner', [
       new ManualProvisioner(),
       new ProxmoxProvisioner({ apiUrl: env.PROXMOX_API_URL ?? '', tokenId: env.PROXMOX_TOKEN_ID ?? '', tokenSecret: env.PROXMOX_TOKEN_SECRET ?? '', node: env.PROXMOX_NODE ?? '' }),
     ]),
-    registrars: registry<Registrar>('registrar', [new ManualRegistrar()]),
+    /** Доступность доменов — WHOIS реестра (REGISTRY_WHOIS_HOST); пусто — «Проверим вручную» (change add-domain-ordering). */
+    registrars: registry<Registrar>('registrar', [new ManualRegistrar({ whoisHost: env.REGISTRY_WHOIS_HOST ?? '' })]),
     gateways: registry<PaymentGateway>('payment gateway', [new ManualInvoiceGateway()]),
     /** SMS-оператор выбирается переменной SMS_PROVIDER (по умолчанию dev — пишет в лог). */
     sms: sms.get(env.SMS_PROVIDER ?? 'dev'),
@@ -42,6 +49,8 @@ export function buildProviders(env: NodeJS.ProcessEnv = process.env) {
     mail: mail.get(env.MAIL_PROVIDER ?? 'dev'),
     /** Сообщения сотрудникам: STAFF_CHAT_PROVIDER = dev (лог) | telegram. */
     staffChat: staffChat.get(env.STAFF_CHAT_PROVIDER ?? 'dev'),
+    /** Зоны доменов: DNS_PROVIDER = dev (лог) | powerdns (change add-domain-ordering). */
+    dns: dns.get(env.DNS_PROVIDER ?? 'dev'),
   };
 }
 export type Providers = ReturnType<typeof buildProviders>;

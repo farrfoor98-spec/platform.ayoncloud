@@ -18,7 +18,8 @@ export class ServicesRepository {
   constructor(private readonly db: Db) {}
 
   async listForAccount(accountId: string): Promise<ServiceSummary[]> {
-    const rows = await this.baseQuery().where(eq(services.accountId, accountId)).orderBy(desc(services.createdAt));
+    // Домены — в «Моих доменах» (DomainsRepository), здесь только серверы (add-domain-ordering).
+    const rows = await this.baseQuery().where(and(eq(services.accountId, accountId), ne(services.kind, 'domain'))).orderBy(desc(services.createdAt));
     return this.withProgress(rows);
   }
 

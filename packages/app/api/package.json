@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@ayon/db": "workspace:*",
+    "@ayon/dns-dev": "workspace:*",
+    "@ayon/dns-powerdns": "workspace:*",
     "@ayon/domain": "workspace:*",
     "@ayon/lib-errors": "workspace:*",
     "@ayon/lib-field-crypto": "workspace:*",

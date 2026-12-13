@@ -18,5 +18,10 @@ export const OutboxEventKind = z.enum([
   // change add-account-profile: письма о смене почты
   'email-change-requested',
   'email-changed',
+  // change add-domain-ordering: синхронизация зоны (забирает provisioning-dispatcher) и письма о доменах
+  'dns-changed',
+  'domain-expiring',
+  'domain-renewing',
+  'domain-registration-failed',
 ]);
 export type OutboxEventKind = z.infer<typeof OutboxEventKind>;

@@ -72,6 +72,12 @@ importers:
       '@ayon/db':
         specifier: workspace:*
         version: link:../../core/db
+      '@ayon/dns-dev':
+        specifier: workspace:*
+        version: link:../../provider/dns-dev
+      '@ayon/dns-powerdns':
+        specifier: workspace:*
+        version: link:../../provider/dns-powerdns
       '@ayon/domain':
         specifier: workspace:*
         version: link:../../core/domain
@@ -534,6 +540,38 @@ importers:
         version: 5.9.3
 
   packages/lib/logger:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/provider/dns-dev:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/lib-logger':
+        specifier: workspace:*
+        version: link:../../lib/logger
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/provider/dns-powerdns:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/types':
+        specifier: workspace:*
+        version: link:../../core/types
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

@@ -15,8 +15,9 @@ export interface OrderContextQuery { planId: string; periodMonths: number; addon
 
 /** Позиция, уже проверенная и посчитанная сервисом. Цены — дирамы. */
 export interface CheckoutItem {
-  planId: string; regionId: string; periodMonths: number;
-  config: { hostname: string; osTemplateId: string; addonIds: string[] };
+  planId: string; regionId: string | null; periodMonths: number;
+  /** Сервер — имя, ОС, дополнения; домен — имя и данные владельца из DomainsRepository.sealRegistrant (add-domain-ordering). */
+  config: { hostname: string; osTemplateId: string; addonIds: string[] } | { domainName: string; registrant: string };
   price: number; renewPrice: number;
 }
 

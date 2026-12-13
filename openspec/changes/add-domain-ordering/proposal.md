@@ -31,7 +31,7 @@ AYON — регистратор зоны .tj, и это главное отли�
 
 ## Impact
 
-- `core/db`: в таблицах `domains`, `dns_records`, `services` уже есть `nameservers`, `expires_at`, `auto_renew`, `renew_price` и `paid_until`. Нужно добавить: `domains.account_id` и `reminded_at_days` (на каком пороге 30/14/3 ушло напоминание), `invoices.period_end` (на какой срок выставлено продление), `dns_records.ttl` и `priority` как целые числа, действие задачи `set_nameservers`; миграция.
+- `core/db`: в таблицах `domains`, `dns_records`, `services` уже есть `nameservers`, `expires_at`, `auto_renew`, `renew_price` и `paid_until`. Нужно добавить: `domains.account_id` и `reminded_at_days` (на каком пороге 30/14/3 ушло напоминание), `invoices.period_end` (на какой срок выставлено продление), действие задачи `set_nameservers`; миграция.
 - `core/domain`: правила имени домена, DNS-записей и статуса домена; новый порт `DnsProvider`.
 - `provider/registrar-manual`: `checkAvailability` через WHOIS реестра с таймаутом 5 с. Новые провайдеры `provider/dns-powerdns` (HTTP API PowerDNS) и `provider/dns-dev` (пишет в лог, для локальной разработки).
 - `core/schema`, `core/types`, `core/dictionary`: область `domains` (маршруты, коды ошибок, подписи и тексты на ru, tg, en).

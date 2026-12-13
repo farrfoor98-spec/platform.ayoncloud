@@ -11,7 +11,7 @@ import { LOCALE, ayon, formError, selectAccount } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
 import { AccountContext, pickAccountId, rememberAccountId } from '../_lib/account';
 import { ReviewBadge } from '../_lib/review';
-import { HomeIcon, LogoutIcon, ReceiptIcon, ServerIcon, ServerPlusIcon, UserIcon } from '../_lib/icons';
+import { GlobeIcon, HomeIcon, LogoutIcon, ReceiptIcon, ServerIcon, ServerPlusIcon, UserIcon } from '../_lib/icons';
 
 export default function CabinetLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -76,6 +76,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
                 { href: '/', label: at('overview', LOCALE), icon: <HomeIcon />, active: path === '/' },
                 { href: '/servers', label: at('serversTitle', LOCALE), icon: <ServerIcon />, active: path.startsWith('/servers') },
                 { href: '/order', label: at('newServer', LOCALE), icon: <ServerPlusIcon />, active: path.startsWith('/order') },
+                { href: '/domains', label: at('domainsTitle', LOCALE), icon: <GlobeIcon />, active: path.startsWith('/domains') },
                 { href: '/invoices', label: at('invoicesTitle', LOCALE), icon: <ReceiptIcon />, active: path.startsWith('/invoices') },
               ] },
               { title: at('settingsMenu', LOCALE), items: [{ href: '/profile', label: at('profileTitle', LOCALE), icon: <UserIcon />, active: path === '/profile' }] },

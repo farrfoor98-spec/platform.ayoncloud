@@ -9,6 +9,8 @@ import { Badge, Button, Callout, Dialog, EmptyState, Field, Input, PageBody, Pag
 import { at, authError } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { tjDate } from '../../_lib/billing';
+import { useMe } from '../../_lib/me';
+import { DomainTaskActions, DomainTaskDetails, ExpiredDomains, domainTaskTitle } from './domain-tasks';
 
 const load = () => ayon('GET /v1/admin/provisioning-tasks', {});
 type Task = Awaited<ReturnType<typeof load>>[number];
@@ -23,6 +25,7 @@ function specs(p: Task['plan']): string {
 }
 
 export default function ProvisioningQueuePage() {
+  const me = useMe();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -54,22 +57,31 @@ export default function ProvisioningQueuePage() {
                   {t.dueAt ? <span className="font-semibold">{tjTime(t.dueAt)}<span className="block text-sm font-normal text-muted">{tjDate(t.dueAt)}</span></span> : '—'}
                   {t.overdue && <div className="pt-1"><Badge tone="bad">{at('overdueBadge', LOCALE)}</Badge></div>}
                 </Td>
-                <Td className="font-semibold">{t.service.name}<span className="block text-sm font-normal text-muted">{t.order ? at('orderNo', LOCALE, { n: String(t.order.number) }) : ''}</span></Td>
+                <Td className="font-semibold">{t.domain ? domainTaskTitle(t.domain) : t.service.name}<span className="block text-sm font-normal text-muted">{t.order ? at('orderNo', LOCALE, { n: String(t.order.number) }) : ''}</span></Td>
                 <Td>{t.account.name}</Td>
                 <Td>
-                  <span className="font-semibold">{t.plan.name}</span> · {specs(t.plan)}
-                  <span className="block text-sm text-muted">{[t.region?.name, t.osName, ...t.addons, t.order && at('monthsShort', LOCALE, { n: String(t.order.periodMonths) })].filter(Boolean).join(' · ')}</span>
+                  {t.domain ? <DomainTaskDetails d={t.domain} /> : (
+                    <>
+                      <span className="font-semibold">{t.plan.name}</span> · {specs(t.plan)}
+                      <span className="block text-sm text-muted">{[t.region?.name, t.osName, ...t.addons, t.order && at('monthsShort', LOCALE, { n: String(t.order.periodMonths) })].filter(Boolean).join(' · ')}</span>
+                    </>
+                  )}
                 </Td>
                 <Td>
                   <StatusPill kind="service" status={t.service.status} locale={LOCALE} />
                   {t.state === 'failed' && <span className="block pt-1 text-sm text-bad-ink">{at('providerError', LOCALE)}{t.lastError ? `: ${t.lastError}` : ''}</span>}
                 </Td>
-                <Td className="text-right"><IssueAccess task={t} onDone={(name) => { setNotice(at('accessIssued', LOCALE, { name })); void reload(); }} onGone={reload} /></Td>
+                <Td className="text-right">
+                  {t.domain
+                    ? <DomainTaskActions task={t} onDone={(n) => { setNotice(n); void reload(); }} />
+                    : <IssueAccess task={t} onDone={(name) => { setNotice(at('accessIssued', LOCALE, { name })); void reload(); }} onGone={reload} />}
+                </Td>
               </Tr>
             ))}
           </tbody>
         </Table>
       )}
+      <ExpiredDomains isAdmin={me.role === 'admin'} onNotice={setNotice} />
     </PageBody>
   );
 }
