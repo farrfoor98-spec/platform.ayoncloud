@@ -11,29 +11,54 @@ import { LOCALE } from '../_lib/api';
 import { useMe } from '../_lib/me';
 import { useMapRegions } from '../_lib/regions-context';
 import { ReviewBanner } from '../_lib/review';
+import { useAccount } from '../_lib/account';
 import { useLoad } from '../_lib/billing';
 import { AttentionList, ServicesTable, inProgress, loadServices } from '../_lib/services';
+import { DomainStatusBadge, daysLeft, loadDomains, type DomainItem } from '../_lib/domains';
 
 function greeting(name: string, now = new Date()): string {
   const h = now.getHours();
   return at(h >= 5 && h < 12 ? 'greetingMorning' : h >= 12 && h < 18 ? 'greetingDay' : 'greetingEvening', LOCALE, { name });
 }
 
+/** Карточка домена в «Требует внимания»: «истекает через N дн.» / «истёк» и «Продлить» — на счёт или на страницу доменов. */
+function DomainAttention({ domain: d }: { domain: DomainItem }) {
+  const line = d.status === 'expired' || !d.expiresAt
+    ? at('domainExpiredLine', LOCALE, { domain: d.fqdn })
+    : at('domainExpiresInDays', LOCALE, { domain: d.fqdn, n: String(Math.max(daysLeft(d.expiresAt), 0)) });
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="break-all font-semibold text-ink">{line}</span>
+        <DomainStatusBadge status={d.status} />
+      </span>
+      <Link href={d.openRenewalInvoiceId ? `/invoices/${d.openRenewalInvoiceId}` : '/domains'} className={buttonClasses({ size: 'sm' })}>{at('domainRenew', LOCALE)}</Link>
+    </div>
+  );
+}
+
 export default function OverviewPage() {
   const { me } = useMe();
+  const { account } = useAccount();
   const regions = useMapRegions();
   const { data: services, error } = useLoad(loadServices, []);
   const firstName = me.fullName.trim().split(/\s+/)[0] ?? me.fullName;
   const preparing = services?.filter(inProgress) ?? [];
+  // Домены «Скоро истекает» и «Истёк» (add-domain-ordering); ошибка загрузки доменов обзор не ломает.
+  const { data: domains } = useLoad(loadDomains, []);
+  const expiring = domains?.filter((d) => d.status === 'expiring' || d.status === 'expired') ?? [];
   return (
     <PageBody>
       <Breadcrumbs locale={LOCALE} items={[{ label: at('overview', LOCALE) }]} />
       <PageHeader title={greeting(firstName)} subtitle={at('overviewLead', LOCALE)} />
-      <ReviewBanner account={me.accounts[0]} />
+      <ReviewBanner account={account} />
       {error && <Callout tone="bad">{error.message}</Callout>}
-      {preparing.length > 0 && (
+      {(preparing.length > 0 || expiring.length > 0) && (
         <Section title={at('attentionTitle', LOCALE)}>
-          <AttentionList items={preparing} />
+          <div className="flex flex-col gap-3">
+            {preparing.length > 0 && <AttentionList items={preparing} />}
+            {expiring.map((d) => <DomainAttention key={d.id} domain={d} />)}
+          </div>
         </Section>
       )}
       <div className={regions ? 'grid gap-4 xl:grid-cols-[3fr_2fr]' : 'grid gap-4'}>

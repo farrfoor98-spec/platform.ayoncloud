@@ -26,7 +26,7 @@ export class AccountProfileController {
     return this.moderation.ownProfile(currentAccount(a), a.userId);
   }
 
-  /** Исправление — только после возврата на исправление (иначе 409 profile_locked). */
+  /** Изменение — после возврата или в проверенном аккаунте (уйдёт на проверку); на проверке — 409 profile_locked. */
   @Client() @Put('profile') @HttpCode(204)
   async update(@Body() body: unknown, @Auth() a: AuthContext) {
     const accountId = currentAccount(a);
@@ -36,7 +36,7 @@ export class AccountProfileController {
     const fields = validateAccountData(kind, b);
     if (Object.keys(fields).length) throw new AppError('validation_failed', 'invalid fields', 400, { fields });
     await this.moderation.updateProfile(accountId, a.userId, {
-      fullName: b.fullName, email: b.email,
+      fullName: b.fullName,
       person: kind === 'person' ? b.person : undefined,
       company: kind === 'company' ? b.company : undefined,
     });

@@ -1,9 +1,9 @@
 import type { Locale } from '@ayon/types';
 import type { IdentityDocument } from '../users/users.types';
 
-/** Данные аккаунта, которые клиент указал при регистрации и исправляет после возврата. */
+/** Данные аккаунта из регистрации, которые клиент меняет после возврата или в проверенном аккаунте; email — отдельно, с подтверждением. */
 export interface AccountProfileInput {
-  fullName: string; email: string;
+  fullName: string;
   person?: IdentityDocument;
   company?: { name: string; taxId: string; legalAddress: string };
 }

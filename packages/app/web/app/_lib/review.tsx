@@ -3,7 +3,7 @@
  * Статус проверки данных аккаунта (spec account-moderation): плашка на «Обзоре» и форма исправления в «Профиль и компания».
  * Проверенный аккаунт плашки не показывает.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Button, Callout, Field, Input } from '@ayon/ui';
 import { accountReviewStatusLabel, at } from '@ayon/dictionary';
@@ -34,10 +34,13 @@ export function ReviewBanner({ account, action = true }: { account: Account | un
   );
 }
 
-type Values = { fullName: string; email: string; passportNumber: string; issuedBy: string; issuedAt: string; birthDate: string; name: string; taxId: string; legalAddress: string };
+type Values = { fullName: string; passportNumber: string; issuedBy: string; issuedAt: string; birthDate: string; name: string; taxId: string; legalAddress: string };
 
-/** Форма исправления: те же поля, что на шаге 2 регистрации, без телефона и вида аккаунта. */
-export function FixAccountForm({ onDone }: { onDone: () => Promise<void> }) {
+/**
+ * Форма исправления: те же поля, что на шаге 2 регистрации, без телефона и вида аккаунта.
+ * Почта здесь не меняется — только через подтверждение нового адреса (emailAction — кнопка «Сменить почту»).
+ */
+export function FixAccountForm({ onDone, emailAction }: { onDone: () => Promise<void>; emailAction?: ReactNode }) {
   const [p, setP] = useState<Profile | null>(null);
   const [v, setV] = useState<Values | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -48,7 +51,7 @@ export function FixAccountForm({ onDone }: { onDone: () => Promise<void> }) {
   useEffect(() => {
     loadProfile().then((r) => {
       setP(r);
-      setV({ fullName: r.fullName, email: r.email, ...{ passportNumber: '', issuedBy: '', issuedAt: '', birthDate: '' }, ...r.person, ...{ name: '', taxId: '', legalAddress: '' }, ...r.company });
+      setV({ fullName: r.fullName, ...{ passportNumber: '', issuedBy: '', issuedAt: '', birthDate: '' }, ...r.person, ...{ name: '', taxId: '', legalAddress: '' }, ...r.company });
     }, (e) => setError(formError(e).message));
   }, []);
 
@@ -61,7 +64,7 @@ export function FixAccountForm({ onDone }: { onDone: () => Promise<void> }) {
     setBusy(submit ? 'submit' : 'save'); setError(''); setFields({}); setNotice('');
     try {
       await ayon('PUT /v1/accounts/current/profile', { body: {
-        fullName: v!.fullName, email: v!.email,
+        fullName: v!.fullName,
         ...(p!.kind === 'person'
           ? { person: { passportNumber: v!.passportNumber, issuedBy: v!.issuedBy, issuedAt: v!.issuedAt, birthDate: v!.birthDate } }
           : { company: { name: v!.name, taxId: v!.taxId, legalAddress: v!.legalAddress } }),
@@ -82,7 +85,10 @@ export function FixAccountForm({ onDone }: { onDone: () => Promise<void> }) {
       {error && <Callout tone="bad">{error}</Callout>}
       {notice && <Callout tone="ok">{notice}</Callout>}
       <Field label={at(p.kind === 'person' ? 'fullName' : 'contactName', LOCALE)} error={fields.fullName}>{input('fullName', { autoComplete: 'name' })}</Field>
-      <Field label={at('email', LOCALE)} error={fields.email}>{input('email', { type: 'email', autoComplete: 'email' })}</Field>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label={at('email', LOCALE)} className="min-w-0 flex-1"><Input value={p.email} readOnly /></Field>
+        {emailAction}
+      </div>
       <Field label={at('phone', LOCALE)}><Input value={p.phone ?? ''} readOnly /></Field>
       {p.kind === 'person' ? (
         <>

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Db } from '@ayon/db';
 import type { ProvisioningTaskDto, ServiceDto, ServiceListItemDto } from '@ayon/schema';
-import { CredentialsRepository, ServicesRepository, type ServiceDetail, type ServiceSummary } from '@ayon/repository';
-import type { ProvisionResult } from '@ayon/types';
+import { CredentialsRepository, DomainsRepository, ServicesRepository, type ServiceDetail, type ServiceSummary } from '@ayon/repository';
+import type { DomainTaskOutcome, ProvisionResult } from '@ayon/types';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
 import { AppError } from '@ayon/lib-errors';
 import { DB, FIELD_CRYPTO } from '../../composition/tokens';
@@ -28,9 +28,11 @@ const detail = (s: ServiceDetail): ServiceDto => ({ ...listItem(s), osName: s.os
 export class ServicesService {
   private readonly services: ServicesRepository;
   private readonly credentials: CredentialsRepository;
+  private readonly domains: DomainsRepository;
   constructor(@Inject(DB) db: Db, @Inject(FIELD_CRYPTO) crypto: FieldCrypto, private readonly provisioning: ProvisioningService) {
     this.services = new ServicesRepository(db);
     this.credentials = new CredentialsRepository(db, crypto);
+    this.domains = new DomainsRepository(db, crypto);
   }
 
   async list(accountId: string | null) {
@@ -51,10 +53,25 @@ export class ServicesService {
     return c;
   }
 
+  /** Задачи по доменам (add-domain-ordering) получают имя, дату окончания, NS и сумму; данных владельца в очереди нет. */
   async queue(now = new Date()): Promise<ProvisioningTaskDto[]> {
-    return (await this.services.listQueue()).map((t) => ({
-      ...t, dueAt: iso(t.dueAt), overdue: !!t.dueAt && t.dueAt < now, createdAt: t.createdAt.toISOString(),
-    }));
+    const tasks = await this.services.listQueue();
+    const domains = await this.domains.taskInfo(tasks.filter((t) => t.service.kind === 'domain').map((t) => ({ id: t.id, action: t.action, serviceId: t.service.id })));
+    return tasks.map((t) => {
+      const d = domains.get(t.id);
+      return {
+        ...t, dueAt: iso(t.dueAt), overdue: !!t.dueAt && t.dueAt < now, createdAt: t.createdAt.toISOString(),
+        domain: d ? { ...d, expiresAt: iso(d.expiresAt) } : null,
+      };
+    });
+  }
+
+  async completeDomain(taskId: string, body: { outcome: DomainTaskOutcome; expiresAt?: string }, actorId: string) {
+    return this.provisioning.completeDomain(taskId, body, actorId);
+  }
+
+  async registrant(taskId: string, actorId: string) {
+    return this.provisioning.registrant(taskId, actorId);
   }
 
   async complete(taskId: string, body: ProvisionResult, engineerId: string) {

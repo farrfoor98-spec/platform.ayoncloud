@@ -5,7 +5,13 @@ import { authError } from '@ayon/dictionary';
 import type { Locale } from '@ayon/types';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-export const ayon = createAyonClient({ baseUrl: API_URL });
+/**
+ * Выбранный аккаунт (design add-account-profile, решение 6) уходит в X-Account-Id каждого запроса.
+ * Задаёт его только кабинет после проверки по me.accounts: до этого запросы идут без заголовка.
+ */
+let selectedAccountId: string | undefined;
+export function selectAccount(id: string | undefined) { selectedAccountId = id; }
+export const ayon = createAyonClient({ baseUrl: API_URL, accountId: () => selectedAccountId });
 export const LOCALE: Locale = 'ru';
 
 /** Текст ошибки формы и ошибки по полям — из словаря по коду API. */

@@ -3,6 +3,7 @@ import { type Db, type Tx, accounts, auditLog, invoices, ledgerEntries, orderIte
 import { canSettle } from '@ayon/domain';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
 import { OrdersRepository } from '../orders/orders.repository';
+import { DomainsRepository } from '../domains/domains.repository';
 import { OutboxRepository } from '../outbox';
 import type {
   AccountInvoices, AdjustInput, AdminInvoiceItem, AdminListQuery, AdminOrderItem, BalanceMismatch, InvoiceDetails,
@@ -90,6 +91,9 @@ export class BillingRepository {
     if (invoice.orderId) {
       await OrdersRepository.markPaidIn(tx, invoice.orderId);
       await OutboxRepository.enqueue(tx, 'order-paid', invoice.orderId, { orderId: invoice.orderId, invoiceId: invoice.id });
+    } else if (invoice.kind === 'renewal' && invoice.serviceId) {
+      // Продление домена: задача «Продлить в реестре» (add-domain-ordering).
+      await DomainsRepository.renewalPaidIn(tx, invoice.serviceId, now);
     }
     return true;
   }

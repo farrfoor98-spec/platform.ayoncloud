@@ -41,3 +41,21 @@ export const otpChallenges = pgTable('otp_challenges', {
   byPhone: index('otp_phone_idx').on(t.phoneHash, t.createdAt),
   byIp: index('otp_ip_idx').on(t.ip, t.createdAt),
 }));
+
+/**
+ * Смена почты (change add-account-profile): до подтверждения users.email не меняется.
+ * Токен из ссылки: token_hash (SHA-256) — для поиска, token_encrypted (field-crypto) — чтобы диспетчер собрал письмо.
+ * Новый запрос ставит cancelled_at прежним открытым запросам пользователя.
+ */
+export const emailChanges = pgTable('email_changes', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  oldEmail: text('old_email').notNull(),
+  newEmail: text('new_email').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  tokenEncrypted: text('token_encrypted').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ byUser: index('email_changes_user_idx').on(t.userId) }));

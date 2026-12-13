@@ -59,10 +59,15 @@ export const accountMembers = pgTable('account_members', {
   role: text('role', { enum: ['owner', 'member', 'billing'] }).notNull().default('owner'),
 }, (t) => ({ pk: primaryKey({ columns: [t.accountId, t.userId] }) }));
 
+/** Открытые SSH-ключи аккаунта (change add-account-profile). public_key — «тип base64» без комментария. */
 export const sshKeys = pgTable('ssh_keys', {
   id: id(),
   accountId: uuid('account_id').notNull().references(() => accounts.id),
   name: text('name').notNull(),
   publicKey: text('public_key').notNull(),
+  // SHA256:… — один ключ не добавляется в аккаунт дважды. NULL допускается только ради расширяющей миграции: код пишет всегда.
+  fingerprint: text('fingerprint'),
   ...timestamps,
-});
+}, (t) => ({
+  fingerprintUq: uniqueIndex('ssh_keys_account_fingerprint_uq').on(t.accountId, t.fingerprint),
+}));

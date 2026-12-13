@@ -1,7 +1,10 @@
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
-import { type Db, accountMembers, accounts, auditLog, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, users } from '@ayon/db';
+import type { FieldCrypto } from '@ayon/lib-field-crypto';
+import { type Db, accountMembers, accounts, auditLog, domains, emailChanges, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, users } from '@ayon/db';
+import { displayFqdn } from '@ayon/domain';
 import { Locale } from '@ayon/types';
-import type { DeliveryKey, FailedNotification, InvoiceInfo, MailRecipient, OrderInfo, ServiceInfo, TaskInfo } from './notifications.types';
+import type { EmailChangeMail } from '../accounts/accounts.types';
+import type { DeliveryKey, DomainInfo, FailedNotification, InvoiceInfo, MailRecipient, OrderInfo, ServiceInfo, TaskInfo } from './notifications.types';
 import { NOTIFICATION_EVENT_KINDS } from './notifications.types';
 
 /**
@@ -9,7 +12,8 @@ import { NOTIFICATION_EVENT_KINDS } from './notifications.types';
  * «Не более одного раза»: перед отправкой begin() — строка (событие, канал, получатель); уже `sent` — не отправлять.
  */
 export class NotificationsRepository {
-  constructor(private readonly db: Db) {}
+  /** crypto нужен только для emailChange — расшифровать токен ссылки подтверждения. */
+  constructor(private readonly db: Db, private readonly crypto?: FieldCrypto) {}
 
   /** true — отправлять; false — это сообщение уже ушло (повтор события). */
   async begin(k: DeliveryKey): Promise<boolean> {
@@ -77,6 +81,17 @@ export class NotificationsRepository {
 
   // --- данные для писем и сообщений
 
+  /** Смена почты (change add-account-profile): адреса, токен для ссылки и язык пользователя. */
+  async emailChange(id: string): Promise<EmailChangeMail | null> {
+    if (!this.crypto) throw new Error('NotificationsRepository: FieldCrypto is required for emailChange');
+    const [r] = await this.db.select({
+      userId: emailChanges.userId, oldEmail: emailChanges.oldEmail, newEmail: emailChanges.newEmail, token: emailChanges.tokenEncrypted,
+      expiresAt: emailChanges.expiresAt, locale: users.locale,
+    }).from(emailChanges).innerJoin(users, eq(users.id, emailChanges.userId)).where(eq(emailChanges.id, id)).limit(1);
+    if (!r) return null;
+    return { ...r, token: this.crypto.decrypt(r.token), locale: Locale.safeParse(r.locale).success ? (r.locale as EmailChangeMail['locale']) : 'ru' };
+  }
+
   /** Владельцы аккаунта с почтой и языком. */
   async owners(accountId: string): Promise<MailRecipient[]> {
     const rows = await this.db.select({ userId: users.id, email: users.email, locale: users.locale })
@@ -110,12 +125,28 @@ export class NotificationsRepository {
   async task(taskId: string): Promise<TaskInfo | null> {
     const [r] = await this.db.select({
       taskId: provisioningTasks.id, state: provisioningTasks.state, dueAt: provisioningTasks.dueAt,
-      serviceName: services.name, planName: plans.name, regionName: regions.name,
+      serviceName: services.name, planName: plans.name, regionName: regions.name, action: provisioningTasks.action, serviceKind: services.kind,
     }).from(provisioningTasks)
       .innerJoin(services, eq(services.id, provisioningTasks.serviceId))
       .innerJoin(plans, eq(plans.id, services.planId))
       .leftJoin(regions, eq(regions.id, services.regionId))
       .where(eq(provisioningTasks.id, taskId));
     return r ?? null;
+  }
+
+  async domain(domainId: string): Promise<DomainInfo | null> {
+    const [r] = await this.db.select({
+      domainId: domains.id, fqdn: domains.fqdn, accountId: services.accountId, serviceStatus: services.status, expiresAt: domains.expiresAt,
+      renewPrice: services.renewPrice, serviceId: services.id,
+    }).from(domains).innerJoin(services, eq(services.id, domains.serviceId)).where(eq(domains.id, domainId));
+    if (!r) return null;
+    const renewals = r.expiresAt
+      ? await this.db.select({ id: invoices.id, status: invoices.status }).from(invoices)
+        .where(and(eq(invoices.serviceId, r.serviceId), eq(invoices.kind, 'renewal'), eq(invoices.periodEnd, r.expiresAt)))
+      : [];
+    return {
+      domainId: r.domainId, fqdn: displayFqdn(r.fqdn), accountId: r.accountId, serviceStatus: r.serviceStatus, expiresAt: r.expiresAt, renewPrice: r.renewPrice,
+      renewalPaid: renewals.some((i) => i.status === 'paid'), openInvoiceId: renewals.find((i) => i.status === 'open')?.id ?? null,
+    };
   }
 }

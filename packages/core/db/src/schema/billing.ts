@@ -19,6 +19,8 @@ export const invoices = pgTable('invoices', {
   status: text('status', { enum: ['open', 'paid', 'void'] }).notNull().default('open'),
   total: integer('total').notNull(),
   dueAt: timestamp('due_at', { withTimezone: true }),
+  /** Счёт продления: дата окончания, которую он продлевает (add-domain-ordering). Один срок — один счёт. */
+  periodEnd: timestamp('period_end', { withTimezone: true }),
   paidAt: timestamp('paid_at', { withTimezone: true }),
   /** Когда поставлено событие invoice-overdue (change add-notifications): напоминание уходит один раз. */
   overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }),

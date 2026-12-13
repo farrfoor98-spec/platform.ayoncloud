@@ -6,6 +6,10 @@ import { orderPaid } from './order-paid.handler';
 import { outboxEventDead } from './outbox-event-dead.handler';
 import { provisioningTaskOverdue, provisioningTaskWaiting } from './provisioning-task.handler';
 import { serviceProvisioned } from './service-provisioned.handler';
+import { emailChangeRequested, emailChanged } from './email-change.handler';
+import { domainExpiring } from './domain-expiring.handler';
+import { domainRenewing } from './domain-renewing.handler';
+import { domainRegistrationFailed } from './domain-registration-failed.handler';
 
 export * from './handler.types';
 
@@ -22,4 +26,9 @@ export const HANDLERS: Partial<Record<OutboxEventKind, Handler>> = {
   'provisioning-task-overdue': provisioningTaskOverdue,
   'outbox-event-dead': outboxEventDead,
   'region-status-changed': none,
+  'email-change-requested': emailChangeRequested,
+  'email-changed': emailChanged,
+  'domain-expiring': domainExpiring,
+  'domain-renewing': domainRenewing,
+  'domain-registration-failed': domainRegistrationFailed,
 };

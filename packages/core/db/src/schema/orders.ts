@@ -29,7 +29,8 @@ export const orderItems = pgTable('order_items', {
   planId: uuid('plan_id').notNull().references(() => plans.id),
   regionId: text('region_id').references(() => regions.id),
   periodMonths: integer('period_months').notNull(),
-  config: jsonb('config').$type<{ hostname?: string; osTemplateId?: string; addonIds?: string[]; domainName?: string; sshKeyId?: string }>().notNull(),
+  /** registrant — данные владельца домена на момент оформления, зашифрованы в @ayon/repository (add-domain-ordering). */
+  config: jsonb('config').$type<{ hostname?: string; osTemplateId?: string; addonIds?: string[]; domainName?: string; sshKeyId?: string; registrant?: string }>().notNull(),
   price: integer('price').notNull(),
   /** Снимок цены продления на момент заказа: тариф + дополнения, дирамы за месяц (у домена — за год). Копируется в services.renew_price. */
   renewPrice: integer('renew_price'),
@@ -80,7 +81,7 @@ export const serviceCredentials = pgTable('service_credentials', {
 export const provisioningTasks = pgTable('provisioning_tasks', {
   id: id(),
   serviceId: uuid('service_id').notNull().references(() => services.id),
-  action: text('action', { enum: ['create', 'suspend', 'unsuspend', 'terminate', 'reboot', 'reinstall', 'renew_domain'] }).notNull(),
+  action: text('action', { enum: ['create', 'suspend', 'unsuspend', 'terminate', 'reboot', 'reinstall', 'renew_domain', 'set_nameservers'] }).notNull(),
   state: text('state', { enum: ['queued', 'running', 'waiting_human', 'done', 'failed'] }).notNull().default('queued'),
   assigneeId: uuid('assignee_id').references(() => users.id),
   dueAt: timestamp('due_at', { withTimezone: true }),     // SLA

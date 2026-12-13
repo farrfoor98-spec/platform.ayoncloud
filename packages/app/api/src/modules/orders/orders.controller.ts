@@ -2,7 +2,7 @@
  * Заказ сервера (change add-vps-ordering, spec ordering): расчёт цены для клиента и оформление для одобренного аккаунта.
  */
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import { CreateDedicatedOrderBody, CreateVpsOrderBody, QuoteBody } from '@ayon/schema';
+import { CreateDedicatedOrderBody, CreateDomainOrderBody, CreateVpsOrderBody, QuoteBody } from '@ayon/schema';
 import { AppError } from '@ayon/lib-errors';
 import { ApprovedAccount, Auth, Client, type AuthContext } from '../auth/auth.guard';
 import { parse } from '../auth/http';
@@ -26,6 +26,12 @@ export class OrdersController {
   @Client() @ApprovedAccount() @Post('dedicated')
   dedicated(@Body() body: unknown, @Auth() a: AuthContext) {
     return this.orders.checkout('dedicated', parse(CreateDedicatedOrderBody, body), account(a), a.userId);
+  }
+
+  /** Домены (change add-domain-ordering): несколько имён — один заказ и счёт. */
+  @Client() @ApprovedAccount() @Post('domains')
+  domains(@Body() body: unknown, @Auth() a: AuthContext) {
+    return this.orders.checkoutDomains(parse(CreateDomainOrderBody, body), account(a), a.userId);
   }
 }
 

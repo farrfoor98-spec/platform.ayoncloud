@@ -4,6 +4,7 @@ import { assertOrderTransition, invoiceDueAt, planStatus, provisioningDueAt } fr
 import { NotFoundError } from '@ayon/lib-errors';
 import { OutboxRepository } from '../outbox';
 import { BillingRepository } from '../billing/billing.repository';
+import { DomainsRepository } from '../domains/domains.repository';
 import type { CheckoutInput, CheckoutResult, MarkPaidResult, OrderContext, OrderContextQuery } from './orders.types';
 
 /**
@@ -89,9 +90,19 @@ export class OrdersRepository {
         name: item.config.hostname ?? item.config.domainName ?? plan.code, provider: plan.provisioner, renewPrice: item.renewPrice,
       }).returning({ id: services.id });
       await tx.update(orderItems).set({ serviceId: svc!.id }).where(and(eq(orderItems.id, item.id), eq(orderItems.orderId, orderId)));
+      result.serviceIds.push(svc!.id);
+      // Домен: строка domains с данными владельца; имя уже занято другим клиентом AYON — сразу «Имя занято» (add-domain-ordering).
+      if (plan.kind === 'domain' && item.config.domainName) {
+        const created = await DomainsRepository.createForPaidItemIn(tx, {
+          accountId: order.accountId, serviceId: svc!.id, fqdn: item.config.domainName, registrant: item.config.registrant ?? '',
+        });
+        if (created === 'taken') {
+          await DomainsRepository.refundTakenIn(tx, { serviceId: svc!.id, fqdn: item.config.domainName });
+          continue;
+        }
+      }
       const [task] = await tx.insert(provisioningTasks).values({ serviceId: svc!.id, action: 'create', dueAt: provisioningDueAt(now) }).returning({ id: provisioningTasks.id });
       await OutboxRepository.enqueue(tx, 'provisioning-task-created', task!.id, { orderId, serviceId: svc!.id });
-      result.serviceIds.push(svc!.id);
       result.taskIds.push(task!.id);
     }
     return result;

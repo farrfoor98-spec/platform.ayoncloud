@@ -6,21 +6,28 @@ import { services } from './orders';
 export const domains = pgTable('domains', {
   id: id(),
   serviceId: uuid('service_id').notNull().references(() => services.id),
+  /** Владелец (дубль services.account_id для выборок без join; add-domain-ordering). NULL — только ради расширяющей миграции: код пишет всегда. */
+  accountId: uuid('account_id').references(() => accounts.id),
+  /** Удалённый из реестра домен получает fqdn '<имя>#deleted-<id>', чтобы имя можно было зарегистрировать снова. */
   fqdn: text('fqdn').notNull().unique(),
   registrar: text('registrar').notNull().default('manual'), // 'manual' → 'epp'
   registrantContactEncrypted: text('registrant_contact_encrypted').notNull(), // ФИО, паспорт — только через репозиторий
   nameservers: jsonb('nameservers').$type<string[]>().notNull().default(['ns1.ayon.tj', 'ns2.ayon.tj']),
   expiresAt: timestamp('expires_at', { withTimezone: true }),
+  /** На каком пороге (30, 14, 3 дня) уже ушло напоминание о продлении за текущий срок; NULL — ещё не напоминали. */
+  remindedAtDays: integer('reminded_at_days'),
   ...timestamps,
-});
+}, (t) => ({ byExpires: index('domains_expires_at_idx').on(t.expiresAt) }));
 
 export const dnsRecords = pgTable('dns_records', {
   id: id(),
   domainId: uuid('domain_id').notNull().references(() => domains.id),
-  type: text('type', { enum: ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SRV', 'CAA'] }).notNull(),
+  type: text('type', { enum: ['A', 'AAAA', 'CNAME', 'MX', 'TXT'] }).notNull(),
   name: text('name').notNull(),
   value: text('value').notNull(),
+  /** Секунды: 300, 3600 или 86400. Хранится текстом; число — в репозитории. */
   ttl: text('ttl').notNull().default('3600'),
+  /** Приоритет MX 0–65535, у остальных — NULL. */
   priority: text('priority'),
   ...timestamps,
 });

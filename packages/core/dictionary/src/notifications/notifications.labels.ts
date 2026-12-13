@@ -15,4 +15,10 @@ export const outboxEventKindLabel: Dict<OutboxEventKind> = {
   'provisioning-task-waiting': { ru: 'Новая выдача', tg: 'Пешниҳоди нав', en: 'New provisioning task' },
   'provisioning-task-overdue': { ru: 'Просрочена выдача', tg: 'Мӯҳлати пешниҳод гузашт', en: 'Provisioning overdue' },
   'outbox-event-dead': { ru: 'Событие не обработано', tg: 'Ҳодиса коркард нашуд', en: 'Event not processed' },
+  'email-change-requested': { ru: 'Запрошена смена почты', tg: 'Иваз кардани почта дархост шуд', en: 'Email change requested' },
+  'email-changed': { ru: 'Почта изменена', tg: 'Почта иваз шуд', en: 'Email changed' },
+  'dns-changed': { ru: 'Изменены DNS-записи', tg: 'Сабтҳои DNS тағйир ёфтанд', en: 'DNS records changed' },
+  'domain-expiring': { ru: 'Домен скоро истекает', tg: 'Мӯҳлати домен ба зудӣ мегузарад', en: 'Domain expiring soon' },
+  'domain-renewing': { ru: 'Домен продлевается', tg: 'Домен тамдид мешавад', en: 'Domain renewing' },
+  'domain-registration-failed': { ru: 'Домен не зарегистрирован', tg: 'Домен сабт нашуд', en: 'Domain not registered' },
 };

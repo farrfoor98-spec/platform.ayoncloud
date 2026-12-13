@@ -1,11 +1,10 @@
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { type Db, type Tx, users, accounts, accountMembers, auditLog } from '@ayon/db';
 import type { AccountKind, AccountReviewStatus, Locale, Role } from '@ayon/types';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
-import { MODERATOR_ROLES, canEditProfile, nextReviewStatus, normalizeEmail, normalizeReviewComment } from '@ayon/domain';
+import { MODERATOR_ROLES, afterProfileEdit, canEditProfile, companyDetailsChanged, nextReviewStatus, normalizeReviewComment } from '@ayon/domain';
 import { OutboxRepository } from '../outbox/outbox.repository';
-import { isUniqueViolation as isUnique } from '../shared/pg-errors';
 import type { IdentityDocument } from '../users/users.types';
 import type { AccountProfileInput, ReviewSms } from './moderation.types';
 
@@ -112,27 +111,31 @@ export class ModerationRepository {
   }
 
   /**
-   * Исправление данных владельцем — только в статусе returned (иначе 409 profile_locked).
-   * Вид аккаунта и телефон не меняются; email проверяется на уникальность (409 email_taken).
+   * Изменение данных регистрации владельцем: в returned и approved, в pending — 409 profile_locked.
+   * Вид аккаунта, телефон и email здесь не меняются (email — только через подтверждение, spec account-profile).
+   * Проверенный аккаунт с изменениями сразу уходит на проверку (spec account-moderation → Approved account data change).
    */
-  async updateProfile(accountId: string, userId: string, v: AccountProfileInput, now = new Date()) {
-    await this.db.transaction(async (tx) => {
+  async updateProfile(accountId: string, userId: string, v: AccountProfileInput, now = new Date()): Promise<AccountReviewStatus> {
+    return this.db.transaction(async (tx) => {
       const a = await this.lockOwned(tx, accountId, userId);
       if (!canEditProfile(a.reviewStatus)) throw new AppError('profile_locked', 'profile locked', 409);
-      const email = normalizeEmail(v.email);
-      const [taken] = await tx.select({ id: users.id }).from(users).where(and(eq(users.email, email), ne(users.id, userId))).limit(1);
-      if (taken) throw new AppError('email_taken', 'email taken', 409, { fields: { email: 'email_taken' } });
-      try {
-        await tx.update(users).set({ fullName: v.fullName.trim(), email, updatedAt: now }).where(eq(users.id, userId));
-      } catch (e) {
-        if (isUnique(e, 'users_email_unique')) throw new AppError('email_taken', 'email taken', 409, { fields: { email: 'email_taken' } });
-        throw e;
-      }
-      await tx.update(accounts).set(a.kind === 'company'
-        ? { name: v.company!.name.trim(), taxId: v.company!.taxId.trim(), legalAddress: v.company!.legalAddress.trim(), updatedAt: now }
-        : { name: v.fullName.trim(), identityDocumentEncrypted: this.crypto.encrypt(JSON.stringify(v.person)), updatedAt: now },
-      ).where(eq(accounts.id, accountId));
-      await tx.insert(auditLog).values({ actorId: userId, action: 'account.profile.updated', entity: 'account', entityId: accountId });
+      const cur = await this.withOwner(tx, accountId);
+      const fullName = v.fullName.trim();
+      const next = a.kind === 'company'
+        ? { name: v.company!.name.trim(), taxId: v.company!.taxId.trim(), legalAddress: v.company!.legalAddress.trim() }
+        : { name: fullName, identityDocumentEncrypted: this.crypto.encrypt(JSON.stringify(v.person)) };
+      const changed = fullName !== cur.ownerName || (a.kind === 'company'
+        ? companyDetailsChanged({ name: cur.name, taxId: cur.taxId ?? '', legalAddress: cur.legalAddress ?? '' }, next)
+        : JSON.stringify(v.person) !== (cur.identityDocumentEncrypted ? this.crypto.decrypt(cur.identityDocumentEncrypted) : null));
+      const status = afterProfileEdit(a.reviewStatus, changed);
+      if (!changed) return status;
+      await tx.update(users).set({ fullName, updatedAt: now }).where(eq(users.id, userId));
+      await tx.update(accounts).set({
+        ...next, updatedAt: now,
+        ...(status !== a.reviewStatus ? { reviewStatus: status, reviewComment: null, submittedAt: now } : {}),
+      }).where(eq(accounts.id, accountId));
+      await tx.insert(auditLog).values({ actorId: userId, action: 'account.profile.updated', entity: 'account', entityId: accountId, meta: { status } });
+      return status;
     });
   }
 
