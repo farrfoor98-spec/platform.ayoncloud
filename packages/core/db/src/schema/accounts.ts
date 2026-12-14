@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { type AnyPgColumn, pgTable, text, boolean, uuid, pgEnum, primaryKey, timestamp, integer, uniqueIndex, index } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, pgTable, text, boolean, uuid, pgEnum, primaryKey, timestamp, integer, bigint, uniqueIndex, index } from 'drizzle-orm/pg-core';
 import { id, timestamps } from './_common';
 
 export const roleEnum = pgEnum('role', ['client', 'engineer', 'accountant', 'moderator', 'admin']);
@@ -19,6 +19,8 @@ export const users = pgTable('users', {
   totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }), // null — второй фактор не подключён
   mustChangePassword: boolean('must_change_password').notNull().default(false),
   failedLoginCount: integer('failed_login_count').notNull().default(0),
+  // последний принятый 30-секундный шаг кода из приложения: тот же код второй раз не принимается (change add-2fa)
+  totpLastStep: bigint('totp_last_step', { mode: 'number' }),
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   blockedAt: timestamp('blocked_at', { withTimezone: true }),
   termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),

@@ -7,6 +7,8 @@ export interface IdentityDocument { passportNumber: string; issuedBy: string; is
 export interface LoginUser {
   id: string; role: Role; email: string; fullName: string; passwordHash: string; totpEnabled: boolean;
   mustChangePassword: boolean; failedLoginCount: number; lockedUntil: Date | null; blockedAt: Date | null;
+  /** ru | tg | en — язык сообщений бота (change add-2fa). */
+  locale: string;
 }
 
 /** Данные регистрации клиента: пользователь + аккаунт частного лица или компании. */

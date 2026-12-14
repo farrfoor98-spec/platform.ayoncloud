@@ -69,6 +69,12 @@ importers:
 
   packages/app/api:
     dependencies:
+      '@ayon/client-chat-dev':
+        specifier: workspace:^
+        version: link:../../provider/client-chat-dev
+      '@ayon/client-chat-telegram':
+        specifier: workspace:^
+        version: link:../../provider/client-chat-telegram
       '@ayon/db':
         specifier: workspace:*
         version: link:../../core/db
@@ -559,6 +565,38 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.700.0
         version: 3.1189.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/provider/client-chat-dev:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/lib-logger':
+        specifier: workspace:*
+        version: link:../../lib/logger
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+
+  packages/provider/client-chat-telegram:
+    dependencies:
+      '@ayon/domain':
+        specifier: workspace:*
+        version: link:../../core/domain
+      '@ayon/lib-logger':
+        specifier: workspace:*
+        version: link:../../lib/logger
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

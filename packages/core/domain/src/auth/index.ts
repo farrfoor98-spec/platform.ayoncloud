@@ -9,3 +9,6 @@ export * from './login-lock.rules';
 export * from './session.rules';
 export * from './registration.rules';
 export * from './roles.rules';
+export * from './totp.rules';
+export * from './backup-codes.rules';
+export * from './telegram-login.rules';

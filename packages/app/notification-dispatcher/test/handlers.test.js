@@ -63,3 +63,16 @@ test('region-status-changed gives no messages', async () => {
 test('missing data (deleted invoice) gives no messages instead of an error', async () => {
   assert.deepEqual(await HANDLERS['invoice-created'](ev('invoice-created'), deps({ invoice: async () => null })), []);
 });
+
+// change add-2fa: сброс второго фактора администратором — одно письмо самому пользователю, без причины.
+test('two-factor-reset → one email «Двухфакторная защита отключена администратором»', async () => {
+  const { renderMail } = require('../dist/templates/index.js');
+  const user = { userId: 'u7', email: 'alisher@example.com', locale: 'ru' };
+  const msgs = await HANDLERS['two-factor-reset']({ id: 'e1', kind: 'two-factor-reset', aggregateId: 'u7', payload: { userId: 'u7' } }, { user: async () => user });
+  assert.deepEqual(msgs.map((m) => [m.channel, m.recipient, m.to, m.template]), [['email', 'user:u7', 'alisher@example.com', 'two-factor-reset']]);
+  const mail = renderMail(msgs[0], { app: 'https://my.ayon.tj', admin: 'https://admin.ayon.tj' });
+  assert.equal(mail.subject, 'Двухфакторная защита отключена администратором');
+  assert.match(mail.html, /https:\/\/my\.ayon\.tj\/profile/);
+  for (const locale of ['tg', 'en']) assert.ok(renderMail({ ...msgs[0], locale }, { app: 'https://my.ayon.tj', admin: '' }).subject.length > 10);
+  assert.deepEqual(await HANDLERS['two-factor-reset']({ id: 'e2', kind: 'two-factor-reset', aggregateId: 'x', payload: {} }, { user: async () => null }), []);
+});

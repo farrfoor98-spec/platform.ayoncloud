@@ -7,6 +7,7 @@ import { serviceReadyMail } from './service-ready.template';
 import { emailChangeConfirmMail, emailChangeRequestedMail, emailChangedMail } from './email-change.template';
 import { domainExpiringMail, domainRegistrationFailedMail, domainRenewingMail } from './domain.template';
 import { ticketAutoClosedMail, ticketRepliedMail } from './ticket.template';
+import { twoFactorResetMail } from './two-factor.template';
 
 export { renderStaff } from './staff.template';
 export { escapeHtml, fitSubject, link, SUBJECT_MAX, type RenderedMail } from './layout.template';
@@ -26,5 +27,6 @@ export function renderMail(m: MailMessageSpec, urls: Urls): RenderedMail {
     case 'domain-registration-failed': return domainRegistrationFailedMail(m.data, m.locale, urls);
     case 'ticket-replied': return ticketRepliedMail(m.data, m.locale, urls);
     case 'ticket-auto-closed': return ticketAutoClosedMail(m.data, m.locale, urls);
+    case 'two-factor-reset': return twoFactorResetMail(m.data, m.locale, urls);
   }
 }

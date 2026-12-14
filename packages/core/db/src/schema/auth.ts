@@ -1,4 +1,4 @@
-import { pgTable, text, uuid, timestamp, integer, boolean, index } from 'drizzle-orm/pg-core';
+import { pgTable, text, uuid, timestamp, integer, boolean, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import { id } from './_common';
 import { users } from './accounts';
 
@@ -59,3 +59,41 @@ export const emailChanges = pgTable('email_changes', {
   cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({ byUser: index('email_changes_user_idx').on(t.userId) }));
+
+// ---- Второй фактор (change add-2fa)
+
+/** Резервные коды: только HMAC (FIELD_INDEX_KEY). Новый набор удаляет прежний. */
+export const backupCodes = pgTable('backup_codes', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  codeHash: text('code_hash').notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ userCode: uniqueIndex('backup_codes_user_code_uq').on(t.userId, t.codeHash) }));
+
+/** Привязка Telegram клиента: чат — только зашифрованным, поиск и уникальность — по слепому индексу. */
+export const telegramLinks = pgTable('telegram_links', {
+  userId: uuid('user_id').primaryKey().references(() => users.id),
+  chatIdEncrypted: text('chat_id_encrypted').notNull(),
+  chatIdHash: text('chat_id_hash').notNull().unique(),
+  linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Одноразовые ссылки на бота для привязки: SHA-256 токена, 15 минут. */
+export const telegramLinkTokens = pgTable('telegram_link_tokens', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Коды входа из Telegram: 6 цифр, только HMAC; 5 минут, 5 попыток. */
+export const telegramLoginCodes = pgTable('telegram_login_codes', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => users.id),
+  codeHash: text('code_hash').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ byUser: index('telegram_login_codes_user_idx').on(t.userId, t.createdAt) }));

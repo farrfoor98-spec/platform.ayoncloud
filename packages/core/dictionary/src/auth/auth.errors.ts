@@ -10,6 +10,7 @@ import { accountErrorText } from '../accounts/accounts.errors';
 import { domainErrorText } from '../domains/domains.errors';
 import { supportErrorText } from '../support/support.errors';
 import { clientErrorText } from '../clients/clients.errors';
+import { twoFactorErrorText } from '../two-factor/two-factor.errors';
 
 // ---- Вход и регистрация (change add-auth). Тексты ошибок — точные формулировки из specs.
 
@@ -37,7 +38,7 @@ export const authErrorText: Dict<AuthErrorCode> = {
   login_locked: { ru: 'Слишком много попыток. Попробуйте через 15 минут', tg: 'Кӯшишҳо аз ҳад зиёданд. Пас аз 15 дақиқа кӯшиш кунед', en: 'Too many attempts. Try again in 15 minutes' },
   user_blocked: { ru: 'Вход заблокирован. Обратитесь в поддержку', tg: 'Даромад баста шудааст. Ба дастгирӣ муроҷиат кунед', en: 'Sign-in is blocked. Contact support' },
   staff_blocked: { ru: 'Вход заблокирован. Обратитесь к администратору', tg: 'Даромад баста шудааст. Ба администратор муроҷиат кунед', en: 'Sign-in is blocked. Contact an administrator' },
-  totp_invalid: { ru: 'Неверный код из приложения', tg: 'Рамзи барнома нодуруст аст', en: 'Wrong code from the app' },
+  totp_invalid: { ru: 'Код не подошёл. Проверьте время на телефоне и введите новый код', tg: 'Рамз мувофиқ наомад. Вақтро дар телефон санҷед ва рамзи навро ворид кунед', en: 'The code did not match. Check the time on your phone and enter a new code' },
   totp_required: { ru: 'Введите код из приложения', tg: 'Рамзро аз барнома ворид кунед', en: 'Enter the code from the app' },
   validation_failed: { ru: 'Проверьте поля формы', tg: 'Майдонҳои шаклро санҷед', en: 'Check the form fields' },
   conflict: { ru: 'Действие сейчас невозможно', tg: 'Амал ҳоло имконнопазир аст', en: 'This action is not possible right now' },
@@ -53,7 +54,7 @@ export const authErrorText: Dict<AuthErrorCode> = {
 
 /** Ошибка по коду (вход, модерация, регионы, каталог, заказ); неизвестный код — общий текст. */
 export function authError(code: string, locale: Locale, vars: Record<string, string> = {}): string {
-  const entry = ({ ...authErrorText, ...regionErrorText, ...catalogErrorText, ...orderErrorText, ...billingErrorText, ...serviceErrorText, ...notificationErrorText, ...accountErrorText, ...domainErrorText, ...supportErrorText, ...clientErrorText } as Record<string, Record<Locale, string>>)[code];
+  const entry = ({ ...authErrorText, ...regionErrorText, ...catalogErrorText, ...orderErrorText, ...billingErrorText, ...serviceErrorText, ...notificationErrorText, ...accountErrorText, ...domainErrorText, ...supportErrorText, ...clientErrorText, ...twoFactorErrorText } as Record<string, Record<Locale, string>>)[code];
   const text = entry ? entry[locale] : { ru: 'Что-то пошло не так. Попробуйте ещё раз', tg: 'Хатое рух дод. Бори дигар кӯшиш кунед', en: 'Something went wrong. Try again' }[locale];
   return text.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
 }

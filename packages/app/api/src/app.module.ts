@@ -14,6 +14,7 @@ import { AccountsModule } from './modules/accounts/accounts.module';
 import { DomainsModule } from './modules/domains/domains.module';
 import { SupportModule } from './modules/support/support.module';
 import { ClientsModule } from './modules/clients/clients.module';
+import { TelegramModule } from './modules/telegram/telegram.module';
 
-@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, SupportModule, ClientsModule, HealthModule] })
+@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, SupportModule, ClientsModule, TelegramModule, HealthModule] })
 export class AppModule {}

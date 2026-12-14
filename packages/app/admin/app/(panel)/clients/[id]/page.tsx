@@ -14,6 +14,7 @@ import {
 import { accountReviewStatusLabel, at, clientAuditActionText, productKindLabel } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../../_lib/api';
 import { useMe } from '../../../_lib/me';
+import { ResetTotp } from '../../../_lib/two-factor';
 
 const loadCard = (id: string) => ayon('GET /v1/admin/accounts/:id', { params: { id } });
 const loadAudit = (id: string) => ayon('GET /v1/admin/accounts/:id/audit', { params: { id } });
@@ -130,7 +131,7 @@ function Members({ card, revealer, isAdmin, seesPassport, onChange }: { card: Ca
               ? <SecretField label={`${at('phone', LOCALE)} · ${m.phoneMasked}`} onReveal={async () => (await ayon('POST /v1/admin/accounts/:id/reveal', { params: { id: card.id }, body: { field: 'phone', userId: m.id } })).phone ?? '—'} />
               : <DataRow label={at('phone', LOCALE)}>{m.phoneMasked ?? '—'}</DataRow>}
             <DataRow label={at('twoFactorTitle', LOCALE)}><Badge tone={m.totpEnabled ? 'ok' : 'mute'}>{at(m.totpEnabled ? 'enabled' : 'disabled', LOCALE)}</Badge></DataRow>
-            {isAdmin && <MemberActions m={m} act={act} />}
+            {isAdmin && <MemberActions m={m} act={act} onChange={onChange} />}
           </div>
         </Panel>
       ))}
@@ -138,11 +139,11 @@ function Members({ card, revealer, isAdmin, seesPassport, onChange }: { card: Ca
   );
 }
 
-/** Сброс второго фактора и блокировка входа пользователя — как раньше на списке (spec staff-auth). */
-function MemberActions({ m, act }: { m: Member; act: (fn: () => Promise<unknown>) => Promise<void> }) {
+/** Сброс второго фактора (с причиной, change add-2fa) и блокировка входа пользователя (spec staff-auth). */
+function MemberActions({ m, act, onChange }: { m: Member; act: (fn: () => Promise<unknown>) => Promise<void>; onChange: () => Promise<void> }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {m.totpEnabled && <Button size="sm" variant="ghost" onClick={() => act(() => ayon('POST /v1/admin/users/:id/reset-totp', { params: { id: m.id } }))}>{at('resetTotp', LOCALE)}</Button>}
+      {m.totpEnabled && <ResetTotp userId={m.id} onDone={onChange} />}
       {m.blocked
         ? <Button size="sm" variant="secondary" onClick={() => act(() => ayon('POST /v1/admin/users/:id/unblock', { params: { id: m.id } }))}>{at('unblock', LOCALE)}</Button>
         : <Button size="sm" variant="danger" onClick={() => act(() => ayon('POST /v1/admin/users/:id/block', { params: { id: m.id } }))}>{at('block', LOCALE)}</Button>}

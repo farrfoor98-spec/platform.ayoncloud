@@ -17,3 +17,4 @@ export * from './accounts';
 export * from './domains';
 export * from './support';
 export * from './clients';
+export * from './two-factor';

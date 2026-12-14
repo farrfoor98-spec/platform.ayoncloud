@@ -9,7 +9,7 @@ import { Badge, Button, Callout, DataRow, Dialog, Field, Input, PageBody, PageHe
 import { at } from '@ayon/dictionary';
 import type { Locale } from '@ayon/types';
 import { LOCALE, ago, ayon, formError } from '../../_lib/api';
-import { TwoFactorSetup } from '../../_lib/two-factor';
+import { BackupCodesRow, TelegramRow, TwoFactorSetup } from '../../_lib/two-factor';
 import { useMe } from '../../_lib/me';
 import { useAccount, type Account } from '../../_lib/account';
 import { FixAccountForm, ReviewBadge, ReviewBanner } from '../../_lib/review';
@@ -60,6 +60,8 @@ export default function ProfilePage() {
             {me.totpEnabled ? <DisableTotp onDone={reload} /> : <EnableTotp onDone={reload} />}
           </div>
         </DataRow>
+        {me.totpEnabled && me.backupCodesLeft !== null && <BackupCodesRow left={me.backupCodesLeft} onDone={reload} />}
+        <TelegramRow linked={me.telegramLinked} onChange={reload} />
         <DataRow label={at('password', LOCALE)}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-body">{at('passwordChangedAgo', LOCALE, { ago: ago(me.passwordChangedAt) })}</span>
@@ -150,7 +152,8 @@ function PersonalSection({ account, profile, onSaved, changeEmail }: { account: 
 function EnableTotp({ onDone }: { onDone: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen} title={at('twoFactorTitle', LOCALE)} description={at('twoFactorRowHint', LOCALE)}
+    // Закрыли окно со списком кодов крестиком — защита уже включена, статус перечитываем.
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) void onDone(); }} title={at('twoFactorTitle', LOCALE)} description={at('twoFactorRowHint', LOCALE)}
       trigger={<Button variant="secondary" size="sm">{at('configure', LOCALE)}</Button>}>
       {open && <TwoFactorSetup onDone={async () => { setOpen(false); await onDone(); }} secondary={<Button type="button" variant="ghost" onClick={() => setOpen(false)}>{at('cancel', LOCALE)}</Button>} />}
     </Dialog>
