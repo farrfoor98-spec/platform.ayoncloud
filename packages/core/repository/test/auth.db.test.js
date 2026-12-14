@@ -170,7 +170,9 @@ test('totp setup, confirm and disable; secret is encrypted', async () => {
   assert.ok(u.totpEnabledAt);
   assert.ok(!u.totpSecretEncrypted.includes(secret));
   await assert.rejects(usersRepo.disableTotp(userId, ''), { code: 'totp_invalid' });
-  await usersRepo.disableTotp(userId, authenticator.generate(secret));
+  await assert.rejects(usersRepo.disableTotp(userId, authenticator.generate(secret)), { code: 'totp_invalid' }, 'same code is not accepted twice');
+  const { base32Decode, totpCode, totpStepAt } = require('@ayon/domain');
+  await usersRepo.disableTotp(userId, totpCode(base32Decode(secret), totpStepAt(new Date()) + 1));
   assert.equal((await usersRepo.findById(userId)).totpEnabled, false);
 });
 
@@ -233,7 +235,7 @@ test('repeated totp setup before confirmation keeps the same key (already scanne
   const second = await usersRepo.beginTotpSetup(id);
   assert.equal(second.secret, first.secret);
   await usersRepo.confirmTotp(id, authenticator.generate(first.secret));
-  await usersRepo.adminResetTotp(id, id);
+  await usersRepo.adminResetTotp(id, 'Проверен паспорт в офисе', id);
   const fresh = await usersRepo.beginTotpSetup(id);
   assert.notEqual(fresh.secret, first.secret, 'after reset a new key is issued');
 });

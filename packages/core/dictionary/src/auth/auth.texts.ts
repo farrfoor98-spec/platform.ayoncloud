@@ -10,6 +10,7 @@ import { accountsTexts } from '../accounts/accounts.texts';
 import { domainsTexts } from '../domains/domains.texts';
 import { supportTexts } from '../support/support.texts';
 import { clientsTexts } from '../clients/clients.texts';
+import { twoFactorTexts } from '../two-factor/two-factor.texts';
 
 const authTexts = {
   brand: { ru: 'AYON cloud', tg: 'AYON cloud', en: 'AYON cloud' },
@@ -128,6 +129,7 @@ const authTexts = {
   ...domainsTexts,
   ...supportTexts,
   ...clientsTexts,
+  ...twoFactorTexts,
 } satisfies Record<string, Record<Locale, string>>;
 
 export type AuthTextKey = keyof typeof authTexts;

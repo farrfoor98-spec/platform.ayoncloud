@@ -16,6 +16,7 @@ import { accountsRoutes } from './accounts';
 import { domainsRoutes } from './domains';
 import { supportRoutes } from './support';
 import { clientsRoutes } from './clients';
+import { twoFactorRoutes } from './two-factor';
 
 export * from './shared';
 export * from './regions';
@@ -30,6 +31,7 @@ export * from './accounts';
 export * from './domains';
 export * from './support';
 export * from './clients';
+export * from './two-factor';
 
 export const ApiSchemas = {
   ...regionsRoutes,
@@ -44,5 +46,6 @@ export const ApiSchemas = {
   ...domainsRoutes,
   ...supportRoutes,
   ...clientsRoutes,
+  ...twoFactorRoutes,
 } as const;
 export type ApiSchemas = typeof ApiSchemas;

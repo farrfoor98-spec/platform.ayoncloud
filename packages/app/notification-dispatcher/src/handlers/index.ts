@@ -11,6 +11,7 @@ import { domainExpiring } from './domain-expiring.handler';
 import { domainRenewing } from './domain-renewing.handler';
 import { domainRegistrationFailed } from './domain-registration-failed.handler';
 import { ticketAutoClosed, ticketCreated, ticketOverdue, ticketReplied } from './ticket.handler';
+import { twoFactorReset } from './two-factor-reset.handler';
 
 export * from './handler.types';
 
@@ -36,4 +37,5 @@ export const HANDLERS: Partial<Record<OutboxEventKind, Handler>> = {
   'ticket-replied': ticketReplied,
   'ticket-overdue': ticketOverdue,
   'ticket-auto-closed': ticketAutoClosed,
+  'two-factor-reset': twoFactorReset,
 };

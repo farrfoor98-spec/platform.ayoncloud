@@ -92,6 +92,12 @@ export class NotificationsRepository {
     return { ...r, token: this.crypto.decrypt(r.token), locale: Locale.safeParse(r.locale).success ? (r.locale as EmailChangeMail['locale']) : 'ru' };
   }
 
+  /** Сам пользователь с почтой и языком — письма о его входе (change add-2fa: сброс второго фактора). */
+  async user(userId: string): Promise<MailRecipient | null> {
+    const [r] = await this.db.select({ userId: users.id, email: users.email, locale: users.locale }).from(users).where(eq(users.id, userId)).limit(1);
+    return r ? { ...r, locale: Locale.safeParse(r.locale).success ? (r.locale as MailRecipient['locale']) : 'ru' } : null;
+  }
+
   /** Владельцы аккаунта с почтой и языком. */
   async owners(accountId: string): Promise<MailRecipient[]> {
     const rows = await this.db.select({ userId: users.id, email: users.email, locale: users.locale })

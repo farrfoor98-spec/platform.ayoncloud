@@ -1,11 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
   CreateStaffBody, IdParams, LoginBody, MfaCodeBody, MfaTokenBody, OtpRequestBody, OtpVerifyBody, PasswordChangeBody,
   PasswordResetBody, RegisterBody, StaffLoginBody, StaffPasswordBody, TotpCodeBody,
+  BackupCodesBody, ResetTotpBody, TelegramRequestBody, TelegramVerifyBody,
 } from '@ayon/schema';
 import { StaffRole } from '@ayon/types';
-import { SessionsRepository, UsersRepository } from '@ayon/repository';
+import { SessionsRepository, TwoFactorRepository, UsersRepository } from '@ayon/repository';
 import { AppError } from '@ayon/lib-errors';
 import { MODERATOR_ROLES, STAFF_ROLES } from '@ayon/domain';
 import { z } from 'zod';
@@ -18,7 +19,7 @@ const meta = (req: Request): ClientMeta => ({ ip: clientIp(req), userAgent: req.
 /** Кабинет клиента: /v1/auth/* */
 @Controller('v1/auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService, private readonly users: UsersRepository, private readonly sessions: SessionsRepository) {}
+  constructor(private readonly auth: AuthService, private readonly users: UsersRepository, private readonly sessions: SessionsRepository, private readonly twoFactor: TwoFactorRepository) {}
 
   @Public() @Post('otp/request') @HttpCode(202)
   async otpRequest(@Body() body: unknown, @Req() req: Request) {
@@ -67,9 +68,40 @@ export class AuthController {
     return this.auth.totpSetup(a.userId);
   }
 
-  @Client() @Post('totp/confirm') @HttpCode(204)
+  /** Включение → 10 резервных кодов, показываются один раз (change add-2fa). */
+  @Client() @Post('totp/confirm') @HttpCode(200)
   async totpConfirm(@Body() body: unknown, @Auth() a: AuthContext) {
-    await this.users.confirmTotp(a.userId, parse(TotpCodeBody, body).code.trim());
+    return { backupCodes: await this.users.confirmTotp(a.userId, parse(TotpCodeBody, body).code.trim()) };
+  }
+
+  @Client() @Post('backup-codes') @HttpCode(200)
+  backupCodes(@Body() body: unknown, @Auth() a: AuthContext) {
+    return this.auth.regenerateBackupCodes(a.userId, parse(BackupCodesBody, body).code);
+  }
+
+  // ---- Telegram (change add-2fa): привязка из «Безопасности» и вход по коду из бота
+
+  @Client() @Post('telegram/link') @HttpCode(200)
+  telegramLink(@Auth() a: AuthContext) {
+    return this.auth.telegramLink(a.userId);
+  }
+
+  @Client() @Delete('telegram/link') @HttpCode(204)
+  async telegramUnlink(@Auth() a: AuthContext) {
+    await this.twoFactor.unlink(a.userId);
+  }
+
+  @Public() @Post('telegram/request') @HttpCode(200)
+  telegramRequest(@Body() body: unknown) {
+    return this.auth.telegramRequest(parse(TelegramRequestBody, body));
+  }
+
+  @Public() @Post('telegram/verify') @HttpCode(200)
+  async telegramVerify(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const r = await this.auth.telegramVerify(parse(TelegramVerifyBody, body), meta(req));
+    if ('mfaToken' in r) return { status: 'totp' as const, mfaToken: r.mfaToken };
+    setSessionCookie(res, CLIENT_COOKIE, r.session.token, r.session.maxAgeMs);
+    return { status: 'logged_in' as const };
   }
 
   @Client() @Post('totp/disable') @HttpCode(204)
@@ -85,7 +117,7 @@ export class AuthController {
 
   @Client() @Get('me')
   async me(@Auth() a: AuthContext) {
-    return { ...(await this.users.profile(a.userId)), kind: a.kind };
+    return { ...(await this.users.profile(a.userId)), ...(await this.twoFactor.status(a.userId)), kind: a.kind };
   }
 }
 
@@ -103,7 +135,7 @@ export class AccountsController {
 /** Вход в админку: /v1/admin/auth/* */
 @Controller('v1/admin/auth')
 export class AdminAuthController {
-  constructor(private readonly auth: AuthService, private readonly users: UsersRepository, private readonly sessions: SessionsRepository) {}
+  constructor(private readonly auth: AuthService, private readonly users: UsersRepository, private readonly sessions: SessionsRepository, private readonly twoFactor: TwoFactorRepository) {}
 
   @Public() @Post('login') @HttpCode(200)
   login(@Body() body: unknown, @Req() req: Request) {
@@ -124,7 +156,12 @@ export class AdminAuthController {
   async totp(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const s = await this.auth.staffTotp(parse(MfaCodeBody, body), meta(req));
     setSessionCookie(res, STAFF_COOKIE, s.token);
-    return { status: 'logged_in' as const };
+    return { status: 'logged_in' as const, ...(s.backupCodes ? { backupCodes: s.backupCodes } : {}) };
+  }
+
+  @Staff(...STAFF_ROLES) @Post('backup-codes') @HttpCode(200)
+  backupCodes(@Body() body: unknown, @Auth() a: AuthContext) {
+    return this.auth.regenerateBackupCodes(a.userId, parse(BackupCodesBody, body).code);
   }
 
   @Staff(...STAFF_ROLES) @Post('logout') @HttpCode(204)
@@ -135,7 +172,7 @@ export class AdminAuthController {
 
   @Staff(...STAFF_ROLES) @Get('me')
   async me(@Auth() a: AuthContext) {
-    return { ...(await this.users.profile(a.userId)), kind: a.kind };
+    return { ...(await this.users.profile(a.userId)), ...(await this.twoFactor.status(a.userId)), kind: a.kind };
   }
 }
 
@@ -169,9 +206,10 @@ export class AdminUsersController {
     await this.users.adminResetPassword(parse(IdParams, params).id, tempPassword, a.userId);
   }
 
+  /** Сброс после проверки личности: причина в журнал, письмо пользователю (change add-2fa). */
   @Staff('admin') @Post('users/:id/reset-totp') @HttpCode(204)
-  async resetTotp(@Param() params: unknown, @Auth() a: AuthContext) {
-    await this.users.adminResetTotp(parse(IdParams, params).id, a.userId);
+  async resetTotp(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
+    await this.users.adminResetTotp(parse(IdParams, params).id, parse(ResetTotpBody, body).reason, a.userId);
   }
 
   @Staff('admin') @Post('users/:id/block') @HttpCode(204)

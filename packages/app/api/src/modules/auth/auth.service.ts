@@ -5,14 +5,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import type { AccountKind, AuthErrorCode, Locale, OtpPurpose, StaffRole } from '@ayon/types';
+import { twoFactorText } from '@ayon/dictionary';
 import type { RegisterBody } from '@ayon/schema';
 import { type Db } from '@ayon/db';
-import { OtpRepository, SessionsRepository, UsersRepository, type LoginUser } from '@ayon/repository';
+import { OtpRepository, SessionsRepository, TwoFactorRepository, UsersRepository, type LoginUser } from '@ayon/repository';
 import { AppError } from '@ayon/lib-errors';
 import {
-  MIN_CLIENT_AGE, PASSWORD_MIN_LENGTH, SESSION, ageOn, isLoginLocked, isStaffRole, isValidTaxId, normalizePhone,
+  MIN_CLIENT_AGE, PASSWORD_MIN_LENGTH, SESSION, ageOn, generateTelegramCode, isLoginLocked, isStaffRole, isValidTaxId, normalizePhone, secondFactorKind,
 } from '@ayon/domain';
-import { DB } from '../../composition/tokens';
+import { DB, PROVIDERS } from '../../composition/tokens';
+import type { Providers } from '../../composition/providers';
+
+/** Пользователь, которого нет: та же работа для неизвестного логина в telegram/request. */
+const NOBODY = '00000000-0000-0000-0000-000000000000';
 
 export interface ClientMeta { ip: string | null; userAgent: string | null }
 export interface IssuedSession { token: string; maxAgeMs?: number }
@@ -33,6 +38,8 @@ export class AuthService {
     private readonly users: UsersRepository,
     private readonly sessions: SessionsRepository,
     private readonly otp: OtpRepository,
+    private readonly twoFactor: TwoFactorRepository,
+    @Inject(PROVIDERS) private readonly providers: Providers,
   ) {}
 
   // ---- SMS-код
@@ -93,10 +100,12 @@ export class AuthService {
   async clientLoginTotp(v: { mfaToken: string; code: string }, meta: ClientMeta): Promise<IssuedSession> {
     const { pending, user } = await this.pending(v.mfaToken);
     if (isStaffRole(user.role)) throw new AppError('unauthenticated', 'no session', 401);
-    if (!(await this.users.verifyTotp(user.id, v.code.trim()))) {
+    if (isLoginLocked(user.lockedUntil, new Date())) throw new AppError('login_locked', 'locked', 423);
+    const failed = await this.checkSecondFactor(user.id, v.code);
+    if (failed) {
       await this.failAndMaybeLock(user);
       await this.sessions.revoke(pending.id).catch(() => undefined);
-      throw new AppError('totp_invalid', 'wrong totp', 401);
+      throw new AppError(failed, 'wrong second factor', 401);
     }
     await this.sessions.revoke(pending.id);
     await this.users.resetLoginFailures(user.id);
@@ -186,34 +195,98 @@ export class AuthService {
     return this.users.beginTotpSetup(user.id);
   }
 
-  async staffTotp(v: { mfaToken: string; code: string }, meta: ClientMeta): Promise<IssuedSession> {
+  async staffTotp(v: { mfaToken: string; code: string }, meta: ClientMeta): Promise<IssuedSession & { backupCodes?: string[] }> {
     const { pending, user } = await this.pending(v.mfaToken, true);
     if (user.mustChangePassword) throw new AppError('conflict', 'password change required', 409);
     if (isLoginLocked(user.lockedUntil, new Date())) throw new AppError('login_locked', 'locked', 423);
-    const code = v.code.trim();
-    const ok = user.totpEnabled
-      ? await this.users.verifyTotp(user.id, code)
-      : await this.users.confirmTotp(user.id, code).then(() => true, () => false);
-    if (!ok) {
+    // Первое подключение приложения — только код из приложения; в ответ — резервные коды (change add-2fa).
+    let backupCodes: string[] | undefined;
+    const failed = user.totpEnabled
+      ? await this.checkSecondFactor(user.id, v.code)
+      : await this.users.confirmTotp(user.id, v.code.trim()).then((c) => { backupCodes = c; return null; }, () => 'totp_invalid' as const);
+    if (failed) {
       const locked = await this.failAndMaybeLock(user);
       await this.users.auditLogin({ userId: user.id, login: user.email, ok: false, ip: meta.ip, reason: 'totp' });
       if (locked) { await this.sessions.revoke(pending.id); throw new AppError('login_locked', 'locked', 423); }
-      throw new AppError('totp_invalid', 'wrong totp', 401);
+      throw new AppError(failed, 'wrong second factor', 401);
     }
     await this.sessions.revoke(pending.id);
     await this.users.resetLoginFailures(user.id);
     await this.users.auditLogin({ userId: user.id, login: user.email, ok: true, ip: meta.ip });
     const s = await this.sessions.create({ userId: user.id, kind: 'staff', ...meta });
-    return { token: s.token };
+    return { token: s.token, backupCodes };
+  }
+
+  // ---- Второй фактор: резервные коды и вход по коду из Telegram (change add-2fa, spec two-factor)
+
+  /** Перевыпуск резервных кодов — с кодом из приложения. Старый набор перестаёт работать. */
+  async regenerateBackupCodes(userId: string, code: string): Promise<{ backupCodes: string[] }> {
+    const u = await this.users.findById(userId);
+    if (!u?.totpEnabled) throw new AppError('totp_not_enabled', 'two-factor is off', 409);
+    if (!(await this.users.verifyTotp(userId, code.trim()))) throw new AppError('totp_invalid', 'wrong totp code', 400);
+    return { backupCodes: await this.twoFactor.issueBackupCodes(userId) };
+  }
+
+  async telegramLink(userId: string): Promise<{ url: string }> {
+    const token = await this.twoFactor.createLinkToken(userId);
+    return { url: `https://t.me/${process.env.TELEGRAM_BOT_USERNAME ?? ''}?start=${token}` };
+  }
+
+  /**
+   * Код входа в Telegram. Неизвестный логин, сотрудник, заблокированный и без привязки — одинаковый 400 telegram_not_linked
+   * после той же работы. Код уходит боту сразу, без outbox; сбой Bot API — 503, код не сохраняется.
+   */
+  async telegramRequest(v: { login: string }): Promise<{ challengeId: string }> {
+    const found = await this.users.findForLogin(v.login);
+    const user = found && !isStaffRole(found.role) && !found.blockedAt ? found : null;
+    const chatId = await this.twoFactor.chatIdOf(user?.id ?? NOBODY);
+    if (!user || !chatId) throw new AppError('telegram_not_linked', 'telegram not linked', 400);
+    if (isLoginLocked(user.lockedUntil, new Date())) throw new AppError('login_locked', 'locked', 423);
+    if (!(await this.twoFactor.canSendLoginCode(user.id))) throw new AppError('telegram_code_too_soon', 'code requested too soon', 429);
+    const code = generateTelegramCode();
+    try {
+      await this.providers.clientChat.sendToChat({ chatId, text: twoFactorText('botLoginCode', user.locale as Locale, { code }) });
+    } catch {
+      throw new AppError('telegram_unavailable', 'telegram unavailable', 503);
+    }
+    return { challengeId: await this.twoFactor.saveLoginCode(user.id, code) };
+  }
+
+  /** Верный код — как верный пароль: с включённым приложением дальше шаг «Код», иначе сессия кабинета. */
+  async telegramVerify(v: { challengeId: string; code: string; remember: boolean }, meta: ClientMeta): Promise<{ session: IssuedSession } | { mfaToken: string }> {
+    const r = await this.twoFactor.verifyLoginCode(v.challengeId, v.code.trim());
+    if (r.status === 'unknown') throw new AppError('telegram_code_expired', 'code expired', 401);
+    const user = await this.users.findById(r.userId);
+    if (!user || user.blockedAt || isStaffRole(user.role)) throw new AppError('telegram_code_expired', 'code expired', 401);
+    if (isLoginLocked(user.lockedUntil, new Date())) throw new AppError('login_locked', 'locked', 423);
+    if (r.status !== 'ok') {
+      if (r.status !== 'expired' && (await this.failAndMaybeLock(user))) throw new AppError('login_locked', 'locked', 423);
+      throw new AppError(`telegram_code_${r.status}`, 'wrong telegram code', 401);
+    }
+    if (user.totpEnabled) {
+      const m = await this.sessions.create({ userId: user.id, kind: 'mfa_pending', remember: v.remember, ...meta });
+      return { mfaToken: m.token };
+    }
+    await this.users.resetLoginFailures(user.id);
+    return { session: await this.issueClient(user.id, v.remember, meta) };
+  }
+
+  /** Шаг «Код»: 6 цифр — приложение, иначе резервный код. null — принят, иначе код ошибки. */
+  private async checkSecondFactor(userId: string, input: string): Promise<'totp_invalid' | 'backup_code_used' | null> {
+    const code = input.trim();
+    if (secondFactorKind(code) === 'app') return (await this.users.verifyTotp(userId, code.replace(/\s/g, ''))) ? null : 'totp_invalid';
+    const r = await this.twoFactor.useBackupCode(userId, code);
+    return r === 'ok' ? null : r === 'used' ? 'backup_code_used' : 'totp_invalid';
   }
 
   // ---- Общее
 
   private async pending(mfaToken: string, staff = false): Promise<{ pending: { id: string; remember: boolean }; user: LoginUser }> {
     const s = await this.sessions.find(mfaToken);
-    if (!s || s.kind !== 'mfa_pending') throw new AppError('unauthenticated', 'mfa session expired', 401);
+    // Истёкший или неизвестный шаг «Код» — «Время на ввод кода вышло. Войдите снова» (change add-2fa).
+    if (!s || s.kind !== 'mfa_pending') throw new AppError('challenge_expired', 'mfa session expired', 401);
     const user = await this.users.findById(s.userId);
-    if (!user || user.blockedAt || isStaffRole(user.role) !== staff) throw new AppError('unauthenticated', 'mfa session expired', 401);
+    if (!user || user.blockedAt || isStaffRole(user.role) !== staff) throw new AppError('challenge_expired', 'mfa session expired', 401);
     return { pending: { id: s.id, remember: s.remember }, user };
   }
 

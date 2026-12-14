@@ -25,4 +25,5 @@ export const outboxEventKindLabel: Dict<OutboxEventKind> = {
   'ticket-replied': { ru: 'Ответ в обращении', tg: 'Ҷавоб дар муроҷиат', en: 'Ticket reply' },
   'ticket-overdue': { ru: 'Обращение ждёт ответа', tg: 'Муроҷиат интизори ҷавоб аст', en: 'Ticket awaiting reply' },
   'ticket-auto-closed': { ru: 'Обращение закрыто', tg: 'Муроҷиат баста шуд', en: 'Ticket closed' },
+  'two-factor-reset': { ru: 'Сброс двухфакторной защиты', tg: 'Бекор кардани ҳимояи дуомилӣ', en: 'Two-factor reset' },
 };

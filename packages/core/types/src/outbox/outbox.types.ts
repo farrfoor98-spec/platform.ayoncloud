@@ -28,5 +28,7 @@ export const OutboxEventKind = z.enum([
   'ticket-replied',
   'ticket-overdue',
   'ticket-auto-closed',
+  // change add-2fa
+  'two-factor-reset',
 ]);
 export type OutboxEventKind = z.infer<typeof OutboxEventKind>;

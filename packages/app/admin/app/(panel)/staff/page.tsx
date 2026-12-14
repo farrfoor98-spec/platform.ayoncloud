@@ -6,6 +6,7 @@ import { at, authError, staffRoleLabel } from '@ayon/dictionary';
 import type { StaffRole } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { useMe } from '../../_lib/me';
+import { ResetTotp } from '../../_lib/two-factor';
 
 type Staff = Awaited<ReturnType<typeof loadStaff>>[number];
 const loadStaff = () => ayon('GET /v1/admin/staff', {});
@@ -48,7 +49,7 @@ export default function StaffPage() {
                 <Td>
                   <div className="flex flex-wrap justify-end gap-2">
                     <ResetPassword id={s.id} onDone={reload} />
-                    <Button size="sm" variant="ghost" onClick={() => act(() => ayon('POST /v1/admin/users/:id/reset-totp', { params: { id: s.id } }))}>{at('resetTotp', LOCALE)}</Button>
+                    {s.totpEnabled && <ResetTotp userId={s.id} onDone={reload} />}
                     {s.id !== me.id && (s.blocked
                       ? <Button size="sm" variant="secondary" onClick={() => act(() => ayon('POST /v1/admin/users/:id/unblock', { params: { id: s.id } }))}>{at('unblock', LOCALE)}</Button>
                       : <Button size="sm" variant="danger" onClick={() => act(() => ayon('POST /v1/admin/users/:id/block', { params: { id: s.id } }))}>{at('block', LOCALE)}</Button>)}

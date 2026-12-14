@@ -5,7 +5,9 @@ import { type Db, type Tx, users, accounts, accountMembers, auditLog, sessions }
 import type { AccountKind, Role, StaffRole } from '@ayon/types';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
-import { MODERATOR_ROLES, STAFF_ROLES, assertPasswordStrong, isStaffRole, normalizeEmail, normalizePhone, registerLoginFailure } from '@ayon/domain';
+import { MODERATOR_ROLES, STAFF_ROLES, acceptTotpStep, assertPasswordStrong, base32Decode, isStaffRole, normalizeEmail, normalizePhone, registerLoginFailure, restrictReason } from '@ayon/domain';
+import { OutboxRepository } from '../outbox';
+import { dropBackupCodes, replaceBackupCodes } from '../two-factor/two-factor.repository';
 import { isUniqueViolation as isUnique } from '../shared/pg-errors';
 import type { IdentityDocument, LoginUser, RegisterClientInput } from './users.types';
 
@@ -15,7 +17,7 @@ const TOTP_ISSUER = 'AYON cloud';
 const loginCols = {
   id: users.id, role: users.role, email: users.email, fullName: users.fullName, passwordHash: users.passwordHash,
   totpEnabledAt: users.totpEnabledAt, mustChangePassword: users.mustChangePassword, failedLoginCount: users.failedLoginCount,
-  lockedUntil: users.lockedUntil, blockedAt: users.blockedAt,
+  lockedUntil: users.lockedUntil, blockedAt: users.blockedAt, locale: users.locale,
 };
 type LoginRow = { [K in keyof typeof loginCols]: (typeof users.$inferSelect)[K extends 'totpEnabledAt' ? 'totpEnabledAt' : K] };
 const toLogin = (r: LoginRow): LoginUser => ({ ...r, totpEnabled: !!r.totpEnabledAt });
@@ -169,26 +171,40 @@ export class UsersRepository {
       return { secret: pending, otpauthUrl: authenticator.keyuri(u.email, TOTP_ISSUER, pending) };
     }
     const secret = authenticator.generateSecret();
-    await this.db.update(users).set({ totpSecretEncrypted: this.crypto.encrypt(secret), totpEnabledAt: null }).where(eq(users.id, userId));
+    await this.db.update(users).set({ totpSecretEncrypted: this.crypto.encrypt(secret), totpEnabledAt: null, totpLastStep: null }).where(eq(users.id, userId));
     return { secret, otpauthUrl: authenticator.keyuri(u.email, TOTP_ISSUER, secret) };
   }
 
-  async verifyTotp(userId: string, code: string): Promise<boolean> {
-    const [u] = await this.db.select({ s: users.totpSecretEncrypted }).from(users).where(eq(users.id, userId)).limit(1);
-    if (!u?.s || !/^\d{6}$/.test(code)) return false;
-    return authenticator.check(code, this.crypto.decrypt(u.s));
+  /**
+   * Код из приложения (окно ±30 с). Принятый шаг запоминается: тот же код второй раз не проходит (spec two-factor → App code is not accepted twice).
+   * Условный UPDATE — из двух одновременных запросов с одним кодом проходит один.
+   */
+  async verifyTotp(userId: string, code: string, now = new Date()): Promise<boolean> {
+    const [u] = await this.db.select({ s: users.totpSecretEncrypted, last: users.totpLastStep }).from(users).where(eq(users.id, userId)).limit(1);
+    if (!u?.s) return false;
+    const step = acceptTotpStep(base32Decode(this.crypto.decrypt(u.s)), code, now, u.last);
+    if (step === null) return false;
+    const [ok] = await this.db.update(users).set({ totpLastStep: step })
+      .where(and(eq(users.id, userId), or(isNull(users.totpLastStep), sql`${users.totpLastStep} < ${step}`))).returning({ id: users.id });
+    return !!ok;
   }
 
-  /** Подтверждение подключения кодом. Ошибка totp_invalid (400). */
-  async confirmTotp(userId: string, code: string, now = new Date()) {
-    if (!(await this.verifyTotp(userId, code))) throw new AppError('totp_invalid', 'wrong totp code', 400);
-    await this.db.update(users).set({ totpEnabledAt: now }).where(eq(users.id, userId));
+  /** Подтверждение подключения кодом → 10 резервных кодов (показываются один раз). Ошибка totp_invalid (400). */
+  async confirmTotp(userId: string, code: string, now = new Date()): Promise<string[]> {
+    if (!(await this.verifyTotp(userId, code, now))) throw new AppError('totp_invalid', 'wrong totp code', 400);
+    return this.db.transaction(async (tx) => {
+      await tx.update(users).set({ totpEnabledAt: now }).where(eq(users.id, userId));
+      return replaceBackupCodes(tx, this.crypto, userId);
+    });
   }
 
   /** Выключение клиентом — только с текущим кодом. */
   async disableTotp(userId: string, code: string) {
     if (!(await this.verifyTotp(userId, code))) throw new AppError('totp_invalid', 'wrong totp code', 400);
-    await this.db.update(users).set({ totpEnabledAt: null, totpSecretEncrypted: null }).where(eq(users.id, userId));
+    await this.db.transaction(async (tx) => {
+      await tx.update(users).set({ totpEnabledAt: null, totpSecretEncrypted: null, totpLastStep: null }).where(eq(users.id, userId));
+      await dropBackupCodes(tx, userId);
+    });
   }
 
   // ---- Администратор: сотрудники и клиенты
@@ -222,13 +238,19 @@ export class UsersRepository {
     });
   }
 
-  /** Сброс второго фактора администратором (потерян телефон). Все сессии пользователя закрываются. */
-  async adminResetTotp(userId: string, actorId: string) {
+  /**
+   * Сброс второго фактора администратором после проверки личности (spec two-factor → Administrator reset requires a reason):
+   * причина 3–300 символов в журнал, резервные коды гаснут, все сессии закрываются, владельцу — письмо (событие two-factor-reset).
+   */
+  async adminResetTotp(userId: string, reasonInput: string, actorId: string) {
+    const reason = restrictReason(reasonInput);
     await this.db.transaction(async (tx) => {
       await this.mustExist(tx, userId);
-      await tx.update(users).set({ totpEnabledAt: null, totpSecretEncrypted: null }).where(eq(users.id, userId));
+      await tx.update(users).set({ totpEnabledAt: null, totpSecretEncrypted: null, totpLastStep: null }).where(eq(users.id, userId));
+      await dropBackupCodes(tx, userId);
+      await OutboxRepository.enqueue(tx, 'two-factor-reset', userId, { userId });
       await tx.update(sessions).set({ revokedAt: new Date() }).where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
-      await tx.insert(auditLog).values({ actorId, action: 'user.totp.reset', entity: 'user', entityId: userId });
+      await tx.insert(auditLog).values({ actorId, action: 'user.totp.reset', entity: 'user', entityId: userId, meta: { reason } });
     });
   }
 

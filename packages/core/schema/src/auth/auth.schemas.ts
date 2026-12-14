@@ -34,7 +34,8 @@ export const LoginResponse = z.discriminatedUnion('status', [
 ]);
 export const LoggedIn = z.object({ status: z.literal('logged_in') });
 export const MfaTokenBody = z.object({ mfaToken: z.string().max(200) });
-export const MfaCodeBody = z.object({ mfaToken: z.string().max(200), code: z.string().max(10) });
+/** code — 6 цифр из приложения или резервный код «xxxxx-xxxxx» (change add-2fa). */
+export const MfaCodeBody = z.object({ mfaToken: z.string().max(200), code: z.string().max(20) });
 export const TotpCodeBody = z.object({ code: z.string().max(10) });
 export const TotpSetupResponse = z.object({ otpauthUrl: z.string(), secret: z.string() });
 export const PasswordResetBody = z.object({ resetToken: z.string().max(200), phone: z.string().max(40), newPassword: z.string().max(200) });
@@ -43,6 +44,8 @@ export const PasswordChangeBody = z.object({ currentPassword: z.string().max(200
 export const MeDto = z.object({
   id: z.string().uuid(), role: Role, kind: SessionKind, email: z.string(), fullName: z.string(), locale: z.string(),
   phone: z.string().nullable(), totpEnabled: z.boolean(), passwordChangedAt: z.coerce.date(), mustChangePassword: z.boolean(),
+  // change add-2fa: null — защита выключена; Telegram — только у клиентов
+  backupCodesLeft: z.number().int().nullable(), telegramLinked: z.boolean(),
   accounts: z.array(z.object({ id: z.string().uuid(), kind: AccountKind, name: z.string(), memberRole: z.string(), reviewStatus: AccountReviewStatus, reviewComment: z.string().nullable(),
     // ограничение аккаунта администратором (change add-admin-clients): не null — баннер в кабинете, заказ и показ паролей недоступны
     blockedReason: z.string().nullable() })),

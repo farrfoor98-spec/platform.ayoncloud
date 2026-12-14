@@ -8,6 +8,10 @@ const postgres = require('postgres');
 const { drizzle } = require('drizzle-orm/postgres-js');
 const { migrate } = require('drizzle-orm/postgres-js/migrator');
 const { authenticator } = require('otplib');
+const { base32Decode, totpCode, totpStepAt } = require('@ayon/domain');
+
+/** Код следующего 30-секундного шага: код текущего уже принят при подключении, повтор не проходит (change add-2fa). */
+const nextCode = (secret) => totpCode(base32Decode(secret), totpStepAt(new Date()) + 1);
 
 const ADMIN_URL = process.env.DATABASE_URL ?? 'postgres://ayon:ayon@localhost:5432/ayon';
 const TEST_URL = process.env.TEST_DATABASE_URL ?? ADMIN_URL.replace(/\/[^/]+$/, '/ayon_test');
@@ -163,7 +167,8 @@ describe('client-onboarding', () => {
     const s = await call('POST', '/v1/auth/totp/setup', { cookie });
     assert.equal(s.status, 200);
     assert.match(s.json.otpauthUrl, /^otpauth:\/\/totp\//);
-    assert.equal((await call('POST', '/v1/auth/totp/confirm', { cookie, body: { code: authenticator.generate(s.json.secret) } })).status, 204);
+    const confirmed = await call('POST', '/v1/auth/totp/confirm', { cookie, body: { code: authenticator.generate(s.json.secret) } });
+    assert.deepEqual([confirmed.status, confirmed.json.backupCodes.length], [200, 10]);
     assert.equal((await call('GET', '/v1/auth/me', { cookie })).json.totpEnabled, true);
   });
 });
@@ -205,7 +210,7 @@ describe('client-auth', () => {
     const bad = await call('POST', '/v1/auth/login/totp', { body: { mfaToken: step1.json.mfaToken, code: '000000' === authenticator.generate(s.json.secret) ? '111111' : '000000' } });
     assert.deepEqual([bad.status, bad.json.code], [401, 'totp_invalid']);
     const step1b = await call('POST', '/v1/auth/login', { body: { login: email, password: PASSWORD } });
-    const ok = await call('POST', '/v1/auth/login/totp', { body: { mfaToken: step1b.json.mfaToken, code: authenticator.generate(s.json.secret) } });
+    const ok = await call('POST', '/v1/auth/login/totp', { body: { mfaToken: step1b.json.mfaToken, code: nextCode(s.json.secret) } });
     assert.equal(ok.json.status, 'logged_in');
     assert.ok(ok.cookie.startsWith('ayon_sid='));
   });
@@ -270,7 +275,7 @@ describe('staff-auth and auth-sessions', () => {
   test('Successful login (second time: password + app code)', async () => {
     const l = await call('POST', '/v1/admin/auth/login', { body: { email: admin.email, password: admin.password } });
     assert.equal(l.json.next, 'totp');
-    const t = await call('POST', '/v1/admin/auth/totp', { body: { mfaToken: l.json.mfaToken, code: authenticator.generate(admin.secret) } });
+    const t = await call('POST', '/v1/admin/auth/totp', { body: { mfaToken: l.json.mfaToken, code: nextCode(admin.secret) } });
     assert.ok(t.cookie.startsWith('ayon_staff_sid='));
   });
   test('Wrong password / Unknown email', async () => {
@@ -321,7 +326,7 @@ describe('staff-auth and auth-sessions', () => {
     assert.equal(found.email, email);
     const full = await call('POST', `/v1/admin/accounts/${accountId}/reveal`, { cookie: admin.cookie, body: { field: 'phone', userId: found.id } });
     assert.equal(full.json.phone.replace(/ /g, ''), phone);
-    assert.equal((await call('POST', `/v1/admin/users/${found.id}/reset-totp`, { cookie: admin.cookie })).status, 204);
+    assert.equal((await call('POST', `/v1/admin/users/${found.id}/reset-totp`, { cookie: admin.cookie, body: { reason: 'Проверен паспорт в офисе' } })).status, 204);
     assert.equal((await call('GET', '/v1/auth/me', { cookie })).status, 401, 'client sessions closed');
     assert.equal((await call('POST', '/v1/auth/login', { body: { login: email, password: PASSWORD } })).json.status, 'logged_in');
     const [a] = await sql`SELECT 1 FROM audit_log WHERE action = 'user.totp.reset' AND entity_id = ${found.id}`;
@@ -363,7 +368,7 @@ describe('staff-auth and auth-sessions', () => {
     const c = await call('POST', '/v1/admin/staff', { cookie: admin.cookie, body: { fullName: 'Инженер 3', email, role: 'engineer', tempPassword: 'temporary-eng-04' } });
     const eng = await staffFirstLogin(email, 'temporary-eng-04');
     const before = (await sql`SELECT count(*)::int AS n FROM audit_log WHERE action = 'user.totp.reset' AND entity_id = ${c.json.id}`)[0].n;
-    assert.equal((await call('POST', `/v1/admin/users/${c.json.id}/reset-totp`, { cookie: admin.cookie })).status, 204);
+    assert.equal((await call('POST', `/v1/admin/users/${c.json.id}/reset-totp`, { cookie: admin.cookie, body: { reason: 'Потерял телефон, проверен лично' } })).status, 204);
     assert.equal((await call('GET', '/v1/admin/auth/me', { cookie: eng.cookie })).status, 401, 'sessions closed');
     const l = await call('POST', '/v1/admin/auth/login', { body: { email, password: eng.password } });
     assert.equal(l.json.next, 'enroll');

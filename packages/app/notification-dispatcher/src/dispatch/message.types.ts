@@ -17,6 +17,8 @@ export interface MailTemplates {
   // change add-support-tickets. Номер и тема — текста сообщений нет.
   'ticket-replied': { number: number; subject: string };
   'ticket-auto-closed': { number: number; subject: string };
+  // change add-2fa. Без данных: ни причины, ни имени администратора.
+  'two-factor-reset': Record<string, never>;
 }
 export interface StaffTemplates {
   'staff-invoice-created': { invoice: string; amountDirams: number; accountName: string };

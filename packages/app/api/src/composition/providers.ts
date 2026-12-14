@@ -2,7 +2,7 @@
  * Корень композиции провайдеров. ЕДИНСТВЕННОЕ место, где приложение знает о конкретных реализациях.
  * Этап 2 = новая строка здесь + plans.provisioner = '<id>' в админке.
  */
-import type { Provisioner, Registrar, PaymentGateway, SmsGateway, MailGateway, StaffChatGateway, DnsProvider } from '@ayon/domain';
+import type { Provisioner, Registrar, PaymentGateway, SmsGateway, MailGateway, StaffChatGateway, ClientChatGateway, DnsProvider } from '@ayon/domain';
 import { NotFoundError } from '@ayon/lib-errors';
 import { ManualProvisioner } from '@ayon/provisioner-manual';
 import { ProxmoxProvisioner } from '@ayon/provisioner-proxmox';
@@ -13,6 +13,8 @@ import { DevMailGateway } from '@ayon/mail-dev';
 import { SmtpMailGateway } from '@ayon/mail-smtp';
 import { DevStaffChatGateway } from '@ayon/staff-chat-dev';
 import { TelegramStaffChatGateway } from '@ayon/staff-chat-telegram';
+import { DevClientChatGateway } from '@ayon/client-chat-dev';
+import { TelegramClientChatGateway } from '@ayon/client-chat-telegram';
 import { DevDnsProvider } from '@ayon/dns-dev';
 import { PowerDnsProvider } from '@ayon/dns-powerdns';
 import { storageFromEnv } from '@ayon/lib-storage';
@@ -32,6 +34,10 @@ export function buildProviders(env: NodeJS.ProcessEnv = process.env) {
     new DevStaffChatGateway(env),
     new TelegramStaffChatGateway({ botToken: env.TELEGRAM_BOT_TOKEN ?? '', chatId: env.TELEGRAM_STAFF_CHAT_ID ?? '' }),
   ]);
+  const clientChat = registry<ClientChatGateway>('client chat', [
+    new DevClientChatGateway(env),
+    new TelegramClientChatGateway({ botToken: env.TELEGRAM_BOT_TOKEN ?? '' }),
+  ]);
   const dns = registry<DnsProvider>('dns provider', [
     new DevDnsProvider(env),
     new PowerDnsProvider({ apiUrl: env.PDNS_API_URL ?? '', apiKey: env.PDNS_API_KEY ?? '' }),
@@ -50,6 +56,8 @@ export function buildProviders(env: NodeJS.ProcessEnv = process.env) {
     mail: mail.get(env.MAIL_PROVIDER ?? 'dev'),
     /** Сообщения сотрудникам: STAFF_CHAT_PROVIDER = dev (лог) | telegram. */
     staffChat: staffChat.get(env.STAFF_CHAT_PROVIDER ?? 'dev'),
+    /** Коды входа клиентам в Telegram: CLIENT_CHAT_PROVIDER = dev (лог) | telegram (change add-2fa). */
+    clientChat: clientChat.get(env.CLIENT_CHAT_PROVIDER ?? 'dev'),
     /** Зоны доменов: DNS_PROVIDER = dev (лог) | powerdns (change add-domain-ordering). */
     dns: dns.get(env.DNS_PROVIDER ?? 'dev'),
     /** Вложения обращений: STORAGE_PROVIDER = disk (STORAGE_DIR) | s3 (change add-support-tickets). */
