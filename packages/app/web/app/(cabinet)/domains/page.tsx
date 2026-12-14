@@ -13,6 +13,7 @@ import { at, domainAvailabilityLabel } from '@ayon/dictionary';
 import type { DomainAvailability } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { tjDate, useLoad } from '../../_lib/billing';
+import { useRestricted } from '../../_lib/account';
 import { SUPPORT_TELEGRAM_URL } from '../../_lib/services';
 import { DomainStatusBadge, loadDomains, registrantHint, searchDomains, type DomainItem, type SearchResult } from '../../_lib/domains';
 
@@ -20,6 +21,7 @@ const availabilityTone: Record<DomainAvailability, Tone> = { free: 'ok', taken: 
 
 export default function DomainsPage() {
   const router = useRouter();
+  const restricted = useRestricted();
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -87,7 +89,7 @@ export default function DomainsPage() {
             {termsError && <p role="alert" className="text-sm font-medium text-bad-ink">{at('acceptOfferRequired', LOCALE)}</p>}
           </div>
           <Money dirams={total} locale={LOCALE} size="lg" />
-          <Button onClick={checkout} loading={busy}>{at('domainCheckout', LOCALE)}</Button>
+          <Button onClick={checkout} loading={busy} disabled={restricted}>{at('domainCheckout', LOCALE)}</Button>
         </div>
       </div>
     </div>

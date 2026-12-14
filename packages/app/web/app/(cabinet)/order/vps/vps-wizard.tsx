@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Breadcrumbs, Callout, Checkbox, DataRow, EmptyState, Field, Input, Money, OrderProgress, PageBody, PageHeader, Panel, RadioCardGroup, Section, WizardFooter } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE } from '../../../_lib/api';
+import { useRestricted } from '../../../_lib/account';
 import type { Catalog } from '../../../_lib/catalog';
 import { useMapRegions } from '../../../_lib/regions-context';
 import {
@@ -22,6 +23,7 @@ export function VpsWizard({ catalog }: { catalog: Catalog | null }) {
   const plan = usePlan(catalog, choice.plan, 'vps');
   const { quote, loading, error: quoteError, refresh } = useQuote(plan?.id ?? '', choice.period, choice.addons);
   const { submit, busy } = useCheckout('vps');
+  const restricted = useRestricted();
   const [failure, setFailure] = useState<CheckoutFailure | null>(null);
   const [terms, setTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
@@ -57,7 +59,7 @@ export function VpsWizard({ catalog }: { catalog: Catalog | null }) {
 
   return (
     <PageBody footer={
-      <WizardFooter step={step} total={4} onBack={() => go(step - 1)} onNext={next} nextDisabled={!ready}
+      <WizardFooter step={step} total={4} onBack={() => go(step - 1)} onNext={next} nextDisabled={!ready || (step === 4 && restricted)}
         nextLabel={step === 4 ? (busy ? at('placingOrder', LOCALE) : at('goToPayment', LOCALE)) : undefined}
         aside={plan ? <FooterTotal quote={quote} loading={loading} /> : undefined} />
     }>

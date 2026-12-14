@@ -4,7 +4,7 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { CreateDedicatedOrderBody, CreateDomainOrderBody, CreateVpsOrderBody, QuoteBody } from '@ayon/schema';
 import { AppError } from '@ayon/lib-errors';
-import { ApprovedAccount, Auth, Client, type AuthContext } from '../auth/auth.guard';
+import { ActiveAccount, ApprovedAccount, Auth, Client, type AuthContext } from '../auth/auth.guard';
 import { parse } from '../auth/http';
 import { OrdersService } from './orders.service';
 
@@ -18,18 +18,18 @@ export class OrdersController {
     return this.orders.quote(parse(QuoteBody, body));
   }
 
-  @Client() @ApprovedAccount() @Post('vps')
+  @Client() @ActiveAccount() @ApprovedAccount() @Post('vps')
   vps(@Body() body: unknown, @Auth() a: AuthContext) {
     return this.orders.checkout('vps', parse(CreateVpsOrderBody, body), account(a), a.userId);
   }
 
-  @Client() @ApprovedAccount() @Post('dedicated')
+  @Client() @ActiveAccount() @ApprovedAccount() @Post('dedicated')
   dedicated(@Body() body: unknown, @Auth() a: AuthContext) {
     return this.orders.checkout('dedicated', parse(CreateDedicatedOrderBody, body), account(a), a.userId);
   }
 
   /** Домены (change add-domain-ordering): несколько имён — один заказ и счёт. */
-  @Client() @ApprovedAccount() @Post('domains')
+  @Client() @ActiveAccount() @ApprovedAccount() @Post('domains')
   domains(@Body() body: unknown, @Auth() a: AuthContext) {
     return this.orders.checkoutDomains(parse(CreateDomainOrderBody, body), account(a), a.userId);
   }

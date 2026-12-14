@@ -213,14 +213,6 @@ test('passport: owner and admin see it with audit, engineer does not', async () 
   assert.ok(audit.some((r) => r.action === 'account.identity.revealed'));
 });
 
-test('admin finds client by phone (blind index)', async () => {
-  const { userId, phone } = await registerPerson();
-  const found = await usersRepo.searchClients(phone.replace('+992', '992 '));
-  assert.equal(found.length, 1);
-  assert.equal(found[0].id, userId);
-  assert.equal(found[0].phone, phone);
-});
-
 test('expired or already verified code is not handed to the SMS sender', async () => {
   const phone = randomPhone();
   await otp.request({ phone, purpose: 'register', ip: null, locale: 'ru', now: new Date(Date.now() - 6 * MIN) });

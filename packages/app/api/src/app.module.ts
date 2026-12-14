@@ -13,6 +13,7 @@ import { HealthModule } from './modules/health/health.module';
 import { AccountsModule } from './modules/accounts/accounts.module';
 import { DomainsModule } from './modules/domains/domains.module';
 import { SupportModule } from './modules/support/support.module';
+import { ClientsModule } from './modules/clients/clients.module';
 
-@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, SupportModule, HealthModule] })
+@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, SupportModule, ClientsModule, HealthModule] })
 export class AppModule {}

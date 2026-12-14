@@ -184,11 +184,6 @@ export class AdminUsersController {
     await this.users.setBlocked(parse(IdParams, params).id, false, a.userId);
   }
 
-  @Staff(...STAFF_ROLES) @Get('clients')
-  clients(@Query() query: unknown) {
-    return this.users.searchClients(parse(z.object({ q: z.string().max(200).default('') }), query).q);
-  }
-
   @Staff(...MODERATOR_ROLES) @Get('accounts/:id/identity')
   identity(@Param() params: unknown, @Auth() a: AuthContext) {
     return this.users.readIdentityDocument(parse(IdParams, params).id, { id: a.userId, role: a.role });

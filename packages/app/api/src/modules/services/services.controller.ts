@@ -5,7 +5,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { CompleteDomainTaskBody, IdParams } from '@ayon/schema';
 import { ProvisionResult } from '@ayon/types';
-import { Auth, Client, Staff, type AuthContext } from '../auth/auth.guard';
+import { ActiveAccount, Auth, Client, Staff, type AuthContext } from '../auth/auth.guard';
 import { parse } from '../auth/http';
 import { ServicesService } from './services.service';
 
@@ -23,7 +23,7 @@ export class ServicesController {
     return this.services.get(a.accountId, parse(IdParams, params).id);
   }
 
-  @Client() @Post(':id/credentials/reveal') @HttpCode(200)
+  @Client() @ActiveAccount() @Post(':id/credentials/reveal') @HttpCode(200)
   reveal(@Param() params: unknown, @Auth() a: AuthContext) {
     return this.services.reveal(a.accountId, a.userId, parse(IdParams, params).id);
   }

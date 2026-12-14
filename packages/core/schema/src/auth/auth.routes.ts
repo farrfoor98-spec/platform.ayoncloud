@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { StaffRole } from '@ayon/types';
 import { IdParams } from '../shared/shared.schemas';
-import { OtpRequestBody, OtpVerifyBody, OtpVerifyResponse, RegisterBody, LoggedIn, LoginBody, LoginResponse, MfaCodeBody, MfaTokenBody, PasswordResetBody, PasswordChangeBody, TotpSetupResponse, TotpCodeBody, MeDto, IdentityDocumentDto, StaffLoginBody, StaffNextResponse, StaffPasswordBody, StaffDto, CreateStaffBody, ClientDto } from './auth.schemas';
+import { OtpRequestBody, OtpVerifyBody, OtpVerifyResponse, RegisterBody, LoggedIn, LoginBody, LoginResponse, MfaCodeBody, MfaTokenBody, PasswordResetBody, PasswordChangeBody, TotpSetupResponse, TotpCodeBody, MeDto, IdentityDocumentDto, StaffLoginBody, StaffNextResponse, StaffPasswordBody, StaffDto, CreateStaffBody } from './auth.schemas';
 
 /** Маршруты области: схемы запросов и ответов. Объединяются в ApiSchemas (src/index.ts). */
 export const authRoutes = {
@@ -34,6 +34,5 @@ export const authRoutes = {
   'POST /v1/admin/users/:id/reset-totp': { params: IdParams, response: z.undefined() },
   'POST /v1/admin/users/:id/block': { params: IdParams, response: z.undefined() },
   'POST /v1/admin/users/:id/unblock': { params: IdParams, response: z.undefined() },
-  'GET /v1/admin/clients': { query: z.object({ q: z.string().max(200).default('') }), response: z.array(ClientDto) },
   'GET /v1/admin/accounts/:id/identity': { params: IdParams, response: IdentityDocumentDto.nullable() },
 } as const;
