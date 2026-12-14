@@ -19,6 +19,7 @@ flowchart TB
     Lib["lib/* — техническая основа"]
   end
   PG[("PostgreSQL")]
+  S3[("Файлы: диск / S3 (SeaweedFS)")]
   PVE["Proxmox (этап 2)"]
   REG["Реестр .tj (WHOIS; этап 2 — EPP)"]
   PDNS["PowerDNS ns1/ns2"]
@@ -29,6 +30,8 @@ flowchart TB
   API -->|"изменение + outbox-событие в одной транзакции"| PG
   PD -->|"claim событий SKIP LOCKED"| PG
   ND -->|"claim событий SKIP LOCKED"| PG
+  API -->|"вложения обращений"| S3
+  ND -->|"удаление непривязанных вложений"| S3
   PD --> Provider
   Provider -.-> PVE
   Provider -.-> REG
@@ -50,6 +53,7 @@ flowchart TB
 - Успех — событие удаляется. Ошибка — повтор через 15 с × 2ⁿ (до 6 ч), после 8 попыток — dead letter (`dead_at`).
 - Доставка «хотя бы один раз»: обработчики обязаны быть идемпотентными.
 - `provisioning-dispatcher` забирает `provisioning-task-created` и `dns-changed`, а ещё раз в час (и при старте) проверяет продления доменов (`renewals.loop.ts`).
+- `notification-dispatcher` в цикле просрочек (`overdue.loop.ts`) ещё помечает обращения без ответа больше 30 минут (`ticket-overdue`), закрывает решённые 7 дней назад (`ticket-auto-closed`) и удаляет вложения, не привязанные к сообщению за 24 часа.
 
 ### Задачи
 - `task/migrator` — единственный, кто меняет схему базы в staging и production.
@@ -68,7 +72,7 @@ flowchart TB
 | `app/*` | то, что запускается: API, диспетчеры, web, admin | core, provider, lib | другие app (исключения в `scripts/check-boundaries.mjs` с причиной) |
 | `core/*` | домен: типы, схемы, база, репозитории, правила, порты, подписи, SDK | core, lib | app, provider, task |
 | `provider/*` | реализации портов: ручные и автоматические | core (только `domain`, `types`), lib | `db`, `repository`, `schema` — провайдер не ходит в базу |
-| `lib/*` | техника без слов о хостинге: ошибки, fetcher, шифрование, логгер | lib | всё остальное; переносится в другие проекты |
+| `lib/*` | техника без слов о хостинге: ошибки, fetcher, шифрование, логгер, хранилище файлов | lib | всё остальное; переносится в другие проекты |
 | `task/*` | разовые и плановые задачи | core, lib | app |
 
 Правила проверяет `pnpm check:boundaries`. Имена файлов — только ASCII (`pnpm check:paths`).
@@ -143,6 +147,13 @@ flowchart TB
 - DNS: записи в `dns_records`, правила — `core/domain` (`dns-record.rules.ts`). Любое изменение пишет `dns-changed`; диспетчер собирает зону целиком и отдаёт порту `DnsProvider` (`dns-dev` — лог, `dns-powerdns` — полный `PATCH` rrsets и NOTIFY вторичному). Свои серверы имён скрывают записи и снимают зону; провайдер выбирает `DNS_PROVIDER`.
 - «Удалён из реестра» — только администратор и только для истёкшего домена (`POST /v1/admin/domains/:id/delete`): имя освобождается, зона снимается.
 
+### Обращения (spec `support`)
+- Обращение — `tickets` с номером из `ticket_number_seq`, сообщения — `ticket_messages`; заметки сотрудников (`is_internal`) отсекаются в самом запросе `TicketsRepository` для клиента, чужое обращение — 404.
+- Статусы и сроки — `core/domain` (`ticket-status.rules.ts`): ответ сотрудника → «Ждёт клиента», ответ клиента → «В работе»; клиент может ответить в решённое обращение 14 дней, через 7 дней после решения оно закрывается само.
+- Вложения: `POST /v1/attachments` (до 5 файлов по 10 МБ; формат PNG, JPG, PDF, TXT, LOG определяется по содержимому) → `ticket_attachments` без сообщения; привязка — в транзакции сообщения. Скачивание — по подписанной ссылке на 10 минут, ответ `attachment` + `nosniff`.
+- Файлы хранит `lib/storage` (`FileStorage`): `DiskStorage` для разработки, `S3Storage` для staging (SeaweedFS в compose); выбор — `STORAGE_PROVIDER`.
+- Уведомления — события `ticket-created`, `ticket-replied`, `ticket-overdue`, `ticket-auto-closed`: сотрудникам в Telegram, клиенту письмо без текста переписки.
+
 ### Деньги
 - Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей (расхождения ищет `BillingRepository.findBalanceMismatches`).
 - Платёж уникален по `(gateway, external_id)`.
@@ -209,4 +220,5 @@ flowchart TB
 3. Ключи `FIELD_*` потеряны — пароли серверов не восстановить. Храните их в менеджере секретов с резервной копией.
 4. Класс кита есть в коде, но не работает — в `globals.css` приложения нет `@source` на `core/ui/src`, и Tailwind его не сгенерировал.
 5. Staging не стартует с `AUTH_DEV_OTP_CODE is set while NODE_ENV=production` — в `staging.env` нет `NODE_ENV=staging` (образы по умолчанию production).
-6. Внутри контейнера `localhost` — сам контейнер: адреса сервисов staging — по имени (`postgres`, `redis`, `api`).
+6. Внутри контейнера `localhost` — сам контейнер: адреса сервисов staging — по имени (`postgres`, `redis`, `api`, `s3`).
+7. multer отдаёт имя загруженного файла в latin1 — кириллица превращается в «кракозябры»; имя перекодирует `uploadedName()` в `support.service.ts`.
