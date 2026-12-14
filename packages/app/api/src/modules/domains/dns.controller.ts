@@ -2,35 +2,35 @@
  * DNS-записи домена (change add-domain-ordering, spec domains → DNS records). Правила — validateRecord в @ayon/domain;
  * при своих NS — dns_external_ns, пока домен регистрируется — dns_not_ready. Каждое изменение публикуется через outbox.
  */
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
-import { DnsRecordBody, DomainRecordParams, IdParams } from '@ayon/schema';
+import { Controller, HttpCode } from '@nestjs/common';
+import { Route, In, type RouteIn } from '../../contract';
 import { Auth, Client, type AuthContext } from '../auth/auth.guard';
-import { parse } from '../auth/http';
+
 import { DomainsService } from './domains.service';
 
-@Controller('v1/domains/:id/records')
+@Controller()
 export class DnsController {
   constructor(private readonly domains: DomainsService) {}
 
-  @Client() @Get()
-  list(@Param() params: unknown, @Auth() a: AuthContext) {
-    return this.domains.listRecords(a.accountId, parse(IdParams, params).id);
+  @Client() @Route('GET /v1/domains/:id/records')
+  list(@In() i: RouteIn<'GET /v1/domains/:id/records'>, @Auth() a: AuthContext) {
+    return this.domains.listRecords(a.accountId, i.params.id);
   }
 
-  @Client() @Post()
-  add(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
-    return this.domains.addRecord(a.accountId, parse(IdParams, params).id, parse(DnsRecordBody, body), a.userId);
+  @Client() @Route('POST /v1/domains/:id/records')
+  add(@In() i: RouteIn<'POST /v1/domains/:id/records'>, @Auth() a: AuthContext) {
+    return this.domains.addRecord(a.accountId, i.params.id, i.body, a.userId);
   }
 
-  @Client() @Patch(':recordId')
-  update(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
-    const p = parse(DomainRecordParams, params);
-    return this.domains.updateRecord(a.accountId, p.id, p.recordId, parse(DnsRecordBody, body), a.userId);
+  @Client() @Route('PATCH /v1/domains/:id/records/:recordId')
+  update(@In() i: RouteIn<'PATCH /v1/domains/:id/records/:recordId'>, @Auth() a: AuthContext) {
+    const p = i.params;
+    return this.domains.updateRecord(a.accountId, p.id, p.recordId, i.body, a.userId);
   }
 
-  @Client() @Delete(':recordId') @HttpCode(204)
-  remove(@Param() params: unknown, @Auth() a: AuthContext) {
-    const p = parse(DomainRecordParams, params);
+  @Client() @Route('DELETE /v1/domains/:id/records/:recordId') @HttpCode(204)
+  remove(@In() i: RouteIn<'DELETE /v1/domains/:id/records/:recordId'>, @Auth() a: AuthContext) {
+    const p = i.params;
     return this.domains.removeRecord(a.accountId, p.id, p.recordId, a.userId);
   }
 }

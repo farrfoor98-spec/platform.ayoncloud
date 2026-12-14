@@ -185,10 +185,13 @@ flowchart TB
 - Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей (расхождения ищет `BillingRepository.findBalanceMismatches`).
 - Платёж уникален по `(gateway, external_id)`.
 
-### Контракт API
+### Контракт API (spec `api-contract`)
 1. Схема в `core/schema`, запись в `ApiSchemas`.
-2. Контроллер в `app/api` валидирует по той же схеме.
-3. Клиенты вызывают `ayon('GET /v1/services', {})` из `@ayon/sdk`.
+2. Обработчик в `app/api` объявлен ключом той же карты: `@Route('PATCH /v1/admin/regions/:id')` (`src/contract/`), контроллер — `@Controller()` без префикса. Неизвестный ключ — ошибка типа.
+3. `ContractInterceptor` (глобальный, после guard) разбирает `params`, `query`, `body` по схеме → `400 validation_failed` с `details.fields`; обработчик получает разобранное через `@In() i: RouteIn<'…'>`. Multipart-тело не проверяется (его разбирает `FileInterceptor` позже).
+4. Ответ сверяется со схемой после JSON: несовпадение — `contract_response_mismatch` в журнале (маршрут, пути и коды, без значений); вне `NODE_ENV=production` — ещё и `500 internal`. PDF (`z.unknown()`) и ответы через `@Res()` не сверяются.
+5. Служебные маршруты вне карты — `@ServiceRoute`: `/healthz`, вебхук Telegram, скачивание вложения. Тест `contract.e2e.test.js` следит, что у каждого маршрута есть одно из двух и каждый ключ карты подключён ровно раз.
+6. Клиенты вызывают `ayon('GET /v1/services', {})` из `@ayon/sdk`.
 
 ## 5) Critical Invariants
 
@@ -215,7 +218,7 @@ flowchart TB
 
 ### C) Добавить маршрут API
 1. Схема в `core/schema/src/<область>/<область>.schemas.ts`, запись в `<область>.routes.ts` (попадает в `ApiSchemas`).
-2. Контроллер в `packages/app/api/src/modules/<module>/`.
+2. Обработчик в `packages/app/api/src/modules/<module>/` с `@Route('<тот же ключ>')` и `@In()`; `@Body()`/`@Param()`/`@Query()` и ручной разбор не нужны.
 3. Если меняются данные — репозиторий в `core/repository`, событие в outbox при необходимости.
 
 ### D) Добавить уведомление
@@ -251,3 +254,4 @@ flowchart TB
 7. multer отдаёт имя загруженного файла в latin1 — кириллица превращается в «кракозябры»; имя перекодирует `uploadedName()` в `support.service.ts`.
 8. В шаблоне drizzle `sql` без join колонка `${accounts.id}` выводится без имени таблицы: в коррелированном подзапросе она связывается с внутренней таблицей, и агрегаты молча становятся нулями. Внутри подзапроса пишите `"accounts"."id"`.
 9. Тест вводит `authenticator.generate(secret)` второй раз (после включения защиты или первого входа) и получает `totp_invalid` — это защита от повтора, а не ошибка. Берите код следующего шага: `totpCode(base32Decode(secret), totpStepAt(new Date()) + 1)` из `@ayon/domain`.
+10. В Express 5 (NestJS 11) `req.query` только для чтения: разобранный вход живёт в `req.contractInput`, обработчик берёт его через `@In()`. Глобальный interceptor выполняется раньше `@UseInterceptors(FileInterceptor…)` маршрута — тела multipart в нём ещё нет.

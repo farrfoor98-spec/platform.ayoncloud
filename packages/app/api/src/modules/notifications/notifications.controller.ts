@@ -2,23 +2,23 @@
  * Экран «Уведомления» в админке (change add-notifications, spec notifications → Admin retries failed notifications).
  * Только администратор; остальные сотрудники получают 403 «Недостаточно прав».
  */
-import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { EventIdParams } from '@ayon/schema';
+import { Controller, HttpCode } from '@nestjs/common';
+import { Route, In, type RouteIn } from '../../contract';
 import { Auth, Staff, type AuthContext } from '../auth/auth.guard';
-import { parse } from '../auth/http';
+
 import { NotificationsService } from './notifications.service';
 
-@Controller('v1/admin/notifications')
+@Controller()
 export class AdminNotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
-  @Staff('admin') @Get('failed')
+  @Staff('admin') @Route('GET /v1/admin/notifications/failed')
   failed() {
     return this.notifications.failed();
   }
 
-  @Staff('admin') @Post(':eventId/retry') @HttpCode(200)
-  retry(@Param() params: unknown, @Auth() a: AuthContext) {
-    return this.notifications.retry(parse(EventIdParams, params).eventId, a.userId);
+  @Staff('admin') @Route('POST /v1/admin/notifications/:eventId/retry') @HttpCode(200)
+  retry(@In() i: RouteIn<'POST /v1/admin/notifications/:eventId/retry'>, @Auth() a: AuthContext) {
+    return this.notifications.retry(i.params.eventId, a.userId);
   }
 }

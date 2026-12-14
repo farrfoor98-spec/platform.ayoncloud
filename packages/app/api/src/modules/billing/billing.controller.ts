@@ -2,31 +2,31 @@
  * Счета и оплата (change add-manual-billing, spec billing): счета клиента в кабинете,
  * «Платежи» и «Заказы» в админке. Подтверждает оплату только бухгалтер или администратор.
  */
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
+import { Controller, HttpCode, Res } from '@nestjs/common';
+import { Route, In, type RouteIn } from '../../contract';
 import type { Response } from 'express';
-import { AdminInvoicesQuery, AdminOrdersQuery, ConfirmPaymentBody, InvoiceIdParams } from '@ayon/schema';
 import { STAFF_ROLES } from '@ayon/domain';
 import { Auth, Client, Staff, type AuthContext } from '../auth/auth.guard';
-import { parse } from '../auth/http';
+
 import { BillingService } from './billing.service';
 
-@Controller('v1/invoices')
+@Controller()
 export class InvoicesController {
   constructor(private readonly billing: BillingService) {}
 
-  @Client() @Get()
+  @Client() @Route('GET /v1/invoices')
   list(@Auth() a: AuthContext) {
     return this.billing.list(a.accountId);
   }
 
-  @Client() @Get(':id')
-  get(@Param() params: unknown, @Auth() a: AuthContext) {
-    return this.billing.get(a.accountId, parse(InvoiceIdParams, params).id);
+  @Client() @Route('GET /v1/invoices/:id')
+  get(@In() i: RouteIn<'GET /v1/invoices/:id'>, @Auth() a: AuthContext) {
+    return this.billing.get(a.accountId, i.params.id);
   }
 
-  @Client() @Get(':id/pdf')
-  async pdf(@Param() params: unknown, @Auth() a: AuthContext, @Res() res: Response) {
-    const { filename, body } = await this.billing.pdf(a.accountId, parse(InvoiceIdParams, params).id);
+  @Client() @Route('GET /v1/invoices/:id/pdf')
+  async pdf(@In() i: RouteIn<'GET /v1/invoices/:id/pdf'>, @Auth() a: AuthContext, @Res() res: Response) {
+    const { filename, body } = await this.billing.pdf(a.accountId, i.params.id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Cache-Control', 'private, no-store');
@@ -34,22 +34,22 @@ export class InvoicesController {
   }
 }
 
-@Controller('v1/admin')
+@Controller()
 export class AdminBillingController {
   constructor(private readonly billing: BillingService) {}
 
-  @Staff(...STAFF_ROLES) @Get('invoices')
-  invoices(@Query() query: unknown) {
-    return this.billing.adminInvoices(parse(AdminInvoicesQuery, query));
+  @Staff(...STAFF_ROLES) @Route('GET /v1/admin/invoices')
+  invoices(@In() i: RouteIn<'GET /v1/admin/invoices'>) {
+    return this.billing.adminInvoices(i.query);
   }
 
-  @Staff('accountant', 'admin') @Post('invoices/:id/payments') @HttpCode(200)
-  confirm(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
-    return this.billing.confirm(parse(InvoiceIdParams, params).id, parse(ConfirmPaymentBody, body), a.userId);
+  @Staff('accountant', 'admin') @Route('POST /v1/admin/invoices/:id/payments') @HttpCode(200)
+  confirm(@In() i: RouteIn<'POST /v1/admin/invoices/:id/payments'>, @Auth() a: AuthContext) {
+    return this.billing.confirm(i.params.id, i.body, a.userId);
   }
 
-  @Staff(...STAFF_ROLES) @Get('orders')
-  orders(@Query() query: unknown) {
-    return this.billing.adminOrders(parse(AdminOrdersQuery, query));
+  @Staff(...STAFF_ROLES) @Route('GET /v1/admin/orders')
+  orders(@In() i: RouteIn<'GET /v1/admin/orders'>) {
+    return this.billing.adminOrders(i.query);
   }
 }
