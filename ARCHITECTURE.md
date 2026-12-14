@@ -106,13 +106,22 @@ flowchart TB
 2. `notification-dispatcher` расшифровывает код, отправляет SMS через `providers.sms` и удаляет событие; истёкший или введённый код не отправляется.
 3. `POST /v1/auth/otp/verify` → одноразовый токен регистрации (30 мин) → `POST /v1/auth/register`: пользователь, аккаунт (частное лицо с паспортом или компания с ИНН), пароль, cookie `ayon_sid`. 2FA включается потом в «Профиль → Безопасность».
 4. Вход: `POST /v1/auth/login` (телефон или email + пароль) или код из Telegram (`telegram/request` → `telegram/verify`); при включённой 2FA — `login/totp` с кодом из приложения или резервным. SMS при входе не отправляется; сброс пароля — тем же SMS-кодом.
-5. Модерация: новый аккаунт — `accounts.review_status = pending`. Клиент входит и видит статус, но маршруты с `@ApprovedAccount()` (заказ, оплата) отвечают 403 `account_not_approved`. Модератор или администратор в «Проверка клиентов» (`/v1/admin/reviews`) одобряет или возвращает с комментарием; решение — `UPDATE … WHERE review_status = 'pending'` + аудит, при возврате — событие `account-review-returned` → SMS «проверьте данные в личном кабинете» (комментарий только в кабинете). Клиент исправляет данные (`PUT /v1/accounts/current/profile`, только в статусе `returned`) и отправляет снова (`POST /v1/accounts/current/submit`).
+5. Модерация: новый аккаунт — `accounts.review_status = pending`. Клиент входит и видит статус, но маршруты с `@ApprovedAccount()` (заказ, оплата) отвечают 403 `account_not_approved`. Модератор или администратор в «Проверка клиентов» (`/v1/admin/reviews`) одобряет или возвращает с комментарием; решение — `UPDATE … WHERE review_status = 'pending'` + аудит, при возврате — событие `account-review-returned` → SMS «проверьте данные в личном кабинете» (комментарий только в кабинете). Клиент исправляет данные (`PUT /v1/accounts/current/profile`, в статусе `returned`) и отправляет снова (`POST /v1/accounts/current/submit`). Проверенный аккаунт меняет данные через «Профиль и компания» — правка возвращает его на проверку (`afterProfileEdit`), услуги не останавливаются; в статусе `pending` — 409 `profile_locked`.
 
 ### Вход сотрудника
 Роли: инженер, бухгалтер, модератор (проверка данных клиентов), администратор. `POST /v1/admin/auth/login` → `next`: `change_password` (временный пароль) → `enroll` (подключить приложение) → `totp` → cookie `ayon_staff_sid`. Каждая попытка пишется в `audit_log`.
 
 ### Сессии
 Непрозрачный токен в HttpOnly cookie, в базе — только SHA-256. Глобальный guard: нет сессии — 401, не та роль — 403, чужой аккаунт — 404. Изменяющий запрос с cookie требует `X-Requested-With: ayon` (его ставит `@ayon/sdk`).
+
+### Профиль и компании (spec `account-profile`)
+- `GET/PATCH /v1/profile` — имя и язык писем; смена почты — `POST /v1/profile/email` → письмо со ссылкой на новый адрес (`email_changes`, событие `email-change-requested`) → `POST /v1/profile/email/confirm`.
+- `GET/POST /v1/accounts`, `GET/PATCH /v1/accounts/:id` — данные компании и банковские реквизиты (`accounts.bank_details_encrypted`, читать и писать только через `core/repository`); вторая компания — `POST /v1/accounts`, текущий аккаунт выбирается заголовком `X-Account-Id`. Реквизиты не отправляют аккаунт на проверку.
+- SSH-ключи — `GET/POST/DELETE /v1/ssh-keys`, формат проверяет правило в `core/domain`.
+
+### Регионы (spec `regions`)
+- Статус региона — `live`, `build`, `plan`, `off`: заказ возможен только в `live`, `off` клиенту не показывается. Список для кабинета — `GET /v1/regions`, для админки — `GET /v1/admin/regions`.
+- `PATCH /v1/admin/regions/:id` (администратор) меняет статус и заметку о запуске (до 60 символов, пустая — удаляется) и пишет событие `region-status-changed`.
 
 ### Каталог (spec `catalog`)
 - Админка «Тарифы и цены» → `/v1/admin/catalog/*`: читают все сотрудники, меняет только администратор. Каждое изменение — `audit_log` с `meta { before, after }` (деньги в дирамах).
