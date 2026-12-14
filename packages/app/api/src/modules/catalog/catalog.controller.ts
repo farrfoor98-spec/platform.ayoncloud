@@ -2,97 +2,96 @@
  * Каталог (change add-catalog-admin, spec catalog): публичный каталог без входа,
  * чтение в админке для всех сотрудников, изменения — только администратор. Данные и аудит — CatalogRepository.
  */
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
-import { AddonBody, DiscountsBody, OsBody, OsIdParams, PatchOsBody, PlanBody, PlanIdParams, PlanOsBody } from '@ayon/schema';
+import { Controller, HttpCode } from '@nestjs/common';
+import { Route, In, type RouteIn } from '../../contract';
 import { CatalogRepository } from '@ayon/repository';
 import { Auth, Public, Staff, type AuthContext } from '../auth/auth.guard';
-import { parse } from '../auth/http';
 
 /** Читать каталог в админке может любой сотрудник. */
 const ALL_STAFF = ['engineer', 'accountant', 'moderator', 'admin'] as const;
 
-@Controller('v1/catalog')
+@Controller()
 export class CatalogController {
   constructor(private readonly catalog: CatalogRepository) {}
 
   /** Без снятых тарифов и выключенных образов. Кэш — revalidate 60 с в кабинете, без Cache-Control. */
-  @Public() @Get()
+  @Public() @Route('GET /v1/catalog')
   get() {
     return this.catalog.publicCatalog();
   }
 }
 
-@Controller('v1/admin/catalog')
+@Controller()
 export class AdminCatalogController {
   constructor(private readonly catalog: CatalogRepository) {}
 
-  @Staff(...ALL_STAFF) @Get('plans')
+  @Staff(...ALL_STAFF) @Route('GET /v1/admin/catalog/plans')
   plans() {
     return this.catalog.listPlans();
   }
 
-  @Staff('admin') @Post('plans')
-  createPlan(@Body() body: unknown, @Auth() a: AuthContext) {
-    return this.catalog.createPlan(parse(PlanBody, body), a.userId);
+  @Staff('admin') @Route('POST /v1/admin/catalog/plans')
+  createPlan(@In() i: RouteIn<'POST /v1/admin/catalog/plans'>, @Auth() a: AuthContext) {
+    return this.catalog.createPlan(i.body, a.userId);
   }
 
-  @Staff('admin') @Patch('plans/:id')
-  updatePlan(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
-    const { id } = parse(PlanIdParams, params);
-    return this.catalog.updatePlan(id, parse(PlanBody, body), a.userId);
+  @Staff('admin') @Route('PATCH /v1/admin/catalog/plans/:id')
+  updatePlan(@In() i: RouteIn<'PATCH /v1/admin/catalog/plans/:id'>, @Auth() a: AuthContext) {
+    const { id } = i.params;
+    return this.catalog.updatePlan(id, i.body, a.userId);
   }
 
-  @Staff('admin') @Delete('plans/:id') @HttpCode(204)
-  async deletePlan(@Param() params: unknown, @Auth() a: AuthContext) {
-    const { id } = parse(PlanIdParams, params);
+  @Staff('admin') @Route('DELETE /v1/admin/catalog/plans/:id') @HttpCode(204)
+  async deletePlan(@In() i: RouteIn<'DELETE /v1/admin/catalog/plans/:id'>, @Auth() a: AuthContext) {
+    const { id } = i.params;
     await this.catalog.deletePlan(id, a.userId);
   }
 
-  @Staff('admin') @Put('plans/:id/os')
-  setPlanOs(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
-    const { id } = parse(PlanIdParams, params);
-    return this.catalog.setPlanOs(id, parse(PlanOsBody, body).osIds, a.userId);
+  @Staff('admin') @Route('PUT /v1/admin/catalog/plans/:id/os')
+  setPlanOs(@In() i: RouteIn<'PUT /v1/admin/catalog/plans/:id/os'>, @Auth() a: AuthContext) {
+    const { id } = i.params;
+    return this.catalog.setPlanOs(id, i.body.osIds, a.userId);
   }
 
-  @Staff(...ALL_STAFF) @Get('os')
+  @Staff(...ALL_STAFF) @Route('GET /v1/admin/catalog/os')
   os() {
     return this.catalog.listOs();
   }
 
-  @Staff('admin') @Post('os')
-  createOs(@Body() body: unknown, @Auth() a: AuthContext) {
-    return this.catalog.createOs(parse(OsBody, body), a.userId);
+  @Staff('admin') @Route('POST /v1/admin/catalog/os')
+  createOs(@In() i: RouteIn<'POST /v1/admin/catalog/os'>, @Auth() a: AuthContext) {
+    return this.catalog.createOs(i.body, a.userId);
   }
 
-  @Staff('admin') @Patch('os/:id')
-  updateOs(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
-    const { id } = parse(OsIdParams, params);
-    return this.catalog.updateOs(id, parse(PatchOsBody, body), a.userId);
+  @Staff('admin') @Route('PATCH /v1/admin/catalog/os/:id')
+  updateOs(@In() i: RouteIn<'PATCH /v1/admin/catalog/os/:id'>, @Auth() a: AuthContext) {
+    const { id } = i.params;
+    return this.catalog.updateOs(id, i.body, a.userId);
   }
 
-  @Staff(...ALL_STAFF) @Get('addons')
+  @Staff(...ALL_STAFF) @Route('GET /v1/admin/catalog/addons')
   addons() {
     return this.catalog.listAddons();
   }
 
-  @Staff('admin') @Post('addons')
-  createAddon(@Body() body: unknown, @Auth() a: AuthContext) {
-    return this.catalog.createAddon(parse(AddonBody, body), a.userId);
+  @Staff('admin') @Route('POST /v1/admin/catalog/addons')
+  createAddon(@In() i: RouteIn<'POST /v1/admin/catalog/addons'>, @Auth() a: AuthContext) {
+    return this.catalog.createAddon(i.body, a.userId);
   }
 
-  @Staff('admin') @Patch('addons/:id')
-  updateAddon(@Param() params: unknown, @Body() body: unknown, @Auth() a: AuthContext) {
-    const { id } = parse(PlanIdParams, params);
-    return this.catalog.updateAddon(id, parse(AddonBody, body), a.userId);
+  @Staff('admin') @Route('PATCH /v1/admin/catalog/addons/:id')
+  updateAddon(@In() i: RouteIn<'PATCH /v1/admin/catalog/addons/:id'>, @Auth() a: AuthContext) {
+    const { id } = i.params;
+    return this.catalog.updateAddon(id, i.body, a.userId);
   }
 
-  @Staff(...ALL_STAFF) @Get('discounts')
+  @Staff(...ALL_STAFF) @Route('GET /v1/admin/catalog/discounts')
   discounts() {
     return this.catalog.listDiscounts();
   }
 
-  @Staff('admin') @Put('discounts')
-  setDiscounts(@Body() body: unknown, @Auth() a: AuthContext) {
-    return this.catalog.setDiscounts(parse(DiscountsBody, body).discounts, a.userId);
+  @Staff('admin') @Route('PUT /v1/admin/catalog/discounts')
+  setDiscounts(@In() i: RouteIn<'PUT /v1/admin/catalog/discounts'>, @Auth() a: AuthContext) {
+    return this.catalog.setDiscounts(i.body.discounts, a.userId);
   }
 }

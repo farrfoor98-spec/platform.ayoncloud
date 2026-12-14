@@ -14,8 +14,8 @@
     "@ayon/repository": "workspace:*",
     "@ayon/db": "workspace:*",
     "@ayon/lib-logger": "workspace:*",
-    "@nestjs/core": "^10.4.0",
-    "@nestjs/common": "^10.4.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/common": "^11.1.0",
     "reflect-metadata": "^0.2.2",
     "@ayon/domain": "workspace:*"
   },

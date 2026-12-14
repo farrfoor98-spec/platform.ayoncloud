@@ -4,7 +4,8 @@
  * Без верного секрета — 401. Обрабатывается только «/start <токен>» в личном чате; остальное — 200 без действий,
  * иначе Telegram будет повторять обновление.
  */
-import { Body, Controller, Headers, HttpCode, Inject, Post } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Inject } from '@nestjs/common';
+import { ServiceRoute } from '../../contract';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Locale } from '@ayon/types';
 import { twoFactorText } from '@ayon/dictionary';
@@ -26,7 +27,7 @@ export function webhookSecretValid(got: string | undefined, expected: string | u
   return timingSafeEqual(digest(got), digest(expected));
 }
 
-@Controller('v1/telegram')
+@Controller()
 export class TelegramController {
   constructor(
     private readonly twoFactor: TwoFactorRepository,
@@ -34,7 +35,7 @@ export class TelegramController {
     @Inject(PROVIDERS) private readonly providers: Providers,
   ) {}
 
-  @Public() @Post('webhook') @HttpCode(200)
+  @Public() @ServiceRoute('POST', '/v1/telegram/webhook') @HttpCode(200)
   async webhook(@Headers('x-telegram-bot-api-secret-token') secret: string | undefined, @Body() body: unknown) {
     if (!webhookSecretValid(secret, process.env.TELEGRAM_WEBHOOK_SECRET)) throw new AppError('unauthenticated', 'bad webhook secret', 401);
     const m = (body as TelegramUpdate | null)?.message;

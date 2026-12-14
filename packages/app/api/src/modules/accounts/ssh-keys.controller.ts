@@ -1,9 +1,9 @@
 /** SSH-ключи выбранного аккаунта, X-Account-Id (spec account-profile → SSH key format, SSH key list). */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { IdParams, SshKeyBody } from '@ayon/schema';
+import { Controller, HttpCode } from '@nestjs/common';
+import { Route, In, type RouteIn } from '../../contract';
 import { NotFoundError } from '@ayon/lib-errors';
 import { Auth, Client, type AuthContext } from '../auth/auth.guard';
-import { parse } from '../auth/http';
+
 import { AccountsService } from './accounts.service';
 
 /** Аккаунт из X-Account-Id (членство проверил AuthGuard) или единственный. */
@@ -12,22 +12,22 @@ function accountOf(a: AuthContext): string {
   return a.accountId;
 }
 
-@Controller('v1/ssh-keys')
+@Controller()
 export class SshKeysController {
   constructor(private readonly svc: AccountsService) {}
 
-  @Client() @Get()
+  @Client() @Route('GET /v1/ssh-keys')
   list(@Auth() a: AuthContext) {
     return this.svc.listKeys(accountOf(a));
   }
 
-  @Client() @Post()
-  add(@Body() body: unknown, @Auth() a: AuthContext) {
-    return this.svc.addKey(accountOf(a), a.userId, parse(SshKeyBody, body));
+  @Client() @Route('POST /v1/ssh-keys')
+  add(@In() i: RouteIn<'POST /v1/ssh-keys'>, @Auth() a: AuthContext) {
+    return this.svc.addKey(accountOf(a), a.userId, i.body);
   }
 
-  @Client() @Delete(':id') @HttpCode(204)
-  async remove(@Param() params: unknown, @Auth() a: AuthContext) {
-    await this.svc.removeKey(accountOf(a), a.userId, parse(IdParams, params).id);
+  @Client() @Route('DELETE /v1/ssh-keys/:id') @HttpCode(204)
+  async remove(@In() i: RouteIn<'DELETE /v1/ssh-keys/:id'>, @Auth() a: AuthContext) {
+    await this.svc.removeKey(accountOf(a), a.userId, i.params.id);
   }
 }

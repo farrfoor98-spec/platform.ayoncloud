@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CoreModule } from './composition/core.module';
+import { ContractModule } from './contract';
 import { ProvisioningModule } from './modules/provisioning/provisioning.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ModerationModule } from './modules/moderation/moderation.module';
@@ -16,5 +17,5 @@ import { SupportModule } from './modules/support/support.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 
-@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, SupportModule, ClientsModule, TelegramModule, HealthModule] })
+@Module({ imports: [CoreModule, ContractModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, SupportModule, ClientsModule, TelegramModule, HealthModule] })
 export class AppModule {}

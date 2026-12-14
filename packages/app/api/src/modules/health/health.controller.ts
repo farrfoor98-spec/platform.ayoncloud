@@ -1,16 +1,17 @@
 /** Проверка здоровья для выкладки (spec delivery «Health check and rollback»). Без входа, без персональных данных. */
-import { Controller, Get, HttpStatus, Inject, Res } from '@nestjs/common';
+import { Controller, HttpStatus, Inject, Res } from '@nestjs/common';
+import { ServiceRoute } from '../../contract';
 import type { Response } from 'express';
 import { EXPECTED_SCHEMA_VERSION, readSchemaVersion, type Db } from '@ayon/db';
 import { DB } from '../../composition/tokens';
 import { Public } from '../auth/auth.guard';
 import { appVersion } from './health.info';
 
-@Controller('healthz')
+@Controller()
 export class HealthController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  @Public() @Get()
+  @Public() @ServiceRoute('GET', '/healthz')
   async get(@Res({ passthrough: true }) res: Response) {
     const info = { app: 'api', version: appVersion(), commit: process.env.GIT_SHA ?? 'local', expectedSchema: EXPECTED_SCHEMA_VERSION };
     try {

@@ -54,7 +54,7 @@
 | `contract/app-error.filter.ts` | `AppErrorFilter` (перенос и замена `ApiErrorFilter`) |
 | `contract/index.ts` | реэкспорт |
 
-`ContractInterceptor` и `AppErrorFilter` регистрируются как `APP_INTERCEPTOR` и `APP_FILTER` в новом `contract/contract.module.ts`, который импортирует `AppModule`. Регистрация фильтра уходит из `auth.module.ts`, а в `auth/http.ts` остаются cookie и IP.
+`ContractInterceptor` и `AppErrorFilter` регистрируются как `APP_INTERCEPTOR` и `APP_FILTER` в новом `contract/contract.module.ts`, который подключается в `AppModule`. Регистрация фильтра уходит из `auth.module.ts`, а в `auth/http.ts` остаются cookie и IP.
 
 ### 2. `@Route('PATCH /v1/admin/regions/:id')`
 

@@ -1,15 +1,14 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_GUARD } from '@nestjs/core';
 import type { Db } from '@ayon/db';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
 import { ClientsRepository, ModerationRepository, OtpRepository, SessionsRepository, TwoFactorRepository, UsersRepository, otpKeyFromEnv } from '@ayon/repository';
 import { DB, FIELD_CRYPTO } from '../../composition/tokens';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
-import { ApiErrorFilter } from './http';
 import { AccountsController, AdminAuthController, AdminUsersController, AuthController } from './auth.controller';
 
-/** Вход, регистрация, сессии и проверка доступа (change add-auth). Guard и фильтр ошибок — глобальные. */
+/** Вход, регистрация, сессии и проверка доступа (change add-auth). Guard — глобальный; проверка контракта и фильтр ошибок — ContractModule. */
 @Module({
   controllers: [AuthController, AccountsController, AdminAuthController, AdminUsersController],
   providers: [
@@ -23,7 +22,6 @@ import { AccountsController, AdminAuthController, AdminUsersController, AuthCont
     { provide: TwoFactorRepository, useFactory: (db: Db, c: FieldCrypto) => new TwoFactorRepository(db, c), inject: [DB, FIELD_CRYPTO] },
     AuthService,
     { provide: APP_GUARD, useClass: AuthGuard },
-    { provide: APP_FILTER, useClass: ApiErrorFilter },
   ],
   exports: [UsersRepository, SessionsRepository, OtpRepository, ModerationRepository, ClientsRepository, TwoFactorRepository, AuthService],
 })
