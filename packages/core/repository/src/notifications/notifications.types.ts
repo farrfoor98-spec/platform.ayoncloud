@@ -7,6 +7,7 @@ export const NOTIFICATION_EVENT_KINDS: OutboxEventKind[] = [
   'sms-otp-requested', 'account-review-returned',
   'email-change-requested', 'email-changed', // change add-account-profile
   'domain-expiring', 'domain-renewing', 'domain-registration-failed', // change add-domain-ordering
+  'ticket-created', 'ticket-replied', 'ticket-overdue', 'ticket-auto-closed', // change add-support-tickets
 ];
 
 export type NotificationChannel = 'email' | 'staff_chat';
@@ -30,6 +31,15 @@ export interface TaskInfo { taskId: string; state: string; dueAt: Date | null; s
 export interface DomainInfo {
   domainId: string; fqdn: string; accountId: string; serviceStatus: string; expiresAt: Date | null; renewPrice: number | null;
   renewalPaid: boolean; openInvoiceId: string | null;
+}
+
+/**
+ * Обращение для сообщений (add-support-tickets): номер, тема, аккаунт, состояние ожидания и автор (кому письмо).
+ * Текста сообщений здесь нет — в письма и Telegram он не попадает.
+ */
+export interface TicketInfo {
+  ticketId: string; number: number; subject: string; accountId: string; accountName: string; status: string;
+  waitingSince: Date | null; author: MailRecipient | null;
 }
 
 export interface FailedNotification {

@@ -80,13 +80,18 @@ test('event without a handler is done without messages', async () => {
   assert.deepEqual(r, { outcome: 'done', sent: 0, skipped: 0 });
 });
 
-test('overdue check asks both repositories with the same time', async () => {
+test('overdue check asks all repositories with the same time and deletes orphan files', async () => {
   const seen = [];
+  const deleted = [];
   const now = new Date('2026-12-11T12:00:00Z');
   const r = await checkOverdue({
     services: { markOverdueTasks: async (t) => { seen.push(t); return 1; } },
     billing: { markOverdueInvoices: async (t) => { seen.push(t); return 0; } },
+    tickets: { markOverdueTickets: async (t) => { seen.push(t); return 2; }, autoCloseTickets: async (t) => { seen.push(t); return 1; } },
+    attachments: { purgeOrphans: async (t) => { seen.push(t); return ['tickets/a', 'tickets/b']; } },
+    storage: { delete: async (k) => { deleted.push(k); if (k === 'tickets/b') throw new Error('gone'); } },
   }, now);
-  assert.deepEqual(r, { tasks: 1, invoices: 0 });
-  assert.deepEqual(seen, [now, now]);
+  assert.deepEqual(r, { tasks: 1, invoices: 0, tickets: 2, autoClosed: 1, orphans: 2 });
+  assert.deepEqual(seen, [now, now, now, now, now]);
+  assert.deepEqual(deleted, ['tickets/a', 'tickets/b']);
 });

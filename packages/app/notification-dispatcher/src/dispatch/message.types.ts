@@ -14,6 +14,9 @@ export interface MailTemplates {
   'domain-expiring': { domain: string; expiresAt: Date; renewPriceDirams: number | null; domainId: string; invoiceId: string | null };
   'domain-renewing': { domain: string; amountDirams: number; domainId: string };
   'domain-registration-failed': { domain: string; amountDirams: number };
+  // change add-support-tickets. Номер и тема — текста сообщений нет.
+  'ticket-replied': { number: number; subject: string };
+  'ticket-auto-closed': { number: number; subject: string };
 }
 export interface StaffTemplates {
   'staff-invoice-created': { invoice: string; amountDirams: number; accountName: string };
@@ -21,7 +24,12 @@ export interface StaffTemplates {
   'staff-task-waiting': { planName: string; regionName: string | null; dueAt: Date | null; domain?: StaffDomainTask };
   'staff-task-overdue': { planName: string; regionName: string | null; dueAt: Date | null; domain?: StaffDomainTask };
   'staff-event-dead': { kind: string; error: string; onScreen: boolean };
+  // change add-support-tickets
+  'staff-ticket-created': StaffTicket;
+  'staff-ticket-replied': StaffTicket;
+  'staff-ticket-overdue': StaffTicket & { waitingMinutes: number };
 }
+export interface StaffTicket { number: number; subject: string; accountName: string }
 export interface StaffDomainTask { kind: 'register' | 'renew' | 'nameservers'; fqdn: string }
 export type MailTemplateName = keyof MailTemplates;
 export type StaffTemplateName = keyof StaffTemplates;

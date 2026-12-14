@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { AppModule, DB, FIELD_CRYPTO, PROVIDERS, serveHealth, type Providers } from '@ayon/api';
 import { assertSchemaVersion } from '@ayon/db';
 import {
-  BillingRepository, ModerationRepository, NOTIFICATION_EVENT_KINDS, NotificationsRepository, OtpRepository, OutboxRepository, ServicesRepository,
+  AttachmentsRepository, BillingRepository, ModerationRepository, NOTIFICATION_EVENT_KINDS, NotificationsRepository, OtpRepository, OutboxRepository, ServicesRepository,
+  TicketsRepository,
 } from '@ayon/repository';
 import { assertNoDevOtpInProduction } from '@ayon/domain';
 import { createLogger } from '@ayon/lib-logger';
@@ -29,13 +30,16 @@ async function main() {
   const outbox = new OutboxRepository(db);
   const otp = app.get(OtpRepository, { strict: false });
   const moderation = app.get(ModerationRepository, { strict: false });
-  const { sms, mail, staffChat } = app.get<symbol, Providers>(PROVIDERS);
+  const { sms, mail, staffChat, storage } = app.get<symbol, Providers>(PROVIDERS);
   const notifications = new NotificationsRepository(db, app.get(FIELD_CRYPTO)); // crypto — токен ссылки смены почты
   const deps: DispatchDeps = {
     log: notifications, data: notifications, mail, staffChat,
     urls: { app: process.env.APP_URL ?? 'http://localhost:3000', admin: process.env.ADMIN_URL ?? 'http://localhost:3001' },
   };
-  const overdue = { services: new ServicesRepository(db), billing: new BillingRepository(db) };
+  const overdue = {
+    services: new ServicesRepository(db), billing: new BillingRepository(db),
+    tickets: new TicketsRepository(db), attachments: new AttachmentsRepository(db), storage,
+  };
   let nextOverdueCheck = 0;
 
   for (;;) {
@@ -43,7 +47,7 @@ async function main() {
       nextOverdueCheck = Date.now() + OVERDUE_INTERVAL_MS;
       try {
         const r = await checkOverdue(overdue);
-        if (r.tasks || r.invoices) log.info('overdue', r);
+        if (r.tasks || r.invoices || r.tickets || r.autoClosed || r.orphans) log.info('overdue', { ...r });
       } catch (e) {
         log.error('overdue check failed', { error: e instanceof Error ? e.message : String(e) });
       }

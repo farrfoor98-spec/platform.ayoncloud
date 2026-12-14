@@ -23,5 +23,10 @@ export const OutboxEventKind = z.enum([
   'domain-expiring',
   'domain-renewing',
   'domain-registration-failed',
+  // change add-support-tickets: обращения — сообщения сотрудникам и письма клиенту
+  'ticket-created',
+  'ticket-replied',
+  'ticket-overdue',
+  'ticket-auto-closed',
 ]);
 export type OutboxEventKind = z.infer<typeof OutboxEventKind>;

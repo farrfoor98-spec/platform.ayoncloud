@@ -15,3 +15,4 @@ export * from './moderation';
 export * from './notifications';
 export * from './accounts';
 export * from './domains';
+export * from './support';

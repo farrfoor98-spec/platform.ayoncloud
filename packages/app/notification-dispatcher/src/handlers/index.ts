@@ -10,6 +10,7 @@ import { emailChangeRequested, emailChanged } from './email-change.handler';
 import { domainExpiring } from './domain-expiring.handler';
 import { domainRenewing } from './domain-renewing.handler';
 import { domainRegistrationFailed } from './domain-registration-failed.handler';
+import { ticketAutoClosed, ticketCreated, ticketOverdue, ticketReplied } from './ticket.handler';
 
 export * from './handler.types';
 
@@ -31,4 +32,8 @@ export const HANDLERS: Partial<Record<OutboxEventKind, Handler>> = {
   'domain-expiring': domainExpiring,
   'domain-renewing': domainRenewing,
   'domain-registration-failed': domainRegistrationFailed,
+  'ticket-created': ticketCreated,
+  'ticket-replied': ticketReplied,
+  'ticket-overdue': ticketOverdue,
+  'ticket-auto-closed': ticketAutoClosed,
 };

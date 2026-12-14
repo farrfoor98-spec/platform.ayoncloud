@@ -1,10 +1,10 @@
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { FieldCrypto } from '@ayon/lib-field-crypto';
-import { type Db, accountMembers, accounts, auditLog, domains, emailChanges, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, users } from '@ayon/db';
+import { type Db, accountMembers, accounts, auditLog, domains, emailChanges, invoices, notificationLog, orders, outboxEvents, plans, provisioningTasks, regions, services, tickets, users } from '@ayon/db';
 import { displayFqdn } from '@ayon/domain';
 import { Locale } from '@ayon/types';
 import type { EmailChangeMail } from '../accounts/accounts.types';
-import type { DeliveryKey, DomainInfo, FailedNotification, InvoiceInfo, MailRecipient, OrderInfo, ServiceInfo, TaskInfo } from './notifications.types';
+import type { DeliveryKey, DomainInfo, FailedNotification, InvoiceInfo, MailRecipient, OrderInfo, ServiceInfo, TaskInfo, TicketInfo } from './notifications.types';
 import { NOTIFICATION_EVENT_KINDS } from './notifications.types';
 
 /**
@@ -132,6 +132,22 @@ export class NotificationsRepository {
       .leftJoin(regions, eq(regions.id, services.regionId))
       .where(eq(provisioningTasks.id, taskId));
     return r ?? null;
+  }
+
+  /** Обращение (add-support-tickets). Автор — тот, кто создал; если его нет (старые строки) — null, письмо уйдёт владельцам. */
+  async ticket(ticketId: string): Promise<TicketInfo | null> {
+    const [r] = await this.db.select({
+      ticketId: tickets.id, number: tickets.number, subject: tickets.subject, accountId: tickets.accountId, accountName: accounts.name,
+      status: tickets.status, waitingSince: tickets.waitingSince, userId: users.id, email: users.email, locale: users.locale,
+    }).from(tickets)
+      .innerJoin(accounts, eq(accounts.id, tickets.accountId))
+      .leftJoin(users, eq(users.id, tickets.createdBy))
+      .where(eq(tickets.id, ticketId));
+    if (!r) return null;
+    const author = r.userId && r.email
+      ? { userId: r.userId, email: r.email, locale: Locale.safeParse(r.locale).success ? (r.locale as MailRecipient['locale']) : 'ru' as const }
+      : null;
+    return { ticketId: r.ticketId, number: r.number, subject: r.subject, accountId: r.accountId, accountName: r.accountName, status: r.status, waitingSince: r.waitingSince, author };
   }
 
   async domain(domainId: string): Promise<DomainInfo | null> {

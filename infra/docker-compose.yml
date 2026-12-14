@@ -14,5 +14,13 @@ services:
   mailpit:
     image: axllent/mailpit:v1.21
     ports: ["1025:1025", "8025:8025"]
+  # Вложения обращений (change add-support-tickets): S3 на SeaweedFS. STORAGE_PROVIDER=s3, S3_ENDPOINT=http://localhost:8333, ключи ayon / ayon-s3-dev
+  s3:
+    image: chrislusf/seaweedfs:3.97
+    entrypoint: ["/bin/sh", "/s3-entrypoint.sh"]
+    environment: { S3_ACCESS_KEY: ayon, S3_SECRET_KEY: ayon-s3-dev }
+    ports: ["8333:8333"]
+    volumes: ["s3:/data", "./s3/entrypoint.sh:/s3-entrypoint.sh:ro"]
 volumes:
   pg:
+  s3:

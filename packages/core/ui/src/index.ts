@@ -19,3 +19,4 @@ export { WizardFooter, OrderProgress } from './components/flow.js';
 export { Money } from './components/money.js';
 export { SecretField, CodeLine } from './components/secret.js';
 export { RegionMap, type MapRegion } from './components/region-map.js';
+export { TicketFeed, AttachmentPicker, readyAttachmentIds, fileSize, ticketTime, type TicketFeedMessage, type TicketFile, type PickedFile } from './components/ticket.js';

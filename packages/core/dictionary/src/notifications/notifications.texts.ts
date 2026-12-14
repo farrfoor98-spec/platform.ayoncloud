@@ -120,6 +120,20 @@ const mailTexts = {
     en: 'The name {domain} is already taken in the registry. We have returned {amount} to your balance — please choose another name.',
   },
   chooseAnotherDomain: { ru: 'Выбрать другое имя', tg: 'Интихоби номи дигар', en: 'Choose another name' },
+  // change add-support-tickets: только номер, тема и ссылка — без текста сообщений (spec support → Staff learn about tickets)
+  ticketRepliedSubject: { ru: 'Ответ по обращению №{n}', tg: 'Ҷавоб ба муроҷиати №{n}', en: 'Reply to ticket #{n}' },
+  ticketRepliedLead: {
+    ru: 'Сотрудник поддержки ответил по обращению «{subject}». Ответ — в кабинете.',
+    tg: 'Корманди дастгирӣ ба муроҷиати «{subject}» ҷавоб дод. Ҷавоб — дар кабинет.',
+    en: 'Support has replied to your ticket “{subject}”. The reply is in your account.',
+  },
+  ticketClosedSubject: { ru: 'Обращение №{n} закрыто', tg: 'Муроҷиати №{n} баста шуд', en: 'Ticket #{n} closed' },
+  ticketClosedLead: {
+    ru: 'Обращение «{subject}» закрыто: неделю не было ответа. Если вопрос остался, ответьте в течение 14 дней — обращение откроется снова.',
+    tg: 'Муроҷиати «{subject}» баста шуд: як ҳафта ҷавоб набуд. Агар савол боқӣ монда бошад, дар давоми 14 рӯз ҷавоб диҳед — муроҷиат боз кушода мешавад.',
+    en: 'Ticket “{subject}” was closed after a week without a reply. If the issue remains, reply within 14 days and it will reopen.',
+  },
+  openTicket: { ru: 'Открыть обращение', tg: 'Кушодани муроҷиат', en: 'Open ticket' },
 } satisfies Record<string, Record<Locale, string>>;
 
 export type MailTextKey = keyof typeof mailTexts;
@@ -140,6 +154,10 @@ const staffTexts = {
   // change add-domain-ordering: задача по домену — тип и имя вместо тарифа и региона
   domainTaskWaiting: 'Новая задача по домену: {task} {domain}, срок до {due}\n{url}',
   domainTaskOverdue: 'Просрочена задача по домену: {task} {domain}, срок был {due}\n{url}',
+  // change add-support-tickets: номер, тема, аккаунт и ссылка — без текста сообщений
+  ticketCreated: 'Новое обращение №{n}: {subject} — {account}\n{url}',
+  ticketClientReplied: 'Ответ клиента в обращении №{n}: {subject} — {account}\n{url}',
+  ticketOverdue: 'Обращение №{n} ждёт ответа {wait}: {subject} — {account}\n{url}',
 };
 export type StaffTextKey = keyof typeof staffTexts;
 

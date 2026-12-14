@@ -151,6 +151,17 @@ services:
     entrypoint: ["/bin/sh", "-c", "pdnsutil add-autoprimary 172.28.53.10 ns1.ayon.tj >/dev/null 2>&1; exec /usr/bin/tini -- /usr/local/sbin/pdns_server-startup --secondary=yes --autosecondary=yes --allow-notify-from=172.28.53.10"]
     depends_on: [pdns-primary]
 
+  # Вложения обращений (change add-support-tickets, решение 8): S3 на SeaweedFS. Без внешнего порта —
+  # файлы отдаёт API по подписанной ссылке. Ключ доступа — из staging.env (S3_ACCESS_KEY / S3_SECRET_KEY).
+  s3:
+    image: chrislusf/seaweedfs:3.97
+    entrypoint: ["/bin/sh", "/s3-entrypoint.sh"]
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY не задан в staging.env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY не задан в staging.env}
+    volumes: ["s3:/data", "../s3/entrypoint.sh:/s3-entrypoint.sh:ro"]
+
   # Вход снаружи. Пока нет доменов — порты 3000/3001/4000 по IP; с доменами — TLS на 443 (Caddyfile).
   caddy:
     image: caddy:2
@@ -176,3 +187,4 @@ volumes:
   caddy:
   pdns-primary:
   pdns-secondary:
+  s3:
