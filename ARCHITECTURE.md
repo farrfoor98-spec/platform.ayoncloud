@@ -154,6 +154,13 @@ flowchart TB
 - Файлы хранит `lib/storage` (`FileStorage`): `DiskStorage` для разработки, `S3Storage` для staging (SeaweedFS в compose); выбор — `STORAGE_PROVIDER`.
 - Уведомления — события `ticket-created`, `ticket-replied`, `ticket-overdue`, `ticket-auto-closed`: сотрудникам в Telegram, клиенту письмо без текста переписки.
 
+### Клиенты в админке (spec `admin-clients`)
+- Поиск `GET /v1/admin/accounts?q=`: телефон — по слепому индексу (9 цифр без кода считаются `+992`), ИНН и почта — точным совпадением, имя — `ILIKE` по `accounts.name` и имени участника через GIN-индексы `pg_trgm`. Пустой запрос — последние 50 аккаунтов.
+- Колонки «Услуги», «Оплачено за год», «Баланс», «Долг» считаются в одном запросе `ClientsRepository` подзапросами по аккаунту.
+- Карточка `GET /v1/admin/accounts/:id` отдаёт телефон только с маской. Полный номер и реквизиты — `POST …/reveal` (бухгалтер, администратор; правила `canRevealContacts`, `canSeeBankDetails` в `core/domain`); запись в `audit_log` — в той же транзакции, отказ — 403 без записи.
+- Ограничение аккаунта — `accounts.blocked_at/blocked_reason/blocked_by`, `POST …/block|unblock` только администратор, с аудитом. Это не блокировка входа пользователя (`users`, spec `staff-auth`): вход, оплата и обращения работают, услуги не останавливаются.
+- Маршруты с `@ActiveAccount()` (заказ VPS, выделенного сервера, доменов; показ пароля сервера) отвечают 403 `account_blocked`; проверка идёт раньше `@ApprovedAccount()`. Причину кабинет берёт из `/v1/auth/me` (`accounts[].blockedReason`) и показывает баннером.
+
 ### Деньги
 - Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей (расхождения ищет `BillingRepository.findBalanceMismatches`).
 - Платёж уникален по `(gateway, external_id)`.
@@ -222,3 +229,4 @@ flowchart TB
 5. Staging не стартует с `AUTH_DEV_OTP_CODE is set while NODE_ENV=production` — в `staging.env` нет `NODE_ENV=staging` (образы по умолчанию production).
 6. Внутри контейнера `localhost` — сам контейнер: адреса сервисов staging — по имени (`postgres`, `redis`, `api`, `s3`).
 7. multer отдаёт имя загруженного файла в latin1 — кириллица превращается в «кракозябры»; имя перекодирует `uploadedName()` в `support.service.ts`.
+8. В шаблоне drizzle `sql` без join колонка `${accounts.id}` выводится без имени таблицы: в коррелированном подзапросе она связывается с внутренней таблицей, и агрегаты молча становятся нулями. Внутри подзапроса пишите `"accounts"."id"`.
