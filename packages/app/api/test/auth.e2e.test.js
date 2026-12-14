@@ -307,13 +307,20 @@ describe('staff-auth and auth-sessions', () => {
     const role = await call('POST', `/v1/admin/staff/${me.json.id}/role`, { cookie: admin.cookie, body: { role: 'engineer' } });
     assert.deepEqual([role.status, role.json.code], [409, 'last_admin']);
   });
+  /** «Клиенты» (change add-admin-clients): аккаунт по телефону и его единственный участник. */
+  async function findClient(staffCookie, phone) {
+    const [acc] = (await call('GET', `/v1/admin/accounts?q=${encodeURIComponent(phone)}`, { cookie: staffCookie })).json;
+    const card = (await call('GET', `/v1/admin/accounts/${acc.id}`, { cookie: staffCookie })).json;
+    return { accountId: acc.id, card, member: card.members[0] };
+  }
   test('Reset TOTP of a client (Lost authenticator) and audit', async () => {
     const { phone, email, cookie } = await registerClient();
     const s = await call('POST', '/v1/auth/totp/setup', { cookie });
     await call('POST', '/v1/auth/totp/confirm', { cookie, body: { code: authenticator.generate(s.json.secret) } });
-    const [found] = (await call('GET', `/v1/admin/clients?q=${encodeURIComponent(phone)}`, { cookie: admin.cookie })).json;
+    const { accountId, member: found } = await findClient(admin.cookie, phone);
     assert.equal(found.email, email);
-    assert.equal(found.phone, phone);
+    const full = await call('POST', `/v1/admin/accounts/${accountId}/reveal`, { cookie: admin.cookie, body: { field: 'phone', userId: found.id } });
+    assert.equal(full.json.phone.replace(/ /g, ''), phone);
     assert.equal((await call('POST', `/v1/admin/users/${found.id}/reset-totp`, { cookie: admin.cookie })).status, 204);
     assert.equal((await call('GET', '/v1/auth/me', { cookie })).status, 401, 'client sessions closed');
     assert.equal((await call('POST', '/v1/auth/login', { body: { login: email, password: PASSWORD } })).json.status, 'logged_in');
@@ -325,16 +332,15 @@ describe('staff-auth and auth-sessions', () => {
     await call('POST', '/v1/admin/staff', { cookie: admin.cookie, body: { fullName: 'Инженер 2', email, role: 'engineer', tempPassword: 'temporary-eng-03' } });
     const eng = await staffFirstLogin(email, 'temporary-eng-03');
     const { phone, cookie } = await registerClient();
-    const [found] = (await call('GET', `/v1/admin/clients?q=${encodeURIComponent(phone)}`, { cookie: eng.cookie })).json;
-    assert.ok(!JSON.stringify(found).includes(person.passportNumber));
-    const accountId = found.accounts[0].id;
+    const { accountId, card } = await findClient(eng.cookie, phone);
+    assert.ok(!JSON.stringify(card).includes(person.passportNumber));
     assert.equal((await call('GET', `/v1/admin/accounts/${accountId}/identity`, { cookie: eng.cookie })).status, 403);
     assert.equal((await call('GET', `/v1/admin/accounts/${accountId}/identity`, { cookie: admin.cookie })).json.passportNumber, person.passportNumber);
     assert.equal((await call('GET', `/v1/accounts/${accountId}/identity`, { cookie })).json.passportNumber, person.passportNumber);
   });
   test('Blocked client / Blocked during session', async () => {
     const { phone, email, cookie } = await registerClient();
-    const [found] = (await call('GET', `/v1/admin/clients?q=${encodeURIComponent(phone)}`, { cookie: admin.cookie })).json;
+    const { member: found } = await findClient(admin.cookie, phone);
     assert.equal((await call('POST', `/v1/admin/users/${found.id}/block`, { cookie: admin.cookie })).status, 204);
     assert.equal((await call('GET', '/v1/auth/me', { cookie })).status, 401);
     const r = await call('POST', '/v1/auth/login', { body: { login: email, password: PASSWORD } });

@@ -7,9 +7,10 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Breadcrumbs, Button, Callout, CodeLine, DataRow, EmptyState, Money, PageBody, PageHeader, Panel, SecretField, Section, StatusPill, Tabs, buttonClasses } from '@ayon/ui';
-import { at } from '@ayon/dictionary';
+import { at, authError } from '@ayon/dictionary';
 import { LOCALE } from '../../../_lib/api';
 import { tjDate, useLoad } from '../../../_lib/billing';
+import { useRestricted } from '../../../_lib/account';
 import { SUPPORT_TELEGRAM_URL, ServiceProgress, clientStatus, etaText, kindLabel, loadService, revealPassword, specsText, type Service } from '../../../_lib/services';
 
 export default function ServerPage() {
@@ -66,6 +67,7 @@ function Overview({ s }: { s: Service }) {
 }
 
 function Access({ s }: { s: Service }) {
+  const restricted = useRestricted();
   if (!s.access || !s.ipv4) return <Panel><EmptyState title={at('accessPending', LOCALE)} /></Panel>;
   const port = s.access.sshPort === 22 ? '' : ` -p ${s.access.sshPort}`;
   return (
@@ -79,7 +81,9 @@ function Access({ s }: { s: Service }) {
         <span className="text-sm text-muted">{at('sshCommand', LOCALE)}</span>
         <CodeLine code={`ssh ${s.access.username}@${s.ipv4}${port}`} />
       </div>
-      <SecretField label={at('passwordLabel', LOCALE)} onReveal={() => revealPassword(s.id)} warning={at('revealWarning', LOCALE)} />
+      {restricted
+        ? <Callout tone="bad">{authError('account_blocked', LOCALE)}</Callout>
+        : <SecretField label={at('passwordLabel', LOCALE)} onReveal={() => revealPassword(s.id)} warning={at('revealWarning', LOCALE)} />}
     </Panel>
   );
 }

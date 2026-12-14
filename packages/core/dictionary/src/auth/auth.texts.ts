@@ -9,6 +9,7 @@ import { notificationsTexts } from '../notifications/notifications.texts';
 import { accountsTexts } from '../accounts/accounts.texts';
 import { domainsTexts } from '../domains/domains.texts';
 import { supportTexts } from '../support/support.texts';
+import { clientsTexts } from '../clients/clients.texts';
 
 const authTexts = {
   brand: { ru: 'AYON cloud', tg: 'AYON cloud', en: 'AYON cloud' },
@@ -113,8 +114,8 @@ const authTexts = {
   blocked: { ru: 'Заблокирован', tg: 'Баста шуд', en: 'Blocked' },
   active: { ru: 'Активен', tg: 'Фаъол', en: 'Active' },
   clientsTitle: { ru: 'Клиенты', tg: 'Мизоҷон', en: 'Clients' },
-  clientsEmpty: { ru: 'Клиенты не найдены', tg: 'Мизоҷон ёфт нашуданд', en: 'No clients found' },
-  searchClients: { ru: 'Телефон, email или имя', tg: 'Телефон, email ё ном', en: 'Phone, email or name' },
+  clientsEmpty: { ru: 'Клиентов не найдено. Проверьте написание или ищите по телефону', tg: 'Мизоҷ ёфт нашуд. Навиштаро санҷед ё аз рӯи телефон ҷӯед', en: 'No clients found. Check the spelling or search by phone' },
+  searchClients: { ru: 'Телефон, почта, ИНН или имя', tg: 'Телефон, почта, РМА ё ном', en: 'Phone, email, tax ID or name' },
   search: { ru: 'Найти', tg: 'Ёфтан', en: 'Search' },
   ...moderationTexts,
   ...regionsTexts,
@@ -126,6 +127,7 @@ const authTexts = {
   ...accountsTexts,
   ...domainsTexts,
   ...supportTexts,
+  ...clientsTexts,
 } satisfies Record<string, Record<Locale, string>>;
 
 export type AuthTextKey = keyof typeof authTexts;

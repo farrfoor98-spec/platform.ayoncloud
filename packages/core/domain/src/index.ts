@@ -13,3 +13,4 @@ export * from './ports';
 export * from './accounts';
 export * from './domains';
 export * from './support';
+export * from './clients';

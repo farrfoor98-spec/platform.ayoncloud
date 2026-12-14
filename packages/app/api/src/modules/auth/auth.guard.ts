@@ -8,13 +8,14 @@ import { CanActivate, ExecutionContext, Injectable, SetMetadata, createParamDeco
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import type { Role, SessionKind, StaffRole } from '@ayon/types';
-import { assertCanOrder, canAccess } from '@ayon/domain';
-import { ModerationRepository, SessionsRepository, UsersRepository } from '@ayon/repository';
+import { assertAccountActive, assertCanOrder, canAccess } from '@ayon/domain';
+import { ClientsRepository, ModerationRepository, SessionsRepository, UsersRepository } from '@ayon/repository';
 import { AppError } from '@ayon/lib-errors';
 import { CLIENT_COOKIE, STAFF_COOKIE, readCookie } from './http';
 
 const ACCESS = 'ayon:access';
 const APPROVED = 'ayon:approved-account';
+const ACTIVE = 'ayon:active-account';
 type Access = { public: true } | { client: true } | { staff: readonly StaffRole[] };
 
 /** Без сессии: вход, регистрация, публичный каталог и регионы. */
@@ -28,6 +29,12 @@ export const Staff = (...roles: StaffRole[]) => SetMetadata(ACCESS, { staff: rol
  * Вешается вместе с @Client() на создание заказа и оплату (change add-phase1-order-flow).
  */
 export const ApprovedAccount = () => SetMetadata(APPROVED, true);
+/**
+ * Аккаунт не ограничен администратором (spec admin-clients → Restricted account for the client): иначе 403 account_blocked.
+ * Только заказ серверов и доменов и показ пароля сервера — оплата, продление и обращения в поддержку работают и при ограничении.
+ * Проверяется раньше @ApprovedAccount().
+ */
+export const ActiveAccount = () => SetMetadata(ACTIVE, true);
 
 export interface AuthContext { sessionId: string; userId: string; role: Role; kind: SessionKind; accountId: string | null }
 type AuthedRequest = Request & { auth?: AuthContext };
@@ -52,7 +59,7 @@ export function sessionToken(req: Request): { token: string; fromCookie: boolean
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector, private readonly sessions: SessionsRepository, private readonly users: UsersRepository, private readonly moderation: ModerationRepository) {}
+  constructor(private readonly reflector: Reflector, private readonly sessions: SessionsRepository, private readonly users: UsersRepository, private readonly moderation: ModerationRepository, private readonly clients: ClientsRepository) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     if (ctx.getType() !== 'http') return true;
@@ -74,6 +81,9 @@ export class AuthGuard implements CanActivate {
         const ids = await this.users.accountIds(s.userId);
         accountId = ids.length === 1 ? ids[0] : null;
       }
+    }
+    if (accountId && this.reflector.getAllAndOverride<boolean | undefined>(ACTIVE, [ctx.getHandler(), ctx.getClass()])) {
+      assertAccountActive(await this.clients.restriction(accountId));
     }
     if (this.reflector.getAllAndOverride<boolean | undefined>(APPROVED, [ctx.getHandler(), ctx.getClass()])) {
       const status = accountId ? await this.moderation.reviewStatus(accountId) : null;

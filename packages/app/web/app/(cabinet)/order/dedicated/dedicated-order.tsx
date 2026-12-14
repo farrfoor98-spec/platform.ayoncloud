@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Breadcrumbs, Callout, Checkbox, EmptyState, Field, Input, Money, PageBody, PageHeader, Panel, Section, StatusPill, Table, Td, Th, Tr, Button } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE } from '../../../_lib/api';
+import { useRestricted } from '../../../_lib/account';
 import type { Catalog } from '../../../_lib/catalog';
 import { useMapRegions } from '../../../_lib/regions-context';
 import {
@@ -20,6 +21,7 @@ export function DedicatedOrder({ catalog }: { catalog: Catalog | null }) {
   const plan = usePlan(catalog, choice.plan, 'dedicated');
   const { quote, loading, error: quoteError, refresh } = useQuote(plan?.id ?? '', choice.period, []);
   const { submit, busy } = useCheckout('dedicated');
+  const restricted = useRestricted();
   const [failure, setFailure] = useState<CheckoutFailure | null>(null);
   const [terms, setTerms] = useState(false);
   const [termsError, setTermsError] = useState(false);
@@ -105,7 +107,7 @@ export function DedicatedOrder({ catalog }: { catalog: Catalog | null }) {
               </div>
               <div className="flex items-center justify-between gap-3 pt-3">
                 <FooterTotal quote={quote} loading={loading} />
-                <Button onClick={order} disabled={!ready}>{busy ? at('placingOrder', LOCALE) : at('goToPayment', LOCALE)}</Button>
+                <Button onClick={order} disabled={!ready || restricted}>{busy ? at('placingOrder', LOCALE) : at('goToPayment', LOCALE)}</Button>
               </div>
             </Panel>
           </Section>

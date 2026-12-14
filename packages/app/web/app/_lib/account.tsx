@@ -24,3 +24,8 @@ export function useAccount() {
   if (!v) throw new Error('useAccount outside cabinet');
   return v;
 }
+
+/** Аккаунт ограничен администратором (spec admin-clients → Restricted account for the client): заказ и показ пароля недоступны. */
+export function useRestricted(): boolean {
+  return useAccount().account?.blockedReason != null;
+}

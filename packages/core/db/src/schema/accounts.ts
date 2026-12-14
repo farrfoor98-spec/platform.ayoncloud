@@ -26,6 +26,8 @@ export const users = pgTable('users', {
   ...timestamps,
 }, (t) => ({
   phoneHashUq: uniqueIndex('users_phone_hash_uq').on(t.phoneHash).where(sql`phone_hash IS NOT NULL`),
+  // поиск клиентов по части ФИО (change add-admin-clients)
+  fullNameTrgm: index('users_full_name_trgm_idx').using('gin', sql`${t.fullName} gin_trgm_ops`),
 }));
 
 /**
@@ -41,7 +43,11 @@ export const accounts = pgTable('accounts', {
   bankDetailsEncrypted: text('bank_details_encrypted'),
   identityDocumentEncrypted: text('identity_document_encrypted'), // паспорт частного лица (JSON) — только через репозиторий
   balanceCache: integer('balance_cache').notNull().default(0), // дирамы; истина — в ledger_entries
-  isBlocked: boolean('is_blocked').notNull().default(false),
+  // --- ограничение аккаунта администратором (change add-admin-clients, spec admin-clients → Account restriction):
+  // вход остаётся, новые заказы и показ паролей серверов — нет. blocked_at не null — аккаунт ограничен.
+  blockedAt: timestamp('blocked_at', { withTimezone: true }),
+  blockedReason: text('blocked_reason'),
+  blockedBy: uuid('blocked_by').references((): AnyPgColumn => users.id),
   // --- проверка данных модератором (change add-auth, spec account-moderation)
   reviewStatus: text('review_status', { enum: ['pending', 'returned', 'approved'] }).notNull().default('pending'),
   reviewComment: text('review_comment'),           // что исправить; виден клиенту, пока статус returned
@@ -51,6 +57,8 @@ export const accounts = pgTable('accounts', {
   ...timestamps,
 }, (t) => ({
   reviewQueue: index('accounts_review_queue_idx').on(t.reviewStatus, t.submittedAt),
+  // поиск клиентов по части названия (расширение pg_trgm — миграция 0011_pg_trgm)
+  nameTrgm: index('accounts_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
 }));
 
 export const accountMembers = pgTable('account_members', {

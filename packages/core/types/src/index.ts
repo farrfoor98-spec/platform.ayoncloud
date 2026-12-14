@@ -16,3 +16,4 @@ export * from './notifications';
 export * from './accounts';
 export * from './domains';
 export * from './support';
+export * from './clients';

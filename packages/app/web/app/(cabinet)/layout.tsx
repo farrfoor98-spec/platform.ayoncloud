@@ -89,7 +89,14 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
             }
           >
             {/* key: при смене аккаунта страница монтируется заново и заново загружает свои данные. */}
-            <div key={accountId} className="flex min-w-0 flex-1 flex-col">{children}</div>
+            <div key={accountId} className="flex min-w-0 flex-1 flex-col">
+              {account?.blockedReason != null && (
+                <div className="w-full max-w-[1400px] px-4 pt-6 md:px-8">
+                  <Callout tone="bad">{at('restrictedBanner', LOCALE, { reason: account.blockedReason })}</Callout>
+                </div>
+              )}
+              {children}
+            </div>
           </AppShell>
           <AddCompany open={adding} onOpenChange={setAdding} onCreated={async (id) => { setAdding(false); await switchTo(id); router.push('/'); }} />
         </AccountContext.Provider>

@@ -55,7 +55,7 @@ export class UsersRepository {
     const [u] = await this.db.select({ id: users.id, role: users.role, email: users.email, fullName: users.fullName, phoneEncrypted: users.phoneEncrypted, locale: users.locale, totpEnabledAt: users.totpEnabledAt, passwordChangedAt: users.passwordChangedAt, mustChangePassword: users.mustChangePassword })
       .from(users).where(eq(users.id, userId)).limit(1);
     if (!u) throw new NotFoundError('user');
-    const accs = await this.db.select({ id: accounts.id, kind: accounts.kind, name: accounts.name, memberRole: accountMembers.role, reviewStatus: accounts.reviewStatus, reviewComment: accounts.reviewComment })
+    const accs = await this.db.select({ id: accounts.id, kind: accounts.kind, name: accounts.name, memberRole: accountMembers.role, reviewStatus: accounts.reviewStatus, reviewComment: accounts.reviewComment, blockedAt: accounts.blockedAt, blockedReason: accounts.blockedReason })
       .from(accountMembers).innerJoin(accounts, eq(accounts.id, accountMembers.accountId))
       .where(eq(accountMembers.userId, userId)).orderBy(asc(accounts.createdAt));
     return {
@@ -63,7 +63,9 @@ export class UsersRepository {
       phone: u.phoneEncrypted ? this.crypto.decrypt(u.phoneEncrypted) : null,
       totpEnabled: !!u.totpEnabledAt, passwordChangedAt: u.passwordChangedAt, mustChangePassword: u.mustChangePassword,
       // Комментарий модератора виден клиенту, только пока аккаунт возвращён на исправление.
-      accounts: accs.map((a) => ({ id: a.id, kind: a.kind as AccountKind, name: a.name, memberRole: a.memberRole, reviewStatus: a.reviewStatus, reviewComment: a.reviewStatus === 'returned' ? a.reviewComment : null })),
+      accounts: accs.map((a) => ({ id: a.id, kind: a.kind as AccountKind, name: a.name, memberRole: a.memberRole, reviewStatus: a.reviewStatus, reviewComment: a.reviewStatus === 'returned' ? a.reviewComment : null,
+        // ограничение аккаунта (change add-admin-clients): причина для баннера в кабинете, null — не ограничен
+        blockedReason: a.blockedAt ? (a.blockedReason ?? '') : null })),
     };
   }
 
@@ -263,25 +265,6 @@ export class UsersRepository {
     const [u] = await tx.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
     if (!u) throw new NotFoundError('user');
     return u;
-  }
-
-  /** Поиск клиентов: номер телефона — по слепому индексу, иначе email или имя. Паспорт не возвращается. */
-  async searchClients(q: string, limit = 50) {
-    const phone = normalizePhone(q);
-    const text = q.trim();
-    const where = phone
-      ? eq(users.phoneHash, this.phoneHash(phone))
-      : text ? or(ilike(users.email, `%${text}%`), ilike(users.fullName, `%${text}%`)) : undefined;
-    const rows = await this.db.select({ id: users.id, fullName: users.fullName, email: users.email, phoneEncrypted: users.phoneEncrypted, blockedAt: users.blockedAt, totpEnabledAt: users.totpEnabledAt, createdAt: users.createdAt })
-      .from(users).where(and(eq(users.role, 'client'), where)).orderBy(asc(users.createdAt)).limit(limit);
-    const ids = rows.map((r) => r.id);
-    const accs = ids.length ? await this.db.select({ userId: accountMembers.userId, id: accounts.id, kind: accounts.kind, name: accounts.name, taxId: accounts.taxId, reviewStatus: accounts.reviewStatus })
-      .from(accountMembers).innerJoin(accounts, eq(accounts.id, accountMembers.accountId)).where(inArray(accountMembers.userId, ids)) : [];
-    return rows.map((r) => ({
-      id: r.id, fullName: r.fullName, email: r.email, phone: r.phoneEncrypted ? this.crypto.decrypt(r.phoneEncrypted) : null,
-      blocked: !!r.blockedAt, totpEnabled: !!r.totpEnabledAt, createdAt: r.createdAt,
-      accounts: accs.filter((a) => a.userId === r.id).map((a) => ({ id: a.id, kind: a.kind as AccountKind, name: a.name, taxId: a.taxId, reviewStatus: a.reviewStatus })),
-    }));
   }
 
   /**

@@ -43,7 +43,9 @@ export const PasswordChangeBody = z.object({ currentPassword: z.string().max(200
 export const MeDto = z.object({
   id: z.string().uuid(), role: Role, kind: SessionKind, email: z.string(), fullName: z.string(), locale: z.string(),
   phone: z.string().nullable(), totpEnabled: z.boolean(), passwordChangedAt: z.coerce.date(), mustChangePassword: z.boolean(),
-  accounts: z.array(z.object({ id: z.string().uuid(), kind: AccountKind, name: z.string(), memberRole: z.string(), reviewStatus: AccountReviewStatus, reviewComment: z.string().nullable() })),
+  accounts: z.array(z.object({ id: z.string().uuid(), kind: AccountKind, name: z.string(), memberRole: z.string(), reviewStatus: AccountReviewStatus, reviewComment: z.string().nullable(),
+    // ограничение аккаунта администратором (change add-admin-clients): не null — баннер в кабинете, заказ и показ паролей недоступны
+    blockedReason: z.string().nullable() })),
 });
 export const IdentityDocumentDto = PersonData;
 
@@ -52,7 +54,3 @@ export const StaffNextResponse = z.object({ next: z.enum(['totp', 'enroll', 'cha
 export const StaffPasswordBody = z.object({ mfaToken: z.string().max(200), newPassword: z.string().max(200) });
 export const CreateStaffBody = z.object({ fullName: z.string().max(200), email: z.string().max(200), role: StaffRole, tempPassword: z.string().max(200) });
 export const StaffDto = z.object({ id: z.string().uuid(), fullName: z.string(), email: z.string(), role: Role, blocked: z.boolean(), totpEnabled: z.boolean() });
-export const ClientDto = z.object({
-  id: z.string().uuid(), fullName: z.string(), email: z.string(), phone: z.string().nullable(), blocked: z.boolean(), totpEnabled: z.boolean(),
-  accounts: z.array(z.object({ id: z.string().uuid(), kind: AccountKind, name: z.string(), taxId: z.string().nullable(), reviewStatus: AccountReviewStatus })),
-});

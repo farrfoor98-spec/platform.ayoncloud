@@ -119,9 +119,9 @@
 | Маршрут | Доступ | Ошибки |
 |---|---|---|
 | `GET /v1/admin/accounts?q=` | engineer, accountant, moderator, admin | — |
-| `GET /v1/admin/accounts/:id` | те же; телефон с маской всем, `hasBankDetails` — только accountant и admin | 404 `not_found` «Клиент не найден» |
-| `GET /v1/admin/accounts/:id/audit` | те же | 404 `not_found` |
-| `POST /v1/admin/accounts/:id/reveal` `{ field: 'phone', userId }` \| `{ field: 'bank' }` | accountant, admin; аудит | 403 `forbidden` «Недостаточно прав»; 404 `not_found` (не участник, нет реквизитов) |
+| `GET /v1/admin/accounts/:id` | те же; телефон с маской всем, `hasBankDetails` — только accountant и admin | 404 `client_not_found` «Клиент не найден» |
+| `GET /v1/admin/accounts/:id/audit` | те же | 404 `client_not_found` |
+| `POST /v1/admin/accounts/:id/reveal` `{ field: 'phone', userId }` \| `{ field: 'bank' }` | accountant, admin; аудит | 403 `forbidden` «Недостаточно прав»; 404 `client_not_found` (не участник, нет реквизитов) |
 | `POST /v1/admin/accounts/:id/block` `{ reason }` | admin; аудит | 400 `restrict_reason_length` «Укажите причину» (поле `reason`); 403 `forbidden` |
 | `POST /v1/admin/accounts/:id/unblock` | admin; аудит | 403 `forbidden` |
 | `POST /v1/orders/vps`, `/dedicated`, `/domains`; `POST /v1/services/:id/credentials/reveal` | клиент | новая 403 `account_blocked` «Аккаунт ограничен. Свяжитесь с поддержкой» |
@@ -155,7 +155,7 @@
    - `DROP COLUMN is_blocked`;
    - GIN-индексы.
 
-   Генерирую через `pnpm db:generate`. Расширение — отдельной custom-миграцией `drizzle-kit generate --custom` перед индексами. `schema-version` → 11.
+   Три миграции: `0011_pg_trgm` (custom) — расширение; `0012` — колонки и индексы; `0013` — удаление `is_blocked` (отдельно: в одном шаге drizzle-kit спрашивает о переименовании). `schema-version` → 13.
 2. Выкладка обычная. Откат — версия кода до изменения: новые колонки ей не мешают, `is_blocked` старый код не читает.
 
 ## Open Questions
