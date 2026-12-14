@@ -24,6 +24,7 @@ flowchart TB
   REG["Реестр .tj (WHOIS; этап 2 — EPP)"]
   PDNS["PowerDNS ns1/ns2"]
   BANK["Банк: карта/QR (после договора)"]
+  TG["Telegram Bot API"]
 
   Web -->|"@ayon/sdk"| API
   Admin -->|"@ayon/sdk"| API
@@ -37,6 +38,8 @@ flowchart TB
   Provider -.-> REG
   Provider -.-> PDNS
   BANK -.->|"вебхук"| API
+  TG -.->|"вебхук /start"| API
+  API -.->|"коды входа"| TG
   Apps --> Shared
 ```
 
@@ -46,6 +49,7 @@ flowchart TB
 - Корень композиции провайдеров: `packages/app/api/src/composition/providers.ts` — единственное место, где приложение знает о конкретных реализациях.
 - Глобальный модуль `CoreModule` отдаёт `DB`, `PROVIDERS`, `FIELD_CRYPTO`.
 - API не отправляет письма и не вызывает провайдеров медленных операций напрямую: пишет событие в outbox в той же транзакции.
+- Исключение — код входа в Telegram (`providers.clientChat`, spec `two-factor`): API отправляет его сам, потому что код живёт 5 минут и повтор из очереди пришёл бы бесполезным. Сбой Bot API — 503 `telegram_unavailable`, код не сохраняется.
 
 ### Диспетчеры
 - Запускают те же сервисы, что API, через `NestFactory.createApplicationContext(AppModule)`.
@@ -101,7 +105,7 @@ flowchart TB
 1. `POST /v1/auth/otp/request` → challenge (код только как HMAC) и событие `sms-otp-requested` в одной транзакции; повтор не раньше чем через 3 минуты.
 2. `notification-dispatcher` расшифровывает код, отправляет SMS через `providers.sms` и удаляет событие; истёкший или введённый код не отправляется.
 3. `POST /v1/auth/otp/verify` → одноразовый токен регистрации (30 мин) → `POST /v1/auth/register`: пользователь, аккаунт (частное лицо с паспортом или компания с ИНН), пароль, cookie `ayon_sid`. 2FA включается потом в «Профиль → Безопасность».
-4. Вход: `POST /v1/auth/login` (телефон или email + пароль); при включённой 2FA — `login/totp`. SMS при входе не отправляется; сброс пароля — тем же SMS-кодом.
+4. Вход: `POST /v1/auth/login` (телефон или email + пароль) или код из Telegram (`telegram/request` → `telegram/verify`); при включённой 2FA — `login/totp` с кодом из приложения или резервным. SMS при входе не отправляется; сброс пароля — тем же SMS-кодом.
 5. Модерация: новый аккаунт — `accounts.review_status = pending`. Клиент входит и видит статус, но маршруты с `@ApprovedAccount()` (заказ, оплата) отвечают 403 `account_not_approved`. Модератор или администратор в «Проверка клиентов» (`/v1/admin/reviews`) одобряет или возвращает с комментарием; решение — `UPDATE … WHERE review_status = 'pending'` + аудит, при возврате — событие `account-review-returned` → SMS «проверьте данные в личном кабинете» (комментарий только в кабинете). Клиент исправляет данные (`PUT /v1/accounts/current/profile`, только в статусе `returned`) и отправляет снова (`POST /v1/accounts/current/submit`).
 
 ### Вход сотрудника
@@ -160,6 +164,13 @@ flowchart TB
 - Карточка `GET /v1/admin/accounts/:id` отдаёт телефон только с маской. Полный номер и реквизиты — `POST …/reveal` (бухгалтер, администратор; правила `canRevealContacts`, `canSeeBankDetails` в `core/domain`); запись в `audit_log` — в той же транзакции, отказ — 403 без записи.
 - Ограничение аккаунта — `accounts.blocked_at/blocked_reason/blocked_by`, `POST …/block|unblock` только администратор, с аудитом. Это не блокировка входа пользователя (`users`, spec `staff-auth`): вход, оплата и обращения работают, услуги не останавливаются.
 - Маршруты с `@ActiveAccount()` (заказ VPS, выделенного сервера, доменов; показ пароля сервера) отвечают 403 `account_blocked`; проверка идёт раньше `@ApprovedAccount()`. Причину кабинет берёт из `/v1/auth/me` (`accounts[].blockedReason`) и показывает баннером.
+
+### Второй фактор (spec `two-factor`)
+- Шаг «Код» — сессия `mfa_pending` на 5 минут; истёкшая или неизвестная отвечает 401 `challenge_expired`. Поле одно: 6 цифр — код из приложения, иначе резервный код (`secondFactorKind`).
+- Код из приложения проверяет `acceptTotpStep` (окно ±1 шаг) в `core/domain`; принятый шаг пишется в `users.totp_last_step` условным `UPDATE`, поэтому тот же код второй раз не проходит.
+- Резервные коды — `backup_codes`, только HMAC (`blindIndex`); 10 штук выдаёт `totp/confirm` (клиент) и первое подключение сотрудника, перевыпуск — `POST …/backup-codes` с кодом из приложения. Использование — `UPDATE … WHERE used_at IS NULL`.
+- Telegram: `telegram_links` (chat id зашифрован, поиск — слепой индекс), одноразовые токены привязки `telegram_link_tokens` (SHA-256, 15 минут), коды входа `telegram_login_codes` (HMAC, 5 минут, 5 попыток, не чаще раза в минуту). Webhook `POST /v1/telegram/webhook` проверяет `X-Telegram-Bot-Api-Secret-Token` против `TELEGRAM_WEBHOOK_SECRET` и понимает только `/start <токен>`; регистрируется один раз командой `pnpm --filter @ayon/api telegram:webhook`.
+- Сброс администратором — `reset-totp { reason }` (правило `restrictReason`): одна транзакция очищает секрет и коды, закрывает сессии, пишет аудит с причиной и событие `two-factor-reset` → письмо пользователю. Привязка Telegram остаётся.
 
 ### Деньги
 - Только целые дирамы. Журнал `ledger_entries` только пополняется; баланс = сумма записей (расхождения ищет `BillingRepository.findBalanceMismatches`).
@@ -230,3 +241,4 @@ flowchart TB
 6. Внутри контейнера `localhost` — сам контейнер: адреса сервисов staging — по имени (`postgres`, `redis`, `api`, `s3`).
 7. multer отдаёт имя загруженного файла в latin1 — кириллица превращается в «кракозябры»; имя перекодирует `uploadedName()` в `support.service.ts`.
 8. В шаблоне drizzle `sql` без join колонка `${accounts.id}` выводится без имени таблицы: в коррелированном подзапросе она связывается с внутренней таблицей, и агрегаты молча становятся нулями. Внутри подзапроса пишите `"accounts"."id"`.
+9. Тест вводит `authenticator.generate(secret)` второй раз (после включения защиты или первого входа) и получает `totp_invalid` — это защита от повтора, а не ошибка. Берите код следующего шага: `totpCode(base32Decode(secret), totpStepAt(new Date()) + 1)` из `@ayon/domain`.
