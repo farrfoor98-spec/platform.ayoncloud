@@ -7,7 +7,7 @@ import { at, staffRoleLabel } from '@ayon/dictionary';
 import type { StaffRole } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
-import { BellIcon, BoxIcon, CheckIcon, ServerIcon, LogoutIcon, MapPinIcon, ReceiptIcon, TagIcon, UserIcon, UsersIcon } from '../_lib/icons';
+import { BellIcon, BoxIcon, ChatIcon, CheckIcon, ServerIcon, LogoutIcon, MapPinIcon, ReceiptIcon, TagIcon, UserIcon, UsersIcon } from '../_lib/icons';
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -30,6 +30,8 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   const groups: NavGroup[] = [
     { title: at('accountingMenu', LOCALE), items: [
       ...(provisions ? [{ href: '/provisioning', label: at('queueTitle', LOCALE), icon: <ServerIcon />, active: path === '/provisioning' }] : []),
+      // «Обращения» (change add-support-tickets) — тем же, кто выдаёт: engineer и admin
+      ...(provisions ? [{ href: '/tickets', label: at('ticketsTitle', LOCALE), icon: <ChatIcon />, active: path.startsWith('/tickets') }] : []),
       { href: '/orders', label: at('ordersTitle', LOCALE), icon: <BoxIcon />, active: path === '/orders' },
       { href: '/payments', label: at('paymentsTitle', LOCALE), icon: <ReceiptIcon />, active: path === '/payments' },
       { href: '/clients', label: at('clientsTitle', LOCALE), icon: <UsersIcon />, active: path === '/clients' },

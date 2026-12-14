@@ -32,12 +32,14 @@ export function createFetcher<M extends RouteMap>(routes: M, opts: { baseUrl: st
     const i = input as { params?: Record<string, string>; query?: Record<string, string>; body?: unknown };
     const path = pattern.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(String(i.params?.[k] ?? '')));
     const qs = i.query ? '?' + new URLSearchParams(i.query).toString() : '';
+    // Файл (multipart) уходит как есть: заголовок с границей ставит сам fetch.
+    const isForm = typeof FormData !== 'undefined' && i.body instanceof FormData;
     const res = await fetch(opts.baseUrl + path + qs, {
       method,
       credentials: 'include',
       signal: init.signal,
-      headers: { 'content-type': 'application/json', ...(opts.headers?.() ?? {}) },
-      body: i.body === undefined ? undefined : JSON.stringify(routes[route].body?.parse(i.body) ?? i.body),
+      headers: isForm ? { ...(opts.headers?.() ?? {}) } : { 'content-type': 'application/json', ...(opts.headers?.() ?? {}) },
+      body: i.body === undefined ? undefined : isForm ? (i.body as FormData) : JSON.stringify(routes[route].body?.parse(i.body) ?? i.body),
     });
     // 202/204 и пустое тело — undefined.
     const text = res.status === 204 ? '' : await res.text();

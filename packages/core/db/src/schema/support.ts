@@ -1,4 +1,5 @@
-import { pgTable, text, uuid, timestamp, jsonb, integer, index } from 'drizzle-orm/pg-core';
+import { pgTable, text, uuid, timestamp, jsonb, integer, index, boolean, pgSequence } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { id, timestamps } from './_common';
 import { accounts, users } from './accounts';
 import { services } from './orders';
@@ -32,23 +33,50 @@ export const dnsRecords = pgTable('dns_records', {
   ...timestamps,
 });
 
+/** Номер обращения «№311» (add-support-tickets). */
+export const ticketNumberSeq = pgSequence('ticket_number_seq', { startWith: 1 });
+
 export const tickets = pgTable('tickets', {
   id: id(),
+  number: integer('number').notNull().unique().default(sql`nextval('ticket_number_seq')`),
   accountId: uuid('account_id').notNull().references(() => accounts.id),
   serviceId: uuid('service_id').references(() => services.id),
+  /** Автор обращения — ему письма об ответе и автозакрытии. NULL — только ради расширяющей миграции: код пишет всегда. */
+  createdBy: uuid('created_by').references(() => users.id),
   subject: text('subject').notNull(),
   status: text('status', { enum: ['new', 'in_progress', 'waiting_client', 'resolved'] }).notNull().default('new'),
   assigneeId: uuid('assignee_id').references(() => users.id),
+  /** С какого сообщения клиента ждём ответа сотрудника; NULL — не ждём. */
+  waitingSince: timestamp('waiting_since', { withTimezone: true }),
+  /** Когда ушло напоминание «ждёт ответа» за текущее ожидание. */
+  overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }),
+  lastStaffReplyAt: timestamp('last_staff_reply_at', { withTimezone: true }),
+  resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   ...timestamps,
-});
+}, (t) => ({ byAccount: index('tickets_account_idx').on(t.accountId), byStatus: index('tickets_status_idx').on(t.status) }));
 
 export const ticketMessages = pgTable('ticket_messages', {
   id: id(),
   ticketId: uuid('ticket_id').notNull().references(() => tickets.id),
   authorId: uuid('author_id').notNull().references(() => users.id),
   body: text('body').notNull(),
+  /** Внутренняя заметка сотрудника: клиенту не отдаётся никогда (выборки клиента отсекают в запросе). */
+  isInternal: boolean('is_internal').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => ({ byTicket: index('ticket_messages_ticket_idx').on(t.ticketId) }));
+
+/** Вложение. message_id = NULL — загружено, но ещё не приложено к сообщению (очистка через 24 часа). */
+export const ticketAttachments = pgTable('ticket_attachments', {
+  id: id(),
+  messageId: uuid('message_id').references(() => ticketMessages.id),
+  uploadedBy: uuid('uploaded_by').notNull().references(() => users.id),
+  /** Ключ в хранилище: tickets/<uuid>, без имени файла клиента. */
+  storageKey: text('storage_key').notNull().unique(),
+  fileName: text('file_name').notNull(),
+  kind: text('kind', { enum: ['png', 'jpg', 'pdf', 'txt', 'log'] }).notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({ byMessage: index('ticket_attachments_message_idx').on(t.messageId) }));
 
 /** Кто что сделал: выдал доступ, подтвердил платёж, сменил статус региона. */
 export const auditLog = pgTable('audit_log', {

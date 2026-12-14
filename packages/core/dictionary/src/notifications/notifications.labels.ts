@@ -21,4 +21,8 @@ export const outboxEventKindLabel: Dict<OutboxEventKind> = {
   'domain-expiring': { ru: 'Домен скоро истекает', tg: 'Мӯҳлати домен ба зудӣ мегузарад', en: 'Domain expiring soon' },
   'domain-renewing': { ru: 'Домен продлевается', tg: 'Домен тамдид мешавад', en: 'Domain renewing' },
   'domain-registration-failed': { ru: 'Домен не зарегистрирован', tg: 'Домен сабт нашуд', en: 'Domain not registered' },
+  'ticket-created': { ru: 'Новое обращение', tg: 'Муроҷиати нав', en: 'New ticket' },
+  'ticket-replied': { ru: 'Ответ в обращении', tg: 'Ҷавоб дар муроҷиат', en: 'Ticket reply' },
+  'ticket-overdue': { ru: 'Обращение ждёт ответа', tg: 'Муроҷиат интизори ҷавоб аст', en: 'Ticket awaiting reply' },
+  'ticket-auto-closed': { ru: 'Обращение закрыто', tg: 'Муроҷиат баста шуд', en: 'Ticket closed' },
 };

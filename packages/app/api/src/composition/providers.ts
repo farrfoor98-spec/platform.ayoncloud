@@ -15,6 +15,7 @@ import { DevStaffChatGateway } from '@ayon/staff-chat-dev';
 import { TelegramStaffChatGateway } from '@ayon/staff-chat-telegram';
 import { DevDnsProvider } from '@ayon/dns-dev';
 import { PowerDnsProvider } from '@ayon/dns-powerdns';
+import { storageFromEnv } from '@ayon/lib-storage';
 
 function registry<T extends { id: string }>(kind: string, items: T[]) {
   const map = new Map(items.map((i) => [i.id, i]));
@@ -51,6 +52,8 @@ export function buildProviders(env: NodeJS.ProcessEnv = process.env) {
     staffChat: staffChat.get(env.STAFF_CHAT_PROVIDER ?? 'dev'),
     /** Зоны доменов: DNS_PROVIDER = dev (лог) | powerdns (change add-domain-ordering). */
     dns: dns.get(env.DNS_PROVIDER ?? 'dev'),
+    /** Вложения обращений: STORAGE_PROVIDER = disk (STORAGE_DIR) | s3 (change add-support-tickets). */
+    storage: storageFromEnv(env),
   };
 }
 export type Providers = ReturnType<typeof buildProviders>;

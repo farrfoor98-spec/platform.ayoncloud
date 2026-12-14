@@ -31,9 +31,10 @@
 
 7. **Тип файла — по сигнатуре** (`attachmentKind(head, size)` в `core/domain/src/support/attachment.rules.ts`): PNG `89 50 4E 47`, JPG `FF D8 FF`, PDF `%PDF-`; TXT и LOG — валидный UTF-8 без нулевых байтов в первых 8 КБ. Расширение имени не учитывается. Размер ограничивает multer (`limits.fileSize = 10 МБ`) → 413 `attachment_too_large`.
 
-8. **Хранилище — `lib/storage`** (новый пакет, один `index.ts`): интерфейс `FileStorage { put, get, delete }` и две реализации — `DiskStorage` (папка `STORAGE_DIR`, разработка и CI) и `S3Storage` (MinIO, `@aws-sdk/client-s3`, бакет `ticket-attachments`) для staging и production. Выбор — `STORAGE_PROVIDER` в корне композиции API. Ключ — `tickets/<uuid>`, исходное имя файла хранится только в строке `ticket_attachments`. *Альтернатива* — файлы в Postgres: раздувают базу и ежедневные копии.
+8. **Хранилище — `lib/storage`** (новый пакет, один `index.ts`): интерфейс `FileStorage { put, get, delete }` и две реализации — `DiskStorage` (папка `STORAGE_DIR`, разработка и CI) и `S3Storage` (любое S3-совместимое хранилище, `@aws-sdk/client-s3`, бакет `ticket-attachments`) для staging и production. Выбор — `STORAGE_PROVIDER` в корне композиции API. Ключ — `tickets/<uuid>`, исходное имя файла хранится только в строке `ticket_attachments`. *Альтернатива* — файлы в Postgres: раздувают базу и ежедневные копии.
+   S3-сервер в compose — SeaweedFS (`chrislusf/seaweedfs`, `weed server -s3`, ключ доступа из `S3_ACCESS_KEY`/`S3_SECRET_KEY`, скрипт запуска `infra/s3/entrypoint.sh`). Сначала я записал MinIO, но при реализации официальный образ `minio/minio` перестал скачиваться (Docker Hub и quay.io отказывают); замену на SeaweedFS выбрал владелец проекта. Код от этого не зависит: `S3Storage` работает с любым S3.
 
-9. **Скачивание — через API, а не прямая ссылка на MinIO.** `GET /v1/attachments/:id/url` проверяет доступ и возвращает `/v1/attachments/:id/download?exp=…&sig=…` (HMAC-SHA256 от `id` и `exp`, ключ выводится из `SESSION_SECRET` с меткой `attachment-url`), срок 10 минут. `download` проверяет подпись и срок (просрочено — 410 `attachment_link_expired`) и отдаёт файл потоком с `Content-Disposition: attachment`, `Content-Type` по распознанному формату и `X-Content-Type-Options: nosniff`. MinIO остаётся во внутренней сети compose, наружу не публикуется.
+9. **Скачивание — через API, а не прямая ссылка на S3.** `GET /v1/attachments/:id/url` проверяет доступ и возвращает `/v1/attachments/:id/download?exp=…&sig=…` (HMAC-SHA256 от `id` и `exp`, ключ выводится из `SESSION_SECRET` с меткой `attachment-url`), срок 10 минут. `download` проверяет подпись и срок (просрочено — 410 `attachment_link_expired`) и отдаёт файл потоком с `Content-Disposition: attachment`, `Content-Type` по распознанному формату и `X-Content-Type-Options: nosniff`. MinIO остаётся во внутренней сети compose, наружу не публикуется.
 
 10. **Автор у клиента.** Сотрудник показывается как первое слово `users.full_name` и должность из `staffRoleLabel` («Фаррух, инженер»); сам клиент — «Вы», другой участник аккаунта — его полное имя.
 
@@ -45,7 +46,7 @@
 
 | Что | Изменение |
 | -- | -- |
-| `tickets` | `number bigint unique` (из `ticket_number_seq`), `created_by uuid → users`, `waiting_since`, `resolved_at`, `last_staff_reply_at`, `overdue_notified_at` (timestamptz) |
+| `tickets` | `number integer unique` (из `ticket_number_seq`, как у счетов), `created_by uuid → users`, `waiting_since`, `resolved_at`, `last_staff_reply_at`, `overdue_notified_at` (timestamptz) |
 | `ticket_messages` | `is_internal boolean not null default false` |
 | `ticket_attachments` (новая) | `id`, `message_id → ticket_messages` (NULL до привязки), `uploaded_by → users`, `storage_key`, `file_name`, `kind` (`png`/`jpg`/`pdf`/`txt`/`log`), `size_bytes`, `created_at` |
 
@@ -56,7 +57,7 @@
 | Маршрут | Доступ | Ошибки |
 | -- | -- | -- |
 | `GET /v1/tickets` | клиент, свой аккаунт | — |
-| `POST /v1/tickets` `{ subject, text, serviceId?, attachmentIds[] }` | одобренный клиент | `validation_failed` 422 (поле), `service_not_found` 422, `attachment_invalid` 422 |
+| `POST /v1/tickets` `{ subject, text, serviceId?, attachmentIds[] }` | одобренный клиент | `validation_failed` 422 (поле), `ticket_service_invalid` 422, `attachment_invalid` 422 |
 | `GET /v1/tickets/:number` | клиент, свой аккаунт | `ticket_not_found` 404 |
 | `POST /v1/tickets/:number/messages` `{ text, attachmentIds[] }` | клиент, свой аккаунт | `ticket_not_found` 404, `ticket_closed` 409, `attachment_invalid` 422 |
 | `POST /v1/attachments` (multipart `file`) | клиент, engineer, admin | `attachment_too_large` 413, `attachment_type` 422 |
@@ -99,8 +100,8 @@
 ## Migration Plan
 
 1. `pnpm db:generate` → миграция `0010` только добавляет; `EXPECTED_SCHEMA_VERSION` + 1.
-2. Staging: сервис `minio` в `infra/staging/compose.yml` (том, внутренняя сеть, без порта наружу), бакет создаётся при старте API, если его нет; переменные `STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` в `staging.env.example`.
-3. Откат: старая версия кода новые колонки и таблицу не читает; файлы в MinIO остаются.
+2. Staging: сервис `s3` (SeaweedFS) в `infra/staging/compose.yml` (том, внутренняя сеть, без порта наружу), бакет создаётся при старте API, если его нет; переменные `STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` в `staging.env.example`.
+3. Откат: старая версия кода новые колонки и таблицу не читает; файлы в S3 остаются.
 
 ## Open Questions
 

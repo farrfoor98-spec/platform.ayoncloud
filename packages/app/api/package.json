@@ -19,6 +19,7 @@
     "@ayon/lib-errors": "workspace:*",
     "@ayon/lib-field-crypto": "workspace:*",
     "@ayon/lib-logger": "workspace:*",
+    "@ayon/lib-storage": "workspace:*",
     "@ayon/payment-manual-invoice": "workspace:*",
     "@ayon/provisioner-manual": "workspace:*",
     "@ayon/provisioner-proxmox": "workspace:*",

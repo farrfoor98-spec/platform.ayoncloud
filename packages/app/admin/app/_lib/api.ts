@@ -4,7 +4,8 @@ import { apiError, createAyonClient } from '@ayon/sdk';
 import { authError } from '@ayon/dictionary';
 import type { Locale } from '@ayon/types';
 
-export const ayon = createAyonClient({ baseUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000' });
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const ayon = createAyonClient({ baseUrl: API_URL });
 export const LOCALE: Locale = 'ru';
 
 /** Текст ошибки формы и ошибки по полям — из словаря по коду API. */

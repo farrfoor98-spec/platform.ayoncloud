@@ -12,6 +12,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { HealthModule } from './modules/health/health.module';
 import { AccountsModule } from './modules/accounts/accounts.module';
 import { DomainsModule } from './modules/domains/domains.module';
+import { SupportModule } from './modules/support/support.module';
 
-@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, HealthModule] })
+@Module({ imports: [CoreModule, ProvisioningModule, AuthModule, ModerationModule, RegionsModule, CatalogModule, OrdersModule, BillingModule, ServicesModule, NotificationsModule, AccountsModule, DomainsModule, SupportModule, HealthModule] })
 export class AppModule {}
