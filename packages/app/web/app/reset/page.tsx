@@ -29,13 +29,13 @@ export default function ResetPage() {
     } finally { setBusy(false); }
   }
 
-  const back = <Link href="/login" className="font-medium text-brand">{at('back', LOCALE)}</Link>;
+  const back = <Link href="/login" className="font-medium text-brand underline underline-offset-4">{at('back', LOCALE)}</Link>;
   return (
     <AuthFrame title={at('resetTitle', LOCALE)} aside={at('resetLead', LOCALE)}>
       {done ? (
         <>
           <Callout tone="ok">{at('passwordChanged', LOCALE)}</Callout>
-          <Link href="/login" className="font-medium text-brand">{at('signIn', LOCALE)}</Link>
+          <Link href="/login" className="font-medium text-brand underline underline-offset-4">{at('signIn', LOCALE)}</Link>
         </>
       ) : !verified ? (
         <>

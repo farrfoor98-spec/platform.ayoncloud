@@ -65,9 +65,9 @@ export function ServicesTable({ items }: { items: ServiceItem[] }) {
       <tbody>
         {items.map((s) => (
           <Tr key={s.id}>
-            <Td><Link href={`/servers/${s.id}`} className="font-semibold text-brand hover:underline">{s.name}</Link></Td>
+            <Td><Link href={`/servers/${s.id}`} className="whitespace-nowrap font-semibold text-brand hover:underline">{s.name}</Link></Td>
             <Td>{kindLabel(s.kind)}</Td>
-            <Td>{s.plan.name}<span className="block text-sm text-muted">{specsText(s.plan)}</span></Td>
+            <Td>{s.plan.name}<span className="block whitespace-nowrap text-sm text-muted">{specsText(s.plan)}</span></Td>
             <Td>{s.region?.name ?? '—'}</Td>
             <Td><StatusPill kind="service" status={clientStatus(s.status)} locale={LOCALE} /></Td>
             <Td>{s.ipv4 ? <CodeLine code={s.ipv4} /> : '—'}</Td>
@@ -83,7 +83,7 @@ export function AttentionList({ items }: { items: ServiceItem[] }) {
   return (
     <div className="flex flex-col gap-3">
       {items.map((s) => (
-        <Link key={s.id} href={`/servers/${s.id}`} className="flex flex-col gap-3 rounded-lg bg-surface p-4 hover:shadow-raised">
+        <Link key={s.id} href={`/servers/${s.id}`} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 hover:shadow-raised">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-ink">{s.name}<span className="block text-sm font-normal text-muted">{at('serverOrderLine', LOCALE, { n: String(s.progress?.orderNumber ?? ''), plan: s.plan.name })}</span></span>
             <StatusPill kind="service" status={clientStatus(s.status)} locale={LOCALE} />

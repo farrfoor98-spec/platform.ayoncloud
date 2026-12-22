@@ -17,8 +17,8 @@ export function Dialog({ trigger, title, description, children, footer, open, on
       {trigger && <RD.Trigger asChild>{trigger}</RD.Trigger>}
       <RD.Portal>
         <RD.Overlay className="fixed inset-0 z-40 bg-ink/40" />
-        <RD.Content className="fixed left-1/2 top-1/2 z-50 flex w-[min(92vw,480px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl bg-surface p-6 shadow-raised">
-          <RD.Title className="text-xl font-semibold text-ink">{title}</RD.Title>
+        <RD.Content className="fixed left-1/2 top-1/2 z-50 flex w-[min(92vw,480px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl border border-line bg-surface p-6 shadow-overlay">
+          <RD.Title className="text-lg font-semibold text-ink">{title}</RD.Title>
           {description && <RD.Description className="text-base text-muted">{description}</RD.Description>}
           {children}
           {footer && <div className="flex flex-wrap justify-end gap-2">{footer}</div>}
@@ -39,7 +39,7 @@ export function Menu({ trigger, label, children, align = 'start' }: { trigger: R
       <RM.Trigger asChild>{trigger}</RM.Trigger>
       <RM.Portal>
         <RM.Content aria-label={label} align={align} sideOffset={6}
-          className="z-50 flex min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-[min(92vw,320px)] flex-col rounded-lg border border-line bg-surface p-1 shadow-raised">
+          className="z-50 flex min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-[min(92vw,320px)] flex-col rounded-lg border border-line bg-surface p-1 shadow-overlay">
           {children}
         </RM.Content>
       </RM.Portal>
@@ -51,7 +51,7 @@ export function Menu({ trigger, label, children, align = 'start' }: { trigger: R
 export function MenuItem({ onSelect, selected, children }: { onSelect: () => void; selected?: boolean; children: ReactNode }) {
   return (
     <RM.Item onSelect={onSelect} aria-current={selected || undefined}
-      className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1.5 text-base text-body outline-none data-[highlighted]:bg-subtle">
+      className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-base text-ink outline-none data-[highlighted]:bg-subtle">
       <span aria-hidden className="w-4 shrink-0 text-brand">{selected ? '✓' : ''}</span>
       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">{children}</span>
     </RM.Item>

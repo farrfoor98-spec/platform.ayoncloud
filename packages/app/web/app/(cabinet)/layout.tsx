@@ -83,7 +83,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
               { title: at('settingsMenu', LOCALE), items: [{ href: '/profile', label: at('profileTitle', LOCALE), icon: <UserIcon />, active: path === '/profile' }] },
             ]}
             sidebarFooter={
-              <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base text-body hover:bg-surface">
+              <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-sm px-2 text-base text-ink transition-colors hover:bg-subtle">
                 <LogoutIcon />{at('logout', LOCALE)}
               </button>
             }
@@ -91,7 +91,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
             {/* key: при смене аккаунта страница монтируется заново и заново загружает свои данные. */}
             <div key={accountId} className="flex min-w-0 flex-1 flex-col">
               {account?.blockedReason != null && (
-                <div className="w-full max-w-[1400px] px-4 pt-6 md:px-8">
+                <div className="w-full max-w-[1400px] px-4 pt-6 md:px-6">
                   <Callout tone="bad">{at('restrictedBanner', LOCALE, { reason: account.blockedReason })}</Callout>
                 </div>
               )}

@@ -17,7 +17,7 @@ const dotClass: Record<Tone, string> = { ok: 'bg-ok-dot', work: 'bg-work-dot', w
 /** Метка: цвет + точка + текст. Цвет никогда не единственный носитель смысла. */
 export function Badge({ tone = 'mute', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold', toneClass[tone], className)}>
+    <span className={cn('inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-sm px-2 text-xs font-medium', toneClass[tone], className)}>
       <span aria-hidden className={cn('size-1.5 rounded-full', dotClass[tone])} />
       {children}
     </span>

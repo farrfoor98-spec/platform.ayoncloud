@@ -27,7 +27,7 @@ function DomainAttention({ domain: d }: { domain: DomainItem }) {
     ? at('domainExpiredLine', LOCALE, { domain: d.fqdn })
     : at('domainExpiresInDays', LOCALE, { domain: d.fqdn, n: String(Math.max(daysLeft(d.expiresAt), 0)) });
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
       <span className="flex min-w-0 flex-col gap-1">
         <span className="break-all font-semibold text-ink">{line}</span>
         <DomainStatusBadge status={d.status} />

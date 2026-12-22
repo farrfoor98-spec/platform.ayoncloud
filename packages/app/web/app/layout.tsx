@@ -1,6 +1,7 @@
-import '@fontsource/golos-text/400.css';
-import '@fontsource/golos-text/500.css';
-import '@fontsource/golos-text/600.css';
+import '@fontsource/geist/400.css';
+import '@fontsource/geist/500.css';
+import '@fontsource/geist/600.css';
+import '@fontsource/geist-mono/400.css';
 import './globals.css';
 import type { ReactNode } from 'react';
 import { loadMapRegions } from './_lib/regions';

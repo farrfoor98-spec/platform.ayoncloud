@@ -11,7 +11,7 @@ export function WizardFooter({ step, total, onBack, onNext, nextLabel, nextDisab
 }) {
   const locale = useLocale();
   return (
-    <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-surface px-4 py-3 md:px-8">
+    <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-surface px-4 py-3 md:px-6">
       {step > 1 && onBack ? <Button variant="secondary" size="sm" onClick={onBack}>{t('back', locale)}</Button> : <span className="w-0" />}
       <div className="flex flex-1 items-center justify-center gap-2.5 text-sm text-muted">
         <span aria-hidden className="flex gap-1">

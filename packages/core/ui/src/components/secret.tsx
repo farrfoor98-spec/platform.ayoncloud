@@ -42,9 +42,9 @@ export function CodeLine({ code }: { code: string }) {
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-2 rounded-md bg-navy py-1.5 pl-3.5 pr-1.5 text-white">
+    <div className="flex items-center gap-2 rounded-md border border-line bg-subtle py-1 pl-3 pr-1 text-ink">
       <code className="flex-1 overflow-x-auto whitespace-nowrap font-mono text-base">{code}</code>
-      <button type="button" onClick={async () => setCopied(await copyText(code))} className="h-10 shrink-0 rounded-md border border-white/25 px-3 text-sm hover:bg-white/10">
+      <button type="button" onClick={async () => setCopied(await copyText(code))} className="h-10 shrink-0 rounded-sm px-3 text-sm font-medium transition-colors hover:bg-line">
         <span aria-live="polite">{copied ? t('copied', locale) : t('copy', locale)}</span>
       </button>
     </div>

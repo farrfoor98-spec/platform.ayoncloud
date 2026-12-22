@@ -1,12 +1,14 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 
-/** Секция: серая подложка, заголовок и белое содержимое (Panel) внутри. */
+/**
+ * Секция: белая карточка с рамкой. Panel и Table внутри — без своей рамки, от края до края; остальное содержимое — с отступом.
+ */
 export function Section({ title, description, actions, children, className }: { title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('flex flex-col rounded-xl border border-line bg-subtle p-1.5', className)}>
+    <section className={cn('flex flex-col overflow-hidden rounded-xl border border-line bg-surface', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-end gap-3 px-3.5 pb-3.5 pt-3">
+        <header className="flex flex-wrap items-center gap-3 px-5 py-4">
           <div className="flex min-w-60 flex-1 flex-col gap-1">
             {title && <h2 className="text-lg font-semibold text-ink">{title}</h2>}
             {description && <p className="text-base text-muted">{description}</p>}
@@ -14,13 +16,22 @@ export function Section({ title, description, actions, children, className }: { 
           {actions}
         </header>
       )}
-      {children}
+      <div className={cn(
+        'flex flex-1 flex-col [&>*:not([data-slot])]:mx-5 [&>*:not([data-slot])]:mb-5',
+        '[&>[data-slot=panel]]:rounded-none [&>[data-slot=panel]]:border-0 [&>[data-slot=panel]]:p-5',
+        '[&>[data-slot=table]]:rounded-none [&>[data-slot=table]]:border-0',
+        title || actions
+          ? '[&>[data-slot=panel]]:pt-0 [&>[data-slot=table]]:border-t'
+          : '[&>*:first-child:not([data-slot])]:mt-5',
+      )}>
+        {children}
+      </div>
     </section>
   );
 }
 
 export function Panel({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col gap-3.5 rounded-lg border border-line bg-surface p-4.5', className)} {...p} />;
+  return <div data-slot="panel" className={cn('flex flex-col gap-3.5 rounded-xl border border-line bg-surface p-5', className)} {...p} />;
 }
 
 /** Строка «название — значение» для блоков сведений. */

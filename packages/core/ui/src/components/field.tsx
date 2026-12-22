@@ -1,10 +1,10 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, cloneElement, isValidElement, type ReactElement } from 'react';
 import { cn } from '../lib/cn.js';
 
-const control = 'w-full rounded-md border border-field bg-surface px-3 text-md text-ink placeholder:text-faint focus-visible:border-brand focus-visible:shadow-focus focus-visible:outline-none disabled:bg-subtle disabled:text-muted aria-[invalid=true]:border-bad-ink';
+const control = 'w-full rounded-md border border-field bg-surface px-3 text-base text-ink placeholder:text-faint focus-visible:border-brand focus-visible:shadow-focus focus-visible:outline-none disabled:bg-subtle disabled:text-muted aria-[invalid=true]:border-bad-ink';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} className={cn(control, 'h-11', className)} {...p} />;
+  return <input ref={ref} className={cn(control, 'h-10', className)} {...p} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
@@ -12,7 +12,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, children, ...p }, ref) {
-  return <select ref={ref} className={cn(control, 'h-11 pr-8', className)} {...p}>{children}</select>;
+  return <select ref={ref} className={cn(control, 'h-10 pr-8', className)} {...p}>{children}</select>;
 });
 
 export const Checkbox = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: ReactNode }>(function Checkbox({ className, label, ...p }, ref) {
@@ -43,7 +43,7 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
     : children;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-base font-medium text-body">{label}</label>
+      <label htmlFor={id} className="text-base font-medium text-ink">{label}</label>
       {control}
       {hint && !error && <p id={hintId} className="text-sm text-muted">{hint}</p>}
       {error && <p id={errId} className="text-sm font-medium text-bad-ink">{error}</p>}

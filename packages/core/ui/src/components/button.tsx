@@ -8,15 +8,15 @@ export const buttonClasses = cva(
     variants: {
       variant: {
         primary: 'bg-brand text-white hover:bg-brand-hover',
-        secondary: 'border border-line-strong bg-surface text-body hover:bg-subtle',
-        ghost: 'text-body hover:bg-subtle',
+        secondary: 'border border-line-strong bg-surface text-ink hover:bg-subtle',
+        ghost: 'text-ink hover:bg-subtle',
         danger: 'bg-bad-ink text-white hover:bg-bad-ink/90',
         accent: 'bg-apricot text-ink hover:bg-apricot/85',
       },
       size: {
         sm: 'h-10 px-3 text-base',
-        md: 'h-11 px-4 text-base',
-        lg: 'h-12 px-5 text-md',
+        md: 'h-10 px-4 text-base',
+        lg: 'h-11 px-5 text-base',
         icon: 'size-10',
       },
       full: { true: 'w-full' },

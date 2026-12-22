@@ -53,7 +53,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
           account={<AccountSwitcher name={me.fullName} subtitle={at('staffTeam', LOCALE, { role })} initial={me.fullName.slice(0, 1).toUpperCase()} />}
           groups={groups}
           sidebarFooter={
-            <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base text-body hover:bg-surface">
+            <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-sm px-2 text-base text-ink transition-colors hover:bg-subtle">
               <LogoutIcon />{at('logout', LOCALE)}
             </button>
           }

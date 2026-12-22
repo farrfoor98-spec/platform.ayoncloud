@@ -1,13 +1,13 @@
 /**
- * Общий макет письма (design add-notifications, решение 5): шапка с названием, белая карточка на фоне page, кнопка brand.
+ * Общий макет письма (design add-notifications, решение 5): шапка с названием, белая карточка на сером фоне (subtle), кнопка brand.
  * Цвета — значения токенов из core/ui/src/styles/tokens.css, инлайн-стилями (почтовые клиенты не читают CSS-переменные).
  * HTML и текстовая версия собираются из одних и тех же абзацев и ссылок (spec → Email format).
  */
 import type { Locale } from '@ayon/types';
 import { mt } from '@ayon/dictionary';
 
-const C = { page: '#eef0f4', surface: '#ffffff', line: '#eceef2', ink: '#101828', body: '#344054', muted: '#5f6b7d', brand: '#1d3f8f' };
-const FONT = "'Golos Text', 'Segoe UI', Arial, sans-serif";
+const C = { page: '#f5f5f5', surface: '#ffffff', line: '#e5e5e5', ink: '#0a0a0a', body: '#404040', muted: '#6b6b6b', brand: '#171717' };
+const FONT = "Geist, 'Segoe UI', Arial, sans-serif";
 export const SUBJECT_MAX = 60;
 
 export interface RenderedMail { subject: string; html: string; text: string }

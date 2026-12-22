@@ -123,7 +123,7 @@ export default function LoginPage() {
   return (
     <AuthFrame
       title={at('loginTitle', LOCALE)}
-      aside={<>{at('noAccount', LOCALE)} <Link href="/register" className="font-medium text-brand">{at('register', LOCALE)}</Link></>}
+      aside={<>{at('noAccount', LOCALE)} <Link href="/register" className="font-medium text-brand underline underline-offset-4">{at('register', LOCALE)}</Link></>}
     >
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {notice && <Callout tone={notice.tone}>{notice.text}</Callout>}
@@ -136,7 +136,7 @@ export default function LoginPage() {
         </Field>
         <div className="flex items-center justify-between gap-3">
           <Checkbox label={at('rememberDevice', LOCALE)} checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          <Link href="/reset" className="text-base font-medium text-brand">{at('forgotPassword', LOCALE)}</Link>
+          <Link href="/reset" className="text-base font-medium text-brand underline underline-offset-4">{at('forgotPassword', LOCALE)}</Link>
         </div>
         <Button type="submit" full size="lg" loading={busy} disabled={!login || !password}>{busy ? at('signingIn', LOCALE) : at('signIn', LOCALE)}</Button>
         <Button type="button" variant="secondary" full disabled={busy || !login} onClick={requestTelegram}>{at('telegramGetCode', LOCALE)}</Button>

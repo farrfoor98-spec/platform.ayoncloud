@@ -17,9 +17,9 @@ const REGIONS: MapRegion[] = [
 ];
 
 const SWATCHES: [string, string][] = [
-  ['page', 'Фон страницы'], ['subtle', 'Подложка секций'], ['line', 'Разделители'], ['field', 'Рамки полей'],
-  ['ink', 'Текст'], ['body', 'Подписи'], ['muted', 'Второстепенный'], ['brand', 'Лазурит'], ['brand-soft', 'Выбранное'],
-  ['sky', 'Небо'], ['apricot', 'Абрикос'], ['navy', 'Ночь'],
+  ['page', 'Фон страницы'], ['sidebar', 'Сайдбар'], ['subtle', 'Подложка'], ['line', 'Разделители'], ['field', 'Рамки полей'],
+  ['ink', 'Текст'], ['body', 'Подписи'], ['muted', 'Второстепенный'], ['brand', 'Действия'], ['brand-soft', 'Выбранное'],
+  ['sky', 'Небо'], ['apricot', 'Абрикос'], ['navy', 'Тёмные панели'],
 ];
 
 function Demo({ title, children }: { title: string; children: ReactNode }) {
@@ -82,7 +82,7 @@ export function Showcase() {
               <div className="flex flex-col gap-1 border-t border-line pt-4">
                 <span className="text-3xl font-semibold tracking-tight">Серверы в Душанбе</span>
                 <span className="text-xl font-semibold">Сервер барои кор · Ҳолати хидмат</span>
-                <span className="text-md text-body">Golos Text поддерживает таджикские ҳ ӯ ӣ қ ҷ ғ без подмены шрифта.</span>
+                <span className="text-md text-body">Geist поддерживает таджикские ҳ ӯ ӣ қ ҷ ғ без подмены шрифта.</span>
               </div>
             </Panel>
           </Section>
@@ -155,7 +155,7 @@ export function Showcase() {
           </Section>
 
           <Section title="Шаблоны" description="Карта регионов, ход заказа, таблица, сообщения.">
-            <div id="patterns" className="grid gap-1.5 lg:grid-cols-[1.1fr_1fr]">
+            <div id="patterns" className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
               <Panel className="items-center"><RegionMap regions={REGIONS} width={420} locale={locale} /></Panel>
               <Panel>
                 <h3 className="text-md font-semibold">Заказ №1042</h3>
@@ -166,7 +166,7 @@ export function Showcase() {
                 <Callout tone="info" title="Сервер готовит инженер">Обычно это занимает до двух часов в рабочее время. Пароль придёт сюда и на почту.</Callout>
               </Panel>
             </div>
-            <div className="mt-1.5 flex flex-col gap-1.5">
+            <div className="flex flex-col gap-4">
               <Table aria-label="Счета">
                 <thead><tr><Th>Счёт</Th><Th>Дата</Th><Th>Услуга</Th><Th className="text-right">Сумма</Th><Th>Статус</Th></tr></thead>
                 <tbody>
