@@ -1,10 +1,11 @@
 'use client';
 import { useState, type ReactNode } from 'react';
+import { at } from '@ayon/dictionary';
 import type { Locale } from '@ayon/types';
 import {
   AccountSwitcher, AppShell, Badge, Breadcrumbs, Button, Callout, Checkbox, CodeLine, DataRow, Dialog, DocumentField, EmptyState,
   Field, Input, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, MenuSeparator, Meter, Money, OrderProgress, PageBody, PageHeader, Panel, RadioCardGroup, RegionMap,
-  Section, SecretField, SegmentedControl, Select, StatusPill, Switch, Table, Tabs, Td, Textarea, Th, Tooltip, Tr,
+  Section, SecretField, SegmentedControl, Select, StatusPill, Switch, Table, Tabs, Td, Textarea, Th, ThemeSwitch, Tooltip, Tr,
   WizardFooter, buttonClasses, type MapRegion,
 } from '@ayon/ui';
 import logo from '../_assets/ayon-cloud.png';
@@ -20,7 +21,7 @@ const REGIONS: MapRegion[] = [
 
 const SWATCHES: [string, string][] = [
   ['subtle', 'Подложка секций'], ['line', 'Разделители'], ['field', 'Рамки полей'],
-  ['ink', 'Текст'], ['body', 'Подписи'], ['muted', 'Второстепенный'], ['brand', 'Синий'], ['brand-hover', 'Синий под курсором'], ['brand-soft', 'Выбранное'],
+  ['ink', 'Текст'], ['body', 'Подписи'], ['muted', 'Второстепенный'], ['brand', 'Синий'], ['brand-fill', 'Заливка кнопок'], ['brand-fill-hover', 'Заливка под курсором'], ['brand-soft', 'Выбранное'],
   ['sky', 'Голубой'], ['avatar', 'Кружок аккаунта'], ['apricot', 'Предупреждение'], ['navy', 'Код и подсказки'],
 ];
 
@@ -44,6 +45,7 @@ export function Showcase() {
     <LocaleProvider locale={locale}>
       <AppShell
         brand={<Logo src={logo.src} label="AYON cloud" />}
+        footer={<ThemeSwitch label={at('darkTheme', locale)} />}
         account={
           <Menu label="Аккаунты" side="top" trigger={<AccountSwitcher name="ITFORCE" subtitle="Компания · 3 сотрудника" initial="I" />}>
             <MenuHeader title="Алишер Рахимов" subtitle="alisher@pamir-trade.tj" />

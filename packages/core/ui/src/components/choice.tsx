@@ -34,7 +34,7 @@ export function SegmentedControl({ label, items, value, onValueChange }: { label
     <RG.Root aria-label={label} value={value} onValueChange={onValueChange} className="inline-flex flex-wrap gap-1.5">
       {items.map((it) => (
         <RG.Item key={it.value} value={it.value}
-          className="h-10 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-body data-[state=checked]:border-brand data-[state=checked]:bg-brand data-[state=checked]:text-white">
+          className="h-10 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-body data-[state=checked]:border-brand-fill data-[state=checked]:bg-brand-fill data-[state=checked]:text-white">
           {it.label}
         </RG.Item>
       ))}

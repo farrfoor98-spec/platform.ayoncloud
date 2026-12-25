@@ -15,7 +15,7 @@ export function WizardFooter({ step, total, onBack, onNext, nextLabel, nextDisab
       {step > 1 && onBack ? <Button variant="secondary" onClick={onBack}>{t('back', locale)}</Button> : <span className="w-0" />}
       <div className="flex flex-1 items-center justify-center gap-2.5 text-sm text-muted">
         <span aria-hidden className="flex gap-1">
-          {Array.from({ length: total }, (_, i) => <span key={i} className={cn('h-1 w-5 rounded-full', i < step ? 'bg-brand' : 'bg-line')} />)}
+          {Array.from({ length: total }, (_, i) => <span key={i} className={cn('h-1 w-5 rounded-full', i < step ? 'bg-brand-fill' : 'bg-line')} />)}
         </span>
         <span aria-live="polite">{t('stepOf', locale, { n: step, m: total })}</span>
       </div>
@@ -34,7 +34,7 @@ export function OrderProgress({ steps, current, progress = 0.5 }: { steps: React
         return (
           <li key={i} aria-current={now ? 'step' : undefined} className={cn('flex flex-col gap-1.5 text-xs', now ? 'font-semibold text-ink' : 'text-muted')}>
             <span className="h-1 overflow-hidden rounded-full bg-line">
-              <span className={cn('block h-full', done ? 'bg-brand' : 'bg-sky')} style={{ width: done ? '100%' : now ? `${Math.round(progress * 100)}%` : '0%' }} />
+              <span className={cn('block h-full', done ? 'bg-brand-fill' : 'bg-sky')} style={{ width: done ? '100%' : now ? `${Math.round(progress * 100)}%` : '0%' }} />
             </span>
             {s}
           </li>

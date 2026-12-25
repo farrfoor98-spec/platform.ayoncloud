@@ -14,8 +14,8 @@ const noteOf = (r: MapRegion) => (r.status === 'build' || r.status === 'plan') &
 
 const Rosette = ({ size }: { size: number }) => (
   <span aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size, height: size, background: 'repeating-conic-gradient(var(--color-rosette) 0 22.5deg, var(--color-rosette-alt) 22.5deg 45deg)' }}>
-    <span className="absolute rounded-full bg-white" style={{ inset: size * 0.18 }} />
-    <span className="absolute rounded-full bg-brand" style={{ inset: size * 0.3 }} />
+    <span className="absolute rounded-full bg-surface" style={{ inset: size * 0.18 }} />
+    <span className="absolute rounded-full bg-brand-fill" style={{ inset: size * 0.3 }} />
     <span className="absolute rounded-full bg-rosette-alt" style={{ inset: size * 0.41 }} />
   </span>
 );
@@ -42,9 +42,9 @@ export function RegionMap({ regions, width = 360, locale = 'ru', legend = true, 
           return (
             <span key={r.id} className="absolute" style={at(p)}>
               {r.status === 'live' && <Rosette size={rosette} />}
-              {r.status === 'build' && <span className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-brand bg-white" />}
-              {r.status === 'plan' && <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-faint bg-white" />}
-              <span className={cn('absolute flex -translate-y-1/2 flex-col whitespace-nowrap rounded-sm border border-line bg-white px-1.5 py-0.5 text-xs font-semibold text-ink', left ? 'right-3 items-end' : 'left-3')}
+              {r.status === 'build' && <span className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-brand bg-surface" />}
+              {r.status === 'plan' && <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-faint bg-surface" />}
+              <span className={cn('absolute flex -translate-y-1/2 flex-col whitespace-nowrap rounded-sm border border-line bg-surface px-1.5 py-0.5 text-xs font-semibold text-ink', left ? 'right-3 items-end' : 'left-3')}
                 style={left ? undefined : { left: r.status === 'live' ? rosette / 2 + 4 : 12 }}>
                 {r.name}
                 {noteOf(r) && <span className="font-normal text-muted">{noteOf(r)}</span>}

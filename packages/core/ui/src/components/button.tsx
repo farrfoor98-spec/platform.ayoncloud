@@ -7,10 +7,10 @@ export const buttonClasses = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-brand font-semibold text-white hover:bg-brand-hover',
+        primary: 'bg-brand-fill font-semibold text-white hover:bg-brand-fill-hover',
         secondary: 'border border-line-strong bg-surface text-body hover:bg-subtle',
         ghost: 'text-body hover:bg-subtle',
-        danger: 'bg-bad-ink text-white hover:bg-bad-ink/90',
+        danger: 'bg-bad-fill text-white hover:bg-bad-fill/90',
       },
       size: {
         sm: 'h-10 px-3 text-base',

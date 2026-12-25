@@ -1,7 +1,7 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, cloneElement, isValidElement, type ReactElement } from 'react';
 import { cn } from '../lib/cn.js';
 
-const control = 'w-full rounded-md border border-field bg-surface px-3 text-md text-ink placeholder:text-faint focus-visible:border-brand focus-visible:shadow-focus focus-visible:outline-none disabled:bg-subtle disabled:text-muted aria-[invalid=true]:border-bad-ink';
+const control = 'w-full rounded-md border border-field bg-surface px-3 text-md text-ink placeholder:text-muted focus-visible:border-brand focus-visible:shadow-focus focus-visible:outline-none disabled:bg-subtle disabled:text-muted aria-[invalid=true]:border-bad-ink';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(control, 'h-11', className)} {...p} />;

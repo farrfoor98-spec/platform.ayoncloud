@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { AccountSwitcher, AppShell, LinkProvider, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, type NavGroup } from '@ayon/ui';
+import { AccountSwitcher, AppShell, LinkProvider, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, ThemeSwitch, type NavGroup } from '@ayon/ui';
 import { at, staffRoleLabel } from '@ayon/dictionary';
 import type { StaffRole } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../_lib/api';
@@ -53,6 +53,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
       <MeContext.Provider value={me}>
         <AppShell
           brand={<Logo src={logo.src} label={at('brand', LOCALE)} badge={at('adminBadge', LOCALE)} />}
+          footer={<ThemeSwitch label={at('darkTheme', LOCALE)} />}
           account={
             <Menu label={at('accountMenu', LOCALE)} side="top" trigger={
               <AccountSwitcher name={me.fullName} subtitle={at('staffTeam', LOCALE, { role })} initial={me.fullName.slice(0, 1).toUpperCase()} />

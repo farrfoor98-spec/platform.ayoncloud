@@ -31,7 +31,7 @@ export default function ClientsPage() {
       <Section>
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(q); }} className="flex max-w-xl gap-2 px-2 pb-3 pt-2" role="search">
         <Input aria-label={at('searchClients', LOCALE)} placeholder={at('searchClients', LOCALE)} value={q} onChange={(e) => setQ(e.target.value)} />
-        <Button type="submit" loading={busy}>{at('search', LOCALE)}</Button>
+        <Button type="submit" size="lg" loading={busy}>{at('search', LOCALE)}</Button>
       </form>
       {error && <Callout tone="bad">{error}</Callout>}
       {!rows && !error && <Panel><div className="flex flex-col gap-3" aria-hidden>{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-md bg-subtle" />)}</div></Panel>}

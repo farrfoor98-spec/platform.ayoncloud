@@ -33,7 +33,7 @@ export default function PaymentsPage() {
       <Section>
       <form onSubmit={search} className="flex max-w-xl gap-2 px-2 pb-3 pt-2" role="search">
         <Input aria-label={at('searchInvoices', LOCALE)} placeholder={at('searchInvoices', LOCALE)} value={input} onChange={(e) => setInput(e.target.value)} />
-        <Button type="submit" loading={list.busy}>{at('search', LOCALE)}</Button>
+        <Button type="submit" size="lg" loading={list.busy}>{at('search', LOCALE)}</Button>
       </form>
       {notice && <Callout tone={notice.tone}>{notice.text}</Callout>}
       {list.error && <Callout tone="bad">{list.error}</Callout>}

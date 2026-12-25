@@ -23,7 +23,7 @@ function NavLink({ item, nested }: { item: NavItem; nested?: boolean }) {
   );
 }
 
-function SidebarBody({ brand, account, groups }: { brand?: ReactNode; account?: ReactNode; groups: NavGroup[] }) {
+function SidebarBody({ brand, footer, account, groups }: { brand?: ReactNode; footer?: ReactNode; account?: ReactNode; groups: NavGroup[] }) {
   return (
     <div className="flex min-h-full flex-col gap-5 px-3 py-4">
       {brand && <div className="flex min-h-9 items-center px-2.5">{brand}</div>}
@@ -38,7 +38,7 @@ function SidebarBody({ brand, account, groups }: { brand?: ReactNode; account?: 
           ))}
         </nav>
       ))}
-      {account && <div className="mt-auto">{account}</div>}
+      {(footer || account) && <div className="mt-auto flex flex-col gap-2">{footer}{account}</div>}
     </div>
   );
 }
@@ -47,8 +47,9 @@ function SidebarBody({ brand, account, groups }: { brand?: ReactNode; account?: 
  * Каркас приложения на всё окно: слева закреплённый сайдбар (логотип, меню, аккаунт внизу), справа содержимое.
  * На узком экране сверху полоса с логотипом, сайдбар уходит в выдвижное меню.
  */
-export function AppShell({ account, groups, children, brand }: {
-  account?: ReactNode; groups: NavGroup[]; children: ReactNode; brand?: ReactNode;
+export function AppShell({ account, footer, groups, children, brand }: {
+  /** footer — строка над аккаунтом (ThemeSwitch). */
+  account?: ReactNode; footer?: ReactNode; groups: NavGroup[]; children: ReactNode; brand?: ReactNode;
 }) {
   const locale = useLocale();
   const [drawer, setDrawer] = useState<HTMLElement | null>(null);
@@ -60,19 +61,19 @@ export function AppShell({ account, groups, children, brand }: {
         <RD.Root open={open} onOpenChange={setOpen}>
           <RD.Trigger className="grid h-10 min-w-10 place-items-center rounded-md border border-line-strong px-3 text-base">{t('menu', locale)}</RD.Trigger>
           <RD.Portal>
-            <RD.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+            <RD.Overlay className="fixed inset-0 z-40 bg-scrim" />
             {/* Esc при открытом меню аккаунта закрывает только его */}
               <RD.Content ref={setDrawer} onEscapeKeyDown={(e) => { if (drawer?.querySelector('[role=menu]')) e.preventDefault(); }}
                 onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false); }}
                 className="fixed inset-y-0 left-0 z-50 w-[min(86vw,300px)] overflow-y-auto bg-subtle">
               <RD.Title className="sr-only">{t('menu', locale)}</RD.Title>
-              <PortalContainer.Provider value={drawer}><SidebarBody brand={brand} account={account} groups={groups} /></PortalContainer.Provider>
+              <PortalContainer.Provider value={drawer}><SidebarBody brand={brand} footer={footer} account={account} groups={groups} /></PortalContainer.Provider>
             </RD.Content>
           </RD.Portal>
         </RD.Root>
       </div>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-subtle md:block">
-        <SidebarBody brand={brand} account={account} groups={groups} />
+        <SidebarBody brand={brand} footer={footer} account={account} groups={groups} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>

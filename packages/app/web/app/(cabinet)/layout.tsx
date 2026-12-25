@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { AccountSwitcher, AppShell, Button, Callout, Dialog, Field, Input, LinkProvider, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, MenuSeparator } from '@ayon/ui';
+import { AccountSwitcher, AppShell, Button, Callout, Dialog, Field, Input, LinkProvider, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, MenuSeparator, ThemeSwitch } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError, selectAccount } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
@@ -58,6 +58,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
         <AccountContext.Provider value={{ account, switchTo }}>
           <AppShell
             brand={<Logo src={logo.src} label={at('brand', LOCALE)} />}
+            footer={<ThemeSwitch label={at('darkTheme', LOCALE)} />}
             account={
               <Menu label={at('accountsMenu', LOCALE)} side="top" trigger={
                 <AccountSwitcher name={name} initial={name.slice(0, 1).toUpperCase()}

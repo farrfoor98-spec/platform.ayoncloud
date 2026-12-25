@@ -3,6 +3,7 @@ export { cn } from './lib/cn.js';
 export { formatMoney } from './lib/money.js';
 export { LocaleProvider, useLocale } from './lib/i18n.js';
 export { LinkProvider } from './lib/link.js';
+export { ThemeScript } from './components/theme-script.js';
 export { t, uiStrings, type UiStringKey } from './lib/strings.js';
 export { mapDots, project, MAP_ASPECT } from './lib/tj-map.js';
 
@@ -16,6 +17,7 @@ export { Table, Th, Td, Tr } from './components/table.js';
 export { RadioCardGroup, SegmentedControl, Tabs, type Choice } from './components/choice.js';
 export { Dialog, Menu, MenuHeader, MenuItem, MenuSeparator, Tooltip } from './components/overlay.js';
 export { AppShell, AccountSwitcher, type NavItem, type NavGroup } from './components/shell.js';
+export { ThemeSwitch } from './components/theme-switch.js';
 export { Logo } from './components/logo.js';
 export { Breadcrumbs, PageHeader, PageBody } from './components/page.js';
 export { WizardFooter, OrderProgress } from './components/flow.js';

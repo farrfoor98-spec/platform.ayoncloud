@@ -33,7 +33,7 @@ export default function OrdersPage() {
       <div className="flex flex-wrap items-center gap-3 px-2 pb-3 pt-2">
         <form onSubmit={search} className="flex min-w-0 max-w-xl flex-1 gap-3" role="search">
           <Input aria-label={at('searchOrders', LOCALE)} placeholder={at('searchOrders', LOCALE)} value={input} onChange={(e) => setInput(e.target.value)} />
-          <Button type="submit" loading={list.busy}>{at('search', LOCALE)}</Button>
+          <Button type="submit" size="lg" loading={list.busy}>{at('search', LOCALE)}</Button>
         </form>
         <SegmentedControl label={at('colStatus', LOCALE)} value={status} onValueChange={setStatus}
           items={FILTERS.map((s) => ({ value: s, label: s === 'all' ? at('allStatuses', LOCALE) : orderStatusLabel[s][LOCALE] }))} />
@@ -61,7 +61,7 @@ export default function OrdersPage() {
                 <Td>{o.lines.map((l, i) => <div key={i}>{l.planName}{l.hostname ? ` · ${l.hostname}` : ''}</div>)}</Td>
                 <Td className="text-right"><Money dirams={o.total} locale={LOCALE} /></Td>
                 <Td><StatusPill kind="order" status={o.status} locale={LOCALE} /></Td>
-                <Td>{o.invoice ? <span className="flex flex-col gap-1">{o.invoice.label}<StatusPill kind="invoice" status={o.invoice.status} locale={LOCALE} /></span> : '—'}</Td>
+                <Td>{o.invoice ? <span className="flex flex-col items-start gap-1">{o.invoice.label}<StatusPill kind="invoice" status={o.invoice.status} locale={LOCALE} /></span> : '—'}</Td>
                 <Td>{o.invoice?.status === 'open' && o.invoice.dueAt ? tjDate(o.invoice.dueAt) : '—'}</Td>
               </Tr>
             ))}

@@ -17,7 +17,7 @@ export function Dialog({ trigger, title, description, children, footer, open, on
     <RD.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <RD.Trigger asChild>{trigger}</RD.Trigger>}
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+        <RD.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <RD.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(92vw,480px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-xl bg-surface p-6 shadow-overlay">
           <RD.Title className="text-xl font-semibold text-ink">{title}</RD.Title>
           {description && <RD.Description className="text-base text-muted">{description}</RD.Description>}

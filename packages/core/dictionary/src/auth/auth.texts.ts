@@ -102,6 +102,7 @@ const authTexts = {
   personalData: { ru: 'Личные данные', tg: 'Маълумоти шахсӣ', en: 'Personal details' },
   adminBadge: { ru: 'Админ', tg: 'Админ', en: 'Admin' },
   accountMenu: { ru: 'Меню аккаунта', tg: 'Менюи аккаунт', en: 'Account menu' },
+  darkTheme: { ru: 'Тёмная тема', tg: 'Мавзӯи торик', en: 'Dark theme' },
   logout: { ru: 'Выйти', tg: 'Баромадан', en: 'Sign out' },
   cancel: { ru: 'Отмена', tg: 'Бекор кардан', en: 'Cancel' },
   save: { ru: 'Сохранить', tg: 'Нигоҳ доштан', en: 'Save' },

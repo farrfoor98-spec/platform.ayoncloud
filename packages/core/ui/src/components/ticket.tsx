@@ -50,7 +50,7 @@ export function TicketFeed({ messages, onOpenFile }: { messages: TicketFeedMessa
             </header>
             <p className={cn(
               'max-w-full whitespace-pre-wrap break-words rounded-lg border px-3.5 py-2.5 text-base',
-              m.internal ? 'border-warn-dot bg-warn-soft text-ink' : m.side === 'client' ? 'border-brand bg-brand text-white' : 'border-line bg-subtle text-ink',
+              m.internal ? 'border-warn-dot bg-warn-soft text-ink' : m.side === 'client' ? 'border-brand-fill bg-brand-fill text-white' : 'border-line bg-subtle text-ink',
             )}>{m.body}</p>
             {m.attachments.length > 0 && (
               <ul className="flex flex-wrap gap-2">
