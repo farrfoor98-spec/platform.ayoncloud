@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@ayon/db": "workspace:*",
+    "@ayon/dictionary": "workspace:*",
     "@ayon/dns-dev": "workspace:*",
     "@ayon/dns-powerdns": "workspace:*",
     "@ayon/domain": "workspace:*",
@@ -47,7 +48,6 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@ayon/dictionary": "workspace:^",
     "@nestjs/cli": "^11.0.0",
     "@types/express": "^5.0.0",
     "@types/node": "^22.20.7",
