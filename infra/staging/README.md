@@ -63,3 +63,7 @@ sudo -u deploy /srv/ayon/repo/infra/staging/seed.sh
 ```
 
 Текущая версия — `/srv/ayon/current`; рабочие копии последних 5 версий — `/srv/ayon/src/<sha>`.
+
+## Проверка сценариев на staging
+
+После подготовки сервера — [RUNBOOK.md](RUNBOOK.md): настройка бота, почты и webhook, маршруты проверки и полный список сценариев спек (ITFORCE-477).
