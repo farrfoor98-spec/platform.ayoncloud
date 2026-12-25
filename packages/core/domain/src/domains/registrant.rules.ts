@@ -4,7 +4,7 @@
  */
 import type { RegistrantField } from '@ayon/types';
 
-export interface PassportData { passportNumber: string; issuedBy: string; issuedAt: string; birthDate: string }
+export interface PassportData { passportNumber: string; issuedBy?: string; issuedAt: string; birthDate: string }
 
 export interface RegistrantSource {
   kind: 'person' | 'company';

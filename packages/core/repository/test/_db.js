@@ -28,4 +28,22 @@ async function setup() {
 const randomPhone = () => '+99290' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
 const randomEmail = () => `t${randomBytes(6).toString('hex')}@example.tj`;
 
-module.exports = { setup, randomPhone, randomEmail, TEST_URL };
+/** Загруженные документы пользователя или номера (change add-identity-documents): { passportFront, … } — без файлов в хранилище. */
+async function uploadDocuments(db, crypto, owner, kind, now) {
+  const { AccountDocumentsRepository } = require('../dist/index.js');
+  const { documentField, requiredDocuments } = require('@ayon/types');
+  const docs = new AccountDocumentsRepository(db, crypto);
+  const out = {};
+  for (const slot of requiredDocuments[kind]) {
+    out[documentField[slot]] = (await docs.create({ owner, slot, storageKey: 'identity/' + randomBytes(12).toString('hex'), fileName: 'паспорт.jpg', kind: 'jpg', sizeBytes: 10, now })).id;
+  }
+  return out;
+}
+/** Привязать документы к аккаунту, как это делает регистрация. */
+async function giveDocuments(db, crypto, { userId, accountId }, kind) {
+  const { AccountDocumentsRepository } = require('../dist/index.js');
+  const documents = await uploadDocuments(db, crypto, { userId }, kind);
+  await db.transaction((tx) => AccountDocumentsRepository.bindIn(tx, { accountId, kind, owner: { userId }, documents }));
+}
+
+module.exports = { uploadDocuments, giveDocuments, setup, randomPhone, randomEmail, TEST_URL };

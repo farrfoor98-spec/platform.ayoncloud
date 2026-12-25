@@ -83,3 +83,9 @@ test('engineer cannot confirm payment', () => assert.ok(!d.canAccess('staff', 'e
 test('accountant can confirm payment', () => assert.ok(d.canAccess('staff', 'accountant', { staff: ['accountant', 'admin'] })));
 test('staff cannot use client route', () => assert.ok(!d.canAccess('staff', 'admin', { client: true })));
 test('mfa_pending cannot use client route', () => assert.ok(!d.canAccess('mfa_pending', 'client', { client: true })));
+
+test('passport number: 9 digits or a letter and 8 digits', () => {
+  for (const v of ['012345678', 'A01234567', 'a 01234567', 'а01234567', ' 012 345 678 ']) assert.ok(d.isValidPassportNumber(v), v);
+  for (const v of ['A9874532', '12345678', '0123456789', 'AB1234567', 'Я01234567', '01234567A', '']) assert.ok(!d.isValidPassportNumber(v), v);
+  assert.equal(d.normalizePassportNumber('а 01234567'), 'A01234567');
+});

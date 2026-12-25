@@ -4,14 +4,14 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
-import type { AccountKind, AuthErrorCode, Locale, OtpPurpose, StaffRole } from '@ayon/types';
+import type { AccountDocumentErrorCode, AccountKind, AuthErrorCode, Locale, OtpPurpose, StaffRole } from '@ayon/types';
 import { twoFactorText } from '@ayon/dictionary';
 import type { RegisterBody } from '@ayon/schema';
 import { type Db } from '@ayon/db';
-import { OtpRepository, SessionsRepository, TwoFactorRepository, UsersRepository, type LoginUser } from '@ayon/repository';
+import { AccountDocumentsRepository, OtpRepository, SessionsRepository, TwoFactorRepository, UsersRepository, type LoginUser } from '@ayon/repository';
 import { AppError } from '@ayon/lib-errors';
 import {
-  MIN_CLIENT_AGE, PASSWORD_MIN_LENGTH, SESSION, ageOn, generateTelegramCode, isLoginLocked, isStaffRole, isValidTaxId, normalizePhone, secondFactorKind,
+  isValidPassportNumber, normalizePassportNumber, givenDocuments, missingDocumentFields, MIN_CLIENT_AGE, PASSWORD_MIN_LENGTH, SESSION, ageOn, generateTelegramCode, isLoginLocked, isStaffRole, isValidTaxId, normalizePhone, secondFactorKind,
 } from '@ayon/domain';
 import { DB, PROVIDERS } from '../../composition/tokens';
 import type { Providers } from '../../composition/providers';
@@ -66,11 +66,12 @@ export class AuthService {
     if (Object.keys(fields).length) throw new AppError('validation_failed', 'invalid fields', 400, { fields });
     return this.db.transaction(async (tx) => {
       await this.otp.consumeToken(tx, { token: b.registrationToken, phone: phone!, purpose: 'register', expiredCode: 'registration_expired' });
-      const { userId } = await this.users.registerClient(tx, {
+      const { userId, accountId } = await this.users.registerClient(tx, {
         phone: phone!, kind: b.kind, fullName: b.fullName, email: b.email, password: b.password, locale: b.locale,
-        person: b.kind === 'person' ? b.person : undefined,
+        person: b.kind === 'person' ? { ...b.person!, passportNumber: normalizePassportNumber(b.person!.passportNumber) } : undefined,
         company: b.kind === 'company' ? b.company : undefined,
       });
+      await AccountDocumentsRepository.bindIn(tx, { accountId, kind: b.kind, owner: { phoneHash: this.otp.phoneHash(phone!) }, documents: b.documents });
       // Регистрация — как вход без «Запомнить»: сессия до закрытия браузера.
       const s = await this.sessions.create({ userId, kind: 'client', remember: false, ip: meta.ip, userAgent: meta.userAgent }, tx);
       return { token: s.token };
@@ -307,12 +308,12 @@ function fieldError(field: string, code: AuthErrorCode) {
 }
 
 /** Проверка полей регистрации: код ошибки по каждому полю (тексты — authErrorText). */
-export function validateRegistration(b: z.output<typeof RegisterBody>, phone: string | null, now = new Date()): Record<string, AuthErrorCode> {
+export function validateRegistration(b: z.output<typeof RegisterBody>, phone: string | null, now = new Date()): Record<string, AuthErrorCode | AccountDocumentErrorCode> {
   const f: Record<string, AuthErrorCode> = {};
   if (!phone) f.phone = 'phone_invalid';
   if ([...b.password].length < PASSWORD_MIN_LENGTH) f.password = 'password_too_short';
   if (!b.acceptTerms) f.acceptTerms = 'terms_required';
-  return { ...f, ...validateAccountData(b.kind, b, now) };
+  return { ...f, ...validateAccountData(b.kind, b, now), ...missingDocumentFields(b.kind, givenDocuments(b.documents)) };
 }
 
 /**
@@ -326,8 +327,7 @@ export function validateAccountData(kind: AccountKind, b: Pick<z.output<typeof R
   if (b.email !== undefined && req('email', b.email) && !EMAIL_RE.test(b.email.trim())) f.email = 'email_invalid';
   if (kind === 'person') {
     const p = b.person;
-    req('person.passportNumber', p?.passportNumber);
-    req('person.issuedBy', p?.issuedBy);
+    if (req('person.passportNumber', p?.passportNumber) && !isValidPassportNumber(p!.passportNumber)) f['person.passportNumber'] = 'passport_number_invalid';
     if (req('person.issuedAt', p?.issuedAt) && !DATE_RE.test(p!.issuedAt)) f['person.issuedAt'] = 'field_required';
     if (req('person.birthDate', p?.birthDate)) {
       const d = new Date(p!.birthDate + 'T00:00:00Z');

@@ -5,12 +5,12 @@ const assert = require('node:assert/strict');
 const { generateKeyPairSync } = require('node:crypto');
 const { eq, and, desc } = require('drizzle-orm');
 const sshpk = require('sshpk');
-const { accounts, emailChanges, outboxEvents, users } = require('@ayon/db');
+const { accountDocuments, accounts, emailChanges, outboxEvents, users } = require('@ayon/db');
 const { parseSshPublicKey } = require('@ayon/domain');
 const {
-  OtpRepository, UsersRepository, ModerationRepository, AccountsRepository, SshKeysRepository, EmailChangesRepository, NotificationsRepository,
+  AccountDocumentsRepository, OtpRepository, UsersRepository, ModerationRepository, AccountsRepository, SshKeysRepository, EmailChangesRepository, NotificationsRepository,
 } = require('../dist/index.js');
-const { setup, randomPhone, randomEmail } = require('./_db.js');
+const { setup, randomPhone, randomEmail, uploadDocuments, giveDocuments } = require('./_db.js');
 
 let db, crypto, otpDev, usersRepo, mod, accs, keys, emails, notifications, moderatorId;
 
@@ -30,7 +30,7 @@ before(async () => {
 });
 after(async () => { await db.$client.end(); });
 
-async function register(kind = 'company') {
+async function register(kind = 'company', withDocuments = true) {
   const phone = randomPhone();
   const email = randomEmail();
   const { token } = await otpDev.verify({ phone, purpose: 'register', code: '000000' });
@@ -40,6 +40,7 @@ async function register(kind = 'company') {
       ? { phone, kind, fullName: 'Алишер Рахимов', email, password: 'correct-horse-battery', company: { name: 'ООО «Памир Трейд»', taxId: '020012345', legalAddress: 'Душанбе' } }
       : { phone, kind, fullName: 'Алишер Рахимов', email, password: 'correct-horse-battery', person: { passportNumber: 'A1234567', issuedBy: 'ОВД Душанбе', issuedAt: '2020-01-01', birthDate: '1990-05-05' } });
   });
+  if (withDocuments) await giveDocuments(db, crypto, r, kind);
   return { ...r, email };
 }
 
@@ -77,7 +78,7 @@ test('approved company changing address goes to review; pending company is locke
 test('additional company is pending and owned by the user; other accounts unchanged', async () => {
   const { userId, accountId } = await register('person');
   await mod.approve(accountId, moderatorId);
-  const id = await accs.createCompany(userId, { name: 'ООО «Памир Трейд»', taxId: '020012345', legalAddress: 'Душанбе' });
+  const id = await accs.createCompany(userId, { name: 'ООО «Памир Трейд»', taxId: '020012345', legalAddress: 'Душанбе', documents: await uploadDocuments(db, crypto, { userId }, 'company') });
   const list = await accs.listForUser(userId);
   assert.deepEqual(list.map((a) => [a.id, a.reviewStatus, a.memberRole]), [[accountId, 'approved', 'owner'], [id, 'pending', 'owner']]);
   assert.ok((await mod.queue(1000)).some((x) => x.id === id));
@@ -188,4 +189,60 @@ test('email change: address taken meanwhile is rejected on confirm', async () =>
   await db.update(users).set({ email: wanted }).where(eq(users.id, other.userId));
   await assert.rejects(emails.confirm(token), { code: 'email_taken', status: 409 });
   assert.equal((await usersRepo.profile(u.userId)).email, u.email);
+});
+
+// ---- документы (change add-identity-documents, spec identity-documents)
+
+const invalid = (field) => (e) => e.code === 'validation_failed' && e.details.fields[field] === 'document_invalid';
+
+test('someone else\'s or wrong-slot document is rejected', async () => {
+  const a = await register();
+  const b = await register();
+  await mod.approve(a.accountId, moderatorId);
+  const foreign = await uploadDocuments(db, crypto, { userId: b.userId }, 'company');
+  await assert.rejects(accs.update(a.accountId, a.userId, { documents: foreign }), invalid('documents.companyCertificate'));
+  const { passportFront } = await uploadDocuments(db, crypto, { userId: a.userId }, 'person');
+  await assert.rejects(accs.update(a.accountId, a.userId, { documents: { companyCertificate: passportFront } }), invalid('documents.companyCertificate'));
+  assert.equal(await mod.reviewStatus(a.accountId), 'approved');
+});
+
+test('approved account without documents: bank details and language stay editable, reviewed details need the document', async () => {
+  const c = await register('company', false);
+  const p = await register('person', false);
+  for (const id of [c.accountId, p.accountId]) await db.update(accounts).set({ reviewStatus: 'approved' }).where(eq(accounts.id, id));
+  assert.equal(await accs.update(c.accountId, c.userId, { bank }), 'approved');
+  await assert.rejects(accs.update(c.accountId, c.userId, { company: { legalAddress: 'Худжанд' } }), { code: 'validation_failed' });
+  await accs.updatePersonal(p.userId, { locale: 'tg' });
+  await assert.rejects(accs.updatePersonal(p.userId, { fullName: 'Новое Имя' }), { code: 'validation_failed' });
+  await accs.updatePersonal(p.userId, { fullName: 'Новое Имя', documents: await uploadDocuments(db, crypto, { userId: p.userId }, 'person') });
+  assert.equal(await mod.reviewStatus(p.accountId), 'pending');
+});
+
+test('registration uploads: 20 per hour per phone, file name encrypted, body sealed', async () => {
+  const docs = new AccountDocumentsRepository(db, crypto);
+  const owner = { phoneHash: crypto.blindIndex(randomPhone()) };
+  const up = (n, now) => docs.create({ owner, slot: 'passport_front', storageKey: `identity/${owner.phoneHash.slice(0, 12)}-${n}`, fileName: 'Рахимов.jpg', kind: 'jpg', sizeBytes: 1, now });
+  const r = await Promise.allSettled(Array.from({ length: 21 }, (_, n) => up(n)));
+  assert.equal(r.filter((x) => x.status === 'fulfilled').length, 20);
+  assert.equal(r.find((x) => x.status === 'rejected').reason.code, 'document_rate_limited');
+  await up('later', new Date(Date.now() + 3_700_000));
+  const [row] = await db.select().from(accountDocuments).where(eq(accountDocuments.uploadedPhoneHash, owner.phoneHash)).limit(1);
+  assert.ok(!row.fileNameEncrypted.includes('Рахимов'));
+  const body = Buffer.from('photo bytes');
+  assert.ok(!docs.seal(body).includes(body));
+  assert.deepEqual(docs.open(docs.seal(body)), body);
+});
+
+test('purge: unsent and replaced documents go after 24 hours, attached stay', async () => {
+  const docs = new AccountDocumentsRepository(db, crypto);
+  const { userId, accountId } = await register();
+  await mod.approve(accountId, moderatorId);
+  const [old] = await docs.list(accountId);
+  await accs.update(accountId, userId, { documents: await uploadDocuments(db, crypto, { userId }, 'company') });
+  await assert.rejects(docs.reveal(accountId, old.id, { id: moderatorId, role: 'moderator' }), { code: 'document_not_found' });
+  await docs.purgeOrphans(new Date(Date.now() + 23 * 3_600_000));
+  assert.equal((await db.select().from(accountDocuments).where(eq(accountDocuments.id, old.id))).length, 1);
+  await docs.purgeOrphans(new Date(Date.now() + 25 * 3_600_000));
+  assert.equal((await db.select().from(accountDocuments).where(eq(accountDocuments.id, old.id))).length, 0);
+  assert.equal((await docs.list(accountId)).length, 1);
 });

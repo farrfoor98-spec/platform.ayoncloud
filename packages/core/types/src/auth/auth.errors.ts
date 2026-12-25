@@ -15,6 +15,7 @@ export const AuthErrorCode = z.enum([
   'field_required',
   'underage',
   'tax_id_invalid',
+  'passport_number_invalid',
   'terms_required',
   'password_too_short',
   'password_same',

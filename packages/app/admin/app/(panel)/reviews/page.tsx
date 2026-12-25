@@ -1,13 +1,14 @@
 'use client';
 /**
  * «Проверка клиентов» (spec account-moderation): очередь «На проверке» от самых давних; карточка с данными
- * (паспорт загружается только при открытии — показ пишется в аудит), «Одобрить» и «Вернуть на исправление» с комментарием.
+ * и документами (паспорт загружается только при открытии — показ пишется в аудит), «Одобрить» и «Вернуть на исправление» с комментарием.
  * Доступно модератору и администратору.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button, Callout, DataRow, Dialog, EmptyState, Field, PageBody, PageHeader, Table, Td, Textarea, Th, Tr } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
+import { AccountDocuments, documentsComplete } from '../../_lib/documents';
 
 const loadQueue = () => ayon('GET /v1/admin/reviews', {});
 type Item = Awaited<ReturnType<typeof loadQueue>>[number];
@@ -97,7 +98,7 @@ function Review({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
             {card.person && (
               <>
                 <DataRow label={at('passportNumber', LOCALE)}>{card.person.passportNumber}</DataRow>
-                <DataRow label={at('passportIssuedBy', LOCALE)}>{card.person.issuedBy}</DataRow>
+                {card.person.issuedBy && <DataRow label={at('passportIssuedBy', LOCALE)}>{card.person.issuedBy}</DataRow>}
                 <DataRow label={at('passportIssuedAt', LOCALE)}>{card.person.issuedAt}</DataRow>
                 <DataRow label={at('birthDate', LOCALE)}>{card.person.birthDate}</DataRow>
               </>
@@ -105,12 +106,13 @@ function Review({ item, onDone }: { item: Item; onDone: () => Promise<void> }) {
             <DataRow label={at('submittedAt', LOCALE)}>{when(card.submittedAt)}</DataRow>
           </div>
         )}
+        {card && <AccountDocuments accountId={card.id} documents={card.documents} />}
         <form onSubmit={(e) => decide('return', e)} className="flex flex-col gap-3" noValidate>
           <Field label={at('reviewComment', LOCALE)} error={fields.comment}>
             <Textarea rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
           </Field>
           <div className="flex flex-wrap gap-3">
-            <Button type="button" loading={busy === 'approve'} disabled={!!busy || !card} onClick={() => decide('approve')}>{at('approve', LOCALE)}</Button>
+            <Button type="button" loading={busy === 'approve'} disabled={!!busy || !card || !documentsComplete(card.kind, card.documents)} onClick={() => decide('approve')}>{at('approve', LOCALE)}</Button>
             <Button type="submit" variant="secondary" loading={busy === 'return'} disabled={!!busy || !card}>{at('returnForFix', LOCALE)}</Button>
           </div>
         </form>

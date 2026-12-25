@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Badge, Button, Callout, DataRow, Dialog, Field, Input, PageBody, PageHeader, Panel, Section, Select } from '@ayon/ui';
-import { at } from '@ayon/dictionary';
+import { accountDocumentLabel, at } from '@ayon/dictionary';
 import type { Locale } from '@ayon/types';
 import { LOCALE, ago, ayon, formError } from '../../_lib/api';
 import { BackupCodesRow, TelegramRow, TwoFactorSetup } from '../../_lib/two-factor';
@@ -14,7 +14,8 @@ import { useMe } from '../../_lib/me';
 import { useAccount, type Account } from '../../_lib/account';
 import { FixAccountForm, ReviewBadge, ReviewBanner } from '../../_lib/review';
 import { ChangeEmail } from './email-change';
-import { BankSection, CompanySection } from './company';
+import { DocumentFields, DocumentRows, documentIds, documentsChanged, documentsUploading, savedDocuments, type FormDocuments } from '../../_lib/documents';
+import { BankSection, CompanySection, useDetails } from './company';
 import { SshKeysRow } from './ssh-keys';
 
 const loadProfile = () => ayon('GET /v1/profile', {});
@@ -76,7 +77,7 @@ export default function ProfilePage() {
 
 /**
  * «Личные данные» (spec account-profile → Personal details): ФИО и язык писем; телефон и почта — только чтение,
- * почта меняется через ссылку. ФИО владельца проверенного аккаунта частного лица — через диалог «Данные уйдут на проверку».
+ * почта меняется через ссылку. ФИО и фото паспорта владельца проверенного аккаунта частного лица — через диалог «Данные уйдут на проверку».
  */
 function PersonalSection({ account, profile, onSaved, changeEmail }: { account: Account | undefined; profile: Profile; onSaved: () => Promise<void>; changeEmail: ReactNode }) {
   const [fullName, setFullName] = useState(profile.fullName);
@@ -86,23 +87,30 @@ function PersonalSection({ account, profile, onSaved, changeEmail }: { account: 
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const nameChanged = fullName.trim() !== profile.fullName;
+  const isPerson = account?.kind === 'person';
+  const { d, reload: reloadDetails } = useDetails(isPerson ? account.id : undefined);
+  const [docs, setDocs] = useState<FormDocuments>({});
+  useEffect(() => { if (d) setDocs(savedDocuments(d.documents)); }, [d]);
+  const reviewedChanged = fullName.trim() !== profile.fullName || documentsChanged(docs);
 
   async function save() {
     setBusy(true); setError(''); setFields({}); setNotice('');
     try {
-      await ayon('PATCH /v1/profile', { body: { fullName, locale } });
+      await ayon('PATCH /v1/profile', { body: { fullName, locale, ...(isPerson ? { documents: documentIds(docs) } : {}) } });
       setNotice(at('changesSaved', LOCALE));
-      await onSaved();
+      await Promise.all([onSaved(), reloadDetails()]);
     } catch (err) {
       const f = formError(err);
       setFields(f.fields);
-      if (!Object.keys(f.fields).length) setError(f.message);
+      // Имя общее для всех аккаунтов: выбрана компания, а паспорта не хватает у аккаунта частного лица — поля здесь нет.
+      const passport = !isPerson && f.fields['documents.passportFront'];
+      if (passport) setError(`${accountDocumentLabel.passport_front[LOCALE]}: ${passport}`);
+      else if (!Object.keys(f.fields).length) setError(f.message);
     } finally { setBusy(false); }
   }
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (nameChanged && account?.kind === 'person' && account.reviewStatus === 'approved') setConfirm(true);
+    if (reviewedChanged && account?.kind === 'person' && account.reviewStatus === 'approved') setConfirm(true);
     else void save();
   }
 
@@ -132,12 +140,15 @@ function PersonalSection({ account, profile, onSaved, changeEmail }: { account: 
           <Field label={at(account?.kind === 'company' ? 'contactName' : 'fullName', LOCALE)} error={fields.fullName}>
             <Input autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
           </Field>
+          {isPerson && d && (account.reviewStatus === 'pending'
+            ? <DocumentRows documents={d.documents} ownerOf={account.memberRole === 'owner' ? account.id : undefined} />
+            : <DocumentFields kind="person" ownerOf={account.memberRole === 'owner' ? account.id : undefined} value={docs} onChange={setDocs} errors={fields} onPicked={(k) => setFields(({ [k]: _, ...rest }) => rest)} />)}
           <Field label={at('mailLanguage', LOCALE)} error={fields.locale}>
             <Select value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
               {LOCALES.map((l) => <option key={l.value} value={l.value}>{at(l.key, LOCALE)}</option>)}
             </Select>
           </Field>
-          <div><Button type="submit" loading={busy} disabled={!nameChanged && locale === profile.locale}>{at('saveChanges', LOCALE)}</Button></div>
+          <div><Button type="submit" loading={busy} disabled={(!reviewedChanged && locale === profile.locale) || documentsUploading(docs)}>{at('saveChanges', LOCALE)}</Button></div>
         </form>
       </Panel>
       <Dialog open={confirm} onOpenChange={setConfirm} title={at('resubmitTitle', LOCALE)} description={at('resubmitLead', LOCALE)}

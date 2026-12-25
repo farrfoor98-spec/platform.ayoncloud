@@ -7,6 +7,7 @@ import { billingErrorText } from '../billing/billing.errors';
 import { serviceErrorText } from '../services/services.errors';
 import { notificationErrorText } from '../notifications/notifications.errors';
 import { accountErrorText } from '../accounts/accounts.errors';
+import { accountDocumentErrorText } from '../accounts/account-document.errors';
 import { domainErrorText } from '../domains/domains.errors';
 import { supportErrorText } from '../support/support.errors';
 import { clientErrorText } from '../clients/clients.errors';
@@ -28,6 +29,7 @@ export const authErrorText: Dict<AuthErrorCode> = {
   email_invalid: { ru: 'Введите email в формате name@example.tj', tg: 'Email-ро дар шакли name@example.tj ворид кунед', en: 'Enter an email like name@example.tj' },
   field_required: { ru: 'Заполните поле', tg: 'Майдонро пур кунед', en: 'Fill in this field' },
   underage: { ru: 'Регистрация доступна с 18 лет', tg: 'Бақайдгирӣ аз 18-солагӣ дастрас аст', en: 'You must be 18 or older to register' },
+  passport_number_invalid: { ru: 'Номер паспорта — 9 цифр или буква и 8 цифр, например A01234567', tg: 'Рақами шиноснома — 9 рақам ё ҳарф ва 8 рақам, масалан A01234567', en: 'Passport number: 9 digits, or a letter and 8 digits, e.g. A01234567' },
   tax_id_invalid: { ru: 'ИНН должен состоять из 9 цифр', tg: 'РМА бояд аз 9 рақам иборат бошад', en: 'Tax ID must have 9 digits' },
   terms_required: { ru: 'Примите договор оферты, чтобы продолжить', tg: 'Барои идома шартномаи офертаро қабул кунед', en: 'Accept the offer agreement to continue' },
   password_too_short: { ru: 'Пароль должен быть не короче 12 символов', tg: 'Парол бояд на камтар аз 12 аломат бошад', en: 'Password must be at least 12 characters' },
@@ -54,7 +56,7 @@ export const authErrorText: Dict<AuthErrorCode> = {
 
 /** Ошибка по коду (вход, модерация, регионы, каталог, заказ); неизвестный код — общий текст. */
 export function authError(code: string, locale: Locale, vars: Record<string, string> = {}): string {
-  const entry = ({ ...authErrorText, ...regionErrorText, ...catalogErrorText, ...orderErrorText, ...billingErrorText, ...serviceErrorText, ...notificationErrorText, ...accountErrorText, ...domainErrorText, ...supportErrorText, ...clientErrorText, ...twoFactorErrorText } as Record<string, Record<Locale, string>>)[code];
+  const entry = ({ ...authErrorText, ...regionErrorText, ...catalogErrorText, ...orderErrorText, ...billingErrorText, ...serviceErrorText, ...notificationErrorText, ...accountErrorText, ...accountDocumentErrorText, ...domainErrorText, ...supportErrorText, ...clientErrorText, ...twoFactorErrorText } as Record<string, Record<Locale, string>>)[code];
   const text = entry ? entry[locale] : { ru: 'Что-то пошло не так. Попробуйте ещё раз', tg: 'Хатое рух дод. Бори дигар кӯшиш кунед', en: 'Something went wrong. Try again' }[locale];
   return text.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
 }

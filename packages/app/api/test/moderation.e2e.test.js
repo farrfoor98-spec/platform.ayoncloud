@@ -5,6 +5,7 @@
 require('reflect-metadata');
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { documentsFor, uploadDocument, JPG } = require('./_documents.js');
 const { randomBytes } = require('node:crypto');
 const { join } = require('node:path');
 const postgres = require('postgres');
@@ -41,7 +42,7 @@ before(async () => {
   await m`UPDATE accounts SET review_status = 'approved' WHERE review_status = 'pending'`;
   await m.end();
   Object.assign(process.env, {
-    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev',
+    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev', STORAGE_PROVIDER: 'disk', STORAGE_DIR: require('node:fs').mkdtempSync(join(require('node:os').tmpdir(), 'ayon-e2e-docs-')),
     FIELD_ENCRYPTION_KEY: randomBytes(32).toString('base64'), FIELD_INDEX_KEY: randomBytes(32).toString('base64'), AUTH_OTP_KEY: randomBytes(32).toString('base64'),
   });
   const { createApi } = require('../dist/main.js');
@@ -70,13 +71,13 @@ const randomPhone = () => '+99292' + String(Math.floor(Math.random() * 1e7)).pad
 const randomEmail = () => `m${randomBytes(6).toString('hex')}@example.tj`;
 const PASSWORD = 'correct-horse-battery';
 const company = { name: 'ООО «Памир Трейд»', taxId: '020012345', legalAddress: 'Душанбе, Рудаки 1' };
-const person = { passportNumber: 'A7654321', issuedBy: 'ОВД Сино', issuedAt: '2019-03-01', birthDate: '1991-02-03' };
+const person = { passportNumber: 'A07654321', issuedAt: '2019-03-01', birthDate: '1991-02-03' };
 
 async function registerClient(kind = 'company') {
   const phone = randomPhone();
   const email = randomEmail();
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
-  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind, fullName: 'Алишер Рахимов', email, password: PASSWORD, acceptTerms: true, ...(kind === 'company' ? { company } : { person }) } });
+  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind, fullName: 'Алишер Рахимов', email, password: PASSWORD, acceptTerms: true, ...(kind === 'company' ? { company } : { person }), documents: await documentsFor(base, kind, { phone, registrationToken: v.json.token }) } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
   const me = await call('GET', '/v1/auth/me', { cookie: r.cookie });
   return { phone, email, cookie: r.cookie, accountId: me.json.accounts[0].id };
@@ -92,7 +93,7 @@ async function staffFirstLogin(email, tempPassword) {
 }
 
 describe('account-moderation', () => {
-  let adminCookie, moderator, engineer;
+  let adminCookie, moderator, engineer, accountant;
   before(async () => {
     const { UsersRepository } = require('@ayon/repository');
     const { FieldCrypto, keysFromEnv } = require('@ayon/lib-field-crypto');
@@ -109,6 +110,9 @@ describe('account-moderation', () => {
     const eEmail = randomEmail();
     await call('POST', '/v1/admin/staff', { cookie: adminCookie, body: { fullName: 'Инженер', email: eEmail, role: 'engineer', tempPassword: 'temporary-eng-01' } });
     engineer = await staffFirstLogin(eEmail, 'temporary-eng-01');
+    const aEmail = randomEmail();
+    await call('POST', '/v1/admin/staff', { cookie: adminCookie, body: { fullName: 'Бухгалтер', email: aEmail, role: 'accountant', tempPassword: 'temporary-acc-01' } });
+    accountant = await staffFirstLogin(aEmail, 'temporary-acc-01');
   });
 
   test('Admin creates moderator: moderator signs in, sees the queue, not staff', async () => {
@@ -194,6 +198,75 @@ describe('account-moderation', () => {
     assert.deepEqual([again.status, again.json.code], [409, 'profile_locked']);
     const audit = await sql`SELECT action FROM audit_log WHERE entity_id = ${c.accountId} ORDER BY created_at`;
     assert.deepEqual(audit.map((r) => r.action).filter((a) => a.startsWith('account.review')), ['account.review.returned', 'account.review.resubmitted']);
+  });
+
+  test('Documents: format, size and expired confirmation; phone confirmed again', async () => {
+    const phone = randomPhone();
+    const verify = async () => (await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } })).json.token;
+    const registrationToken = await verify();
+    const up = (o) => uploadDocument(base, { slot: 'passport_front', phone, registrationToken, ...o });
+    const pdf = await up({ bytes: Buffer.from('%PDF-1.7') });
+    assert.deepEqual([pdf.status, pdf.json.code], [422, 'document_photo_type']);
+    const exe = await up({ slot: 'company_certificate', bytes: Buffer.from([0x4d, 0x5a, 0x90, 0]), name: 'shahodatnoma.pdf' });
+    assert.deepEqual([exe.status, exe.json.code], [422, 'document_type']);
+    const big = await up({ bytes: Buffer.alloc(14 * 1024 * 1024, 0xff) });
+    assert.deepEqual([big.status, big.json.code], [413, 'document_too_large']);
+    const crowd = randomPhone();
+    const crowdToken = (await call('POST', '/v1/auth/otp/verify', { body: { phone: crowd, purpose: 'register', code: '000000' } })).json.token;
+    const codes = [];
+    for (let i = 0; i < 21; i++) codes.push((await up({ phone: crowd, registrationToken: crowdToken })).status);
+    assert.deepEqual([codes.filter((x) => x === 201).length, codes.at(-1)], [20, 429]);
+    const documents = await documentsFor(base, 'person', { phone, registrationToken });
+    const { FieldCrypto, keysFromEnv } = require('@ayon/lib-field-crypto');
+    await sql`UPDATE otp_challenges SET token_expires_at = now() - interval '1 minute', consumed_at = now() WHERE phone_hash = ${new FieldCrypto(keysFromEnv()).blindIndex(phone)}`;
+    const late = await up({});
+    assert.deepEqual([late.status, late.json.code], [410, 'registration_expired']);
+    const r = await call('POST', '/v1/auth/register', { body: { registrationToken: await verify(), phone, kind: 'person', fullName: 'Алишер Рахимов', email: randomEmail(), password: PASSWORD, acceptTerms: true, person, documents } });
+    assert.equal(r.status, 201, JSON.stringify(r.json));
+  });
+
+  test('Documents: moderator opens the file (encrypted in storage, audited); engineer, accountant and client get 403', async () => {
+    const c = await registerClient('person');
+    const card = await call('GET', `/v1/admin/reviews/${c.accountId}`, { cookie: moderator.cookie });
+    assert.deepEqual(card.json.documents.map((d) => [d.slot, d.fileName]), [['passport_front', 'passport.jpg'], ['passport_back', 'passport.jpg']]);
+    const path = `/v1/admin/accounts/${c.accountId}/documents`;
+    const file = (cookie) => fetch(`${base}${path}/${card.json.documents[0].id}/file`, { headers: { cookie } });
+    const ok = await file(moderator.cookie);
+    assert.deepEqual([ok.status, ok.headers.get('content-type'), ok.headers.get('cache-control')], [200, 'image/jpeg', 'private, no-store']);
+    assert.deepEqual(Buffer.from(await ok.arrayBuffer()), JPG);
+    const [row] = await sql`SELECT storage_key FROM account_documents WHERE id = ${card.json.documents[0].id}`;
+    assert.ok(!require('node:fs').readFileSync(join(process.env.STORAGE_DIR, row.storage_key)).includes('ayon test photo'), 'encrypted at rest');
+    for (const cookie of [engineer.cookie, accountant.cookie, c.cookie]) {
+      assert.equal((await file(cookie)).status, 403);
+      assert.equal((await call('GET', path, { cookie })).status, 403);
+    }
+    const rows = await sql`SELECT meta FROM audit_log WHERE entity_id = ${c.accountId} AND action = 'account.document.revealed'`;
+    assert.deepEqual(rows.map((x) => x.meta.slot), ['passport_front']);
+  });
+
+  test('Documents: owner opens own file (audited); another client gets 404', async () => {
+    const [a, b] = [await registerClient('person'), await registerClient()];
+    const doc = (await call('GET', `/v1/accounts/${a.accountId}`, { cookie: a.cookie })).json.documents[0];
+    const file = (accountId, cookie) => fetch(`${base}/v1/accounts/${accountId}/documents/${doc.id}/file`, { headers: { cookie } });
+    const own = await file(a.accountId, a.cookie);
+    assert.deepEqual([own.status, own.headers.get('content-type')], [200, 'image/jpeg']);
+    assert.deepEqual(Buffer.from(await own.arrayBuffer()), JPG);
+    for (const accountId of [a.accountId, b.accountId]) {
+      const r = await file(accountId, b.cookie);
+      assert.deepEqual([r.status, (await r.json()).code], [404, 'document_not_found']);
+    }
+    assert.equal((await file(a.accountId, '')).status, 401);
+    await sql`UPDATE account_members SET role = 'member' WHERE account_id = ${a.accountId}`;
+    assert.equal((await file(a.accountId, a.cookie)).status, 404);
+    const rows = await sql`SELECT meta FROM audit_log WHERE entity_id = ${a.accountId} AND action = 'account.document.revealed'`;
+    assert.deepEqual(rows.map((x) => x.meta.slot), ['passport_front']);
+  });
+
+  test('Approve without documents → 409', async () => {
+    const c = await registerClient();
+    await sql`UPDATE account_documents SET account_id = NULL WHERE account_id = ${c.accountId}`;
+    const r = await call('POST', `/v1/admin/reviews/${c.accountId}/approve`, { cookie: moderator.cookie });
+    assert.deepEqual([r.status, r.json.code], [409, 'review_documents_missing']);
   });
 
   test('Client cannot reach moderation routes', async () => {

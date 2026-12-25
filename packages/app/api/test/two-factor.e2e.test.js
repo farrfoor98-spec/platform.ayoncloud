@@ -1,6 +1,7 @@
 // E2E второго фактора на Postgres (база ayon_test). Сценарии: openspec/changes/add-2fa/specs/two-factor.
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { documentsFor } = require('./_documents.js');
 const { randomBytes } = require('node:crypto');
 const { join } = require('node:path');
 const postgres = require('postgres');
@@ -12,7 +13,7 @@ const ADMIN_URL = process.env.DATABASE_URL ?? 'postgres://ayon:ayon@localhost:54
 const TEST_URL = process.env.TEST_DATABASE_URL ?? ADMIN_URL.replace(/\/[^/]+$/, '/ayon_test');
 const WEBHOOK_SECRET = randomBytes(16).toString('hex');
 const PASSWORD = 'correct-horse-battery';
-const person = { passportNumber: 'A7654321', issuedBy: 'ОВД Сино', issuedAt: '2019-03-01', birthDate: '1991-02-03' };
+const person = { passportNumber: 'A07654321', issuedAt: '2019-03-01', birthDate: '1991-02-03' };
 
 let app, base, sql, chat;
 
@@ -25,7 +26,7 @@ before(async () => {
   await migrate(drizzle(m), { migrationsFolder: join(__dirname, '..', '..', '..', 'task', 'migrator', 'migrations') });
   await m.end();
   Object.assign(process.env, {
-    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev',
+    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev', STORAGE_PROVIDER: 'disk', STORAGE_DIR: require('node:fs').mkdtempSync(join(require('node:os').tmpdir(), 'ayon-e2e-docs-')),
     CLIENT_CHAT_PROVIDER: 'dev', TELEGRAM_BOT_USERNAME: 'cloudayon_bot', TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET,
     FIELD_ENCRYPTION_KEY: randomBytes(32).toString('base64'), FIELD_INDEX_KEY: randomBytes(32).toString('base64'), AUTH_OTP_KEY: randomBytes(32).toString('base64'),
   });
@@ -60,7 +61,7 @@ async function registerClient() {
   const phone = randomPhone();
   const email = randomEmail();
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
-  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Алишер Рахимов', email, password: PASSWORD, acceptTerms: true, person } });
+  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Алишер Рахимов', email, password: PASSWORD, acceptTerms: true, person, documents: await documentsFor(base, 'person', { phone, registrationToken: v.json.token }) } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
   const [u] = await sql`SELECT id FROM users WHERE email = ${email}`;
   return { email, cookie: r.cookie, id: u.id };

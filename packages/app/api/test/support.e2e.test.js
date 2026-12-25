@@ -3,6 +3,7 @@
 require('reflect-metadata');
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { documentsFor } = require('./_documents.js');
 const { randomBytes } = require('node:crypto');
 const { join } = require('node:path');
 const postgres = require('postgres');
@@ -57,7 +58,7 @@ const randomEmail = () => `d${randomBytes(6).toString('hex')}@example.tj`;
 async function registerClient(name = 'ООО «Памир Трейд»') {
   const phone = randomPhone();
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
-  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'company', fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', acceptTerms: true, company: { name, taxId: '020012345', legalAddress: 'Душанбе, Рудаки 1' } } });
+  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'company', fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', acceptTerms: true, company: { name, taxId: '020012345', legalAddress: 'Душанбе, Рудаки 1' }, documents: await documentsFor(base, 'company', { phone, registrationToken: v.json.token }) } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
   const me = await call('GET', '/v1/auth/me', { cookie: r.cookie });
   const accountId = me.json.accounts[0].id;

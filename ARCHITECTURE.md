@@ -165,6 +165,7 @@ flowchart TB
 - Статусы и сроки — `core/domain` (`ticket-status.rules.ts`): ответ сотрудника → «Ждёт клиента», ответ клиента → «В работе»; клиент может ответить в решённое обращение 14 дней, через 7 дней после решения оно закрывается само.
 - Вложения: `POST /v1/attachments` (до 5 файлов по 10 МБ; формат PNG, JPG, PDF, TXT, LOG определяется по содержимому) → `ticket_attachments` без сообщения; привязка — в транзакции сообщения. Скачивание — по подписанной ссылке на 10 минут, ответ `attachment` + `nosniff`.
 - Файлы хранит `lib/storage` (`FileStorage`): `DiskStorage` для разработки, `S3Storage` для staging (SeaweedFS в compose); выбор — `STORAGE_PROVIDER`.
+- Документы аккаунта (spec `identity-documents`) лежат там же, но зашифрованными (`FieldCrypto.encryptBytes`, ключ `identity/<uuid>`) и без ссылок: `GET /v1/admin/accounts/:id/documents/:documentId/file` только модератору и администратору, `GET /v1/accounts/:id/documents/:documentId/file` — владельцу аккаунта; показ — в `audit_log`. Загрузка идёт до отправки формы (`account_documents.account_id = NULL`), привязка — в транзакции формы, непривязанное удаляется через 24 часа.
 - Уведомления — события `ticket-created`, `ticket-replied`, `ticket-overdue`, `ticket-auto-closed`: сотрудникам в Telegram, клиенту письмо без текста переписки.
 
 ### Клиенты в админке (spec `admin-clients`)

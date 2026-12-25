@@ -65,7 +65,7 @@ export const DomainRecordParams = z.object({ id: z.string().uuid(), recordId: z.
 export const CompleteDomainTaskBody = z.object({ outcome: DomainTaskOutcome, expiresAt: z.string().datetime().optional() });
 export const CompleteDomainTaskDto = z.object({ domainId: z.string().uuid(), status: DomainStatus });
 
-const PassportDto = z.object({ passportNumber: z.string(), issuedBy: z.string(), issuedAt: z.string(), birthDate: z.string() });
+const PassportDto = z.object({ passportNumber: z.string(), issuedBy: z.string().optional(), issuedAt: z.string(), birthDate: z.string() });
 /** Данные владельца для панели реестра — только сотруднику, каждый показ в аудите. */
 export const RegistrantDto = z.object({
   fqdn: z.string(),

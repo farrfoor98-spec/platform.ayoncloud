@@ -1,7 +1,7 @@
 'use client';
 /**
  * «Создайте аккаунт» (F-Register): 1 — телефон и SMS-код; 2 — частное лицо (паспорт) или компания (реквизиты),
- * email, пароль, оферта; 3 — «Двухфакторная защита» (можно пропустить).
+ * фото паспорта или шаҳодатнома, email, пароль, оферта; 3 — «Двухфакторная защита» (можно пропустить).
  */
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -10,11 +10,12 @@ import { Button, Callout, Checkbox, Field, Input, SegmentedControl } from '@ayon
 import { at } from '@ayon/dictionary';
 import { AuthFrame } from '../_lib/auth-frame';
 import { PhoneStep } from '../_lib/phone-step';
+import { DocumentFields, documentIds, documentsUploading, type FormDocuments } from '../_lib/documents';
 import { TwoFactorSetup } from '../_lib/two-factor';
 import { LOCALE, ayon, formError } from '../_lib/api';
 
 type Kind = 'person' | 'company';
-const EMPTY = { fullName: '', email: '', password: '', passportNumber: '', issuedBy: '', issuedAt: '', birthDate: '', name: '', taxId: '', legalAddress: '' };
+const EMPTY = { fullName: '', email: '', password: '', passportNumber: '', issuedAt: '', birthDate: '', name: '', taxId: '', legalAddress: '' };
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function RegisterPage() {
   const [done, setDone] = useState(false);
   const [kind, setKind] = useState<Kind>('person');
   const [v, setV] = useState(EMPTY);
+  const [docs, setDocs] = useState<FormDocuments>({});
   const [terms, setTerms] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -38,9 +40,9 @@ export default function RegisterPage() {
     try {
       await ayon('POST /v1/auth/register', {
         body: {
-          registrationToken: verified.token, phone: verified.phone, kind, fullName: v.fullName, email: v.email, password: v.password, acceptTerms: terms, locale: LOCALE,
+          registrationToken: verified.token, phone: verified.phone, kind, fullName: v.fullName, email: v.email, password: v.password, acceptTerms: terms, locale: LOCALE, documents: documentIds(docs),
           ...(kind === 'person'
-            ? { person: { passportNumber: v.passportNumber, issuedBy: v.issuedBy, issuedAt: v.issuedAt, birthDate: v.birthDate } }
+            ? { person: { passportNumber: v.passportNumber, issuedAt: v.issuedAt, birthDate: v.birthDate } }
             : { company: { name: v.name, taxId: v.taxId, legalAddress: v.legalAddress } }),
         },
       });
@@ -83,8 +85,7 @@ export default function RegisterPage() {
         <Field label={at('phone', LOCALE)}><Input value={verified.phone} readOnly /></Field>
         {kind === 'person' ? (
           <>
-            <Field label={at('passportNumber', LOCALE)} error={fields['person.passportNumber']}>{input('passportNumber')}</Field>
-            <Field label={at('passportIssuedBy', LOCALE)} error={fields['person.issuedBy']}>{input('issuedBy')}</Field>
+            <Field label={at('passportNumber', LOCALE)} hint={at('passportNumberHint', LOCALE)} error={fields['person.passportNumber']}>{input('passportNumber')}</Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={at('passportIssuedAt', LOCALE)} error={fields['person.issuedAt']}>{input('issuedAt', { type: 'date' })}</Field>
               <Field label={at('birthDate', LOCALE)} error={fields['person.birthDate']}>{input('birthDate', { type: 'date', autoComplete: 'bday' })}</Field>
@@ -97,12 +98,14 @@ export default function RegisterPage() {
             <Field label={at('legalAddress', LOCALE)} error={fields['company.legalAddress']}>{input('legalAddress')}</Field>
           </>
         )}
+        <DocumentFields kind={kind} value={docs} onChange={setDocs} errors={fields} onPicked={(k) => setFields(({ [k]: _, ...rest }) => rest)}
+          registration={verified} onExpired={(message) => { setVerified(null); setError(message); }} />
         <Field label={at('password', LOCALE)} hint={at('passwordHint', LOCALE)} error={fields.password}>{input('password', { type: 'password', autoComplete: 'new-password' })}</Field>
         <div className="flex flex-col gap-1">
           <Checkbox label={at('acceptTerms', LOCALE)} checked={terms} onChange={(e) => setTerms(e.target.checked)} />
           {fields.acceptTerms && <p className="text-sm font-medium text-bad-ink">{fields.acceptTerms}</p>}
         </div>
-        <Button type="submit" full size="lg" loading={busy}>{busy ? at('creating', LOCALE) : at('createAccount', LOCALE)}</Button>
+        <Button type="submit" full size="lg" loading={busy} disabled={documentsUploading(docs)}>{busy ? at('creating', LOCALE) : at('createAccount', LOCALE)}</Button>
       </form>
     </AuthFrame>
   );

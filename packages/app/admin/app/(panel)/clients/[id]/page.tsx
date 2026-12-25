@@ -14,6 +14,7 @@ import {
 import { accountReviewStatusLabel, at, clientAuditActionText, productKindLabel } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../../_lib/api';
 import { useMe } from '../../../_lib/me';
+import { AccountDocuments, loadDocuments, type AccountDocument } from '../../../_lib/documents';
 import { ResetTotp } from '../../../_lib/two-factor';
 
 const loadCard = (id: string) => ayon('GET /v1/admin/accounts/:id', { params: { id } });
@@ -117,7 +118,12 @@ function Members({ card, revealer, isAdmin, seesPassport, onChange }: { card: Ca
   return (
     <div className="flex flex-col gap-4">
       {error && <Callout tone="bad">{error}</Callout>}
-      {card.kind === 'person' && seesPassport && <div><Passport accountId={card.id} /></div>}
+      {seesPassport && (
+        <div className="flex flex-wrap gap-2">
+          {card.kind === 'person' && <Passport accountId={card.id} />}
+          <Documents accountId={card.id} />
+        </div>
+      )}
       {card.members.map((m) => (
         <Panel key={m.id}>
           <div className="flex flex-col gap-3">
@@ -272,6 +278,19 @@ function Unrestrict({ id, onDone }: { id: string; onDone: () => Promise<void> })
   );
 }
 
+/** Фото паспорта или шаҳодатнома: файлы запрашиваются после «Показать документы», каждый показ пишется в аудит. */
+function Documents({ accountId }: { accountId: string }) {
+  const [list, setList] = useState<AccountDocument[] | null>(null);
+  const [error, setError] = useState('');
+  return (
+    <Dialog title={at('documentsTitle', LOCALE)} onOpenChange={(o) => { if (o) { setError(''); loadDocuments(accountId).then(setList, (e) => setError(formError(e).message)); } }}
+      trigger={<Button size="sm" variant="ghost">{at('documentShow', LOCALE)}</Button>}>
+      {error && <Callout tone="bad">{error}</Callout>}
+      {list && <AccountDocuments accountId={accountId} documents={list} />}
+    </Dialog>
+  );
+}
+
 /** Паспорт загружается только при открытии — каждый показ пишется в аудит. */
 function Passport({ accountId }: { accountId: string }) {
   const [doc, setDoc] = useState<Awaited<ReturnType<typeof loadIdentity>> | undefined>(undefined);
@@ -283,7 +302,7 @@ function Passport({ accountId }: { accountId: string }) {
       {doc && (
         <div className="flex flex-col">
           <DataRow label={at('passportNumber', LOCALE)}>{doc.passportNumber}</DataRow>
-          <DataRow label={at('passportIssuedBy', LOCALE)}>{doc.issuedBy}</DataRow>
+          {doc.issuedBy && <DataRow label={at('passportIssuedBy', LOCALE)}>{doc.issuedBy}</DataRow>}
           <DataRow label={at('passportIssuedAt', LOCALE)}>{doc.issuedAt}</DataRow>
           <DataRow label={at('birthDate', LOCALE)}>{doc.birthDate}</DataRow>
         </div>

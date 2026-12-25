@@ -10,6 +10,7 @@ import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError, selectAccount } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
 import { AccountContext, pickAccountId, rememberAccountId } from '../_lib/account';
+import { DocumentFields, documentIds, documentsUploading, type FormDocuments } from '../_lib/documents';
 import { ReviewBadge } from '../_lib/review';
 import { ChatIcon, GlobeIcon, HomeIcon, LogoutIcon, ReceiptIcon, ServerIcon, ServerPlusIcon, UserIcon } from '../_lib/icons';
 
@@ -105,9 +106,10 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
   );
 }
 
-/** «Добавить компанию»: название, ИНН, адрес. Новая компания — «На проверке» (spec account-profile → Additional company). */
+/** «Добавить компанию»: название, ИНН, адрес, шаҳодатнома. Новая компания — «На проверке» (spec account-profile → Additional company). */
 function AddCompany({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (id: string) => Promise<void> }) {
   const [v, setV] = useState({ name: '', taxId: '', legalAddress: '' });
+  const [docs, setDocs] = useState<FormDocuments>({});
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -115,8 +117,9 @@ function AddCompany({ open, onOpenChange, onCreated }: { open: boolean; onOpenCh
     e.preventDefault();
     setBusy(true); setError(''); setFields({});
     try {
-      const r = await ayon('POST /v1/accounts', { body: v });
+      const r = await ayon('POST /v1/accounts', { body: { ...v, documents: documentIds(docs) } });
       setV({ name: '', taxId: '', legalAddress: '' });
+      setDocs({});
       await onCreated(r.id);
     } catch (err) {
       const f = formError(err);
@@ -132,7 +135,8 @@ function AddCompany({ open, onOpenChange, onCreated }: { open: boolean; onOpenCh
         <Field label={at('companyName', LOCALE)} error={fields.name}>{input('name', { autoComplete: 'organization' })}</Field>
         <Field label={at('taxId', LOCALE)} error={fields.taxId}>{input('taxId', { inputMode: 'numeric' })}</Field>
         <Field label={at('legalAddress', LOCALE)} error={fields.legalAddress}>{input('legalAddress')}</Field>
-        <Button type="submit" loading={busy}>{at('addCompany', LOCALE)}</Button>
+        <DocumentFields kind="company" value={docs} onChange={setDocs} errors={fields} onPicked={(k) => setFields(({ [k]: _, ...rest }) => rest)} />
+        <Button type="submit" loading={busy} disabled={documentsUploading(docs)}>{at('addCompany', LOCALE)}</Button>
       </form>
     </Dialog>
   );

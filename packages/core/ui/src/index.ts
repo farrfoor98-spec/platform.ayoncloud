@@ -7,6 +7,7 @@ export { mapDots, project, MAP_ASPECT } from './lib/tj-map.js';
 
 export { Button, buttonClasses, type ButtonProps } from './components/button.js';
 export { Field, Input, Textarea, Select, Checkbox, type FieldProps } from './components/field.js';
+export { DocumentField, type DocumentFieldProps } from './components/document-field.js';
 export { Switch } from './components/switch.js';
 export { Badge, StatusPill, type Tone } from './components/badge.js';
 export { Section, Panel, DataRow, Meter, Callout, EmptyState } from './components/surface.js';

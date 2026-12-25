@@ -9,6 +9,7 @@ import { Badge, Button, Callout, Field, Input } from '@ayon/ui';
 import { accountReviewStatusLabel, at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from './api';
 import type { Me } from './me';
+import { DocumentFields, documentIds, documentsUploading, savedDocuments, type FormDocuments } from './documents';
 
 type Account = Me['accounts'][number];
 const loadProfile = () => ayon('GET /v1/accounts/current/profile', {});
@@ -34,7 +35,7 @@ export function ReviewBanner({ account, action = true }: { account: Account | un
   );
 }
 
-type Values = { fullName: string; passportNumber: string; issuedBy: string; issuedAt: string; birthDate: string; name: string; taxId: string; legalAddress: string };
+type Values = { fullName: string; passportNumber: string; issuedAt: string; birthDate: string; name: string; taxId: string; legalAddress: string };
 
 /**
  * Форма исправления: те же поля, что на шаге 2 регистрации, без телефона и вида аккаунта.
@@ -43,6 +44,7 @@ type Values = { fullName: string; passportNumber: string; issuedBy: string; issu
 export function FixAccountForm({ onDone, emailAction }: { onDone: () => Promise<void>; emailAction?: ReactNode }) {
   const [p, setP] = useState<Profile | null>(null);
   const [v, setV] = useState<Values | null>(null);
+  const [docs, setDocs] = useState<FormDocuments>({});
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -51,7 +53,8 @@ export function FixAccountForm({ onDone, emailAction }: { onDone: () => Promise<
   useEffect(() => {
     loadProfile().then((r) => {
       setP(r);
-      setV({ fullName: r.fullName, ...{ passportNumber: '', issuedBy: '', issuedAt: '', birthDate: '' }, ...r.person, ...{ name: '', taxId: '', legalAddress: '' }, ...r.company });
+      setDocs(savedDocuments(r.documents));
+      setV({ fullName: r.fullName, ...{ passportNumber: '', issuedAt: '', birthDate: '' }, ...r.person, ...{ name: '', taxId: '', legalAddress: '' }, ...r.company });
     }, (e) => setError(formError(e).message));
   }, []);
 
@@ -64,9 +67,9 @@ export function FixAccountForm({ onDone, emailAction }: { onDone: () => Promise<
     setBusy(submit ? 'submit' : 'save'); setError(''); setFields({}); setNotice('');
     try {
       await ayon('PUT /v1/accounts/current/profile', { body: {
-        fullName: v!.fullName,
+        fullName: v!.fullName, documents: documentIds(docs),
         ...(p!.kind === 'person'
-          ? { person: { passportNumber: v!.passportNumber, issuedBy: v!.issuedBy, issuedAt: v!.issuedAt, birthDate: v!.birthDate } }
+          ? { person: { passportNumber: v!.passportNumber, issuedAt: v!.issuedAt, birthDate: v!.birthDate } }
           : { company: { name: v!.name, taxId: v!.taxId, legalAddress: v!.legalAddress } }),
       } });
       if (submit) {
@@ -92,8 +95,7 @@ export function FixAccountForm({ onDone, emailAction }: { onDone: () => Promise<
       <Field label={at('phone', LOCALE)}><Input value={p.phone ?? ''} readOnly /></Field>
       {p.kind === 'person' ? (
         <>
-          <Field label={at('passportNumber', LOCALE)} error={fields['person.passportNumber']}>{input('passportNumber')}</Field>
-          <Field label={at('passportIssuedBy', LOCALE)} error={fields['person.issuedBy']}>{input('issuedBy')}</Field>
+          <Field label={at('passportNumber', LOCALE)} hint={at('passportNumberHint', LOCALE)} error={fields['person.passportNumber']}>{input('passportNumber')}</Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={at('passportIssuedAt', LOCALE)} error={fields['person.issuedAt']}>{input('issuedAt', { type: 'date' })}</Field>
             <Field label={at('birthDate', LOCALE)} error={fields['person.birthDate']}>{input('birthDate', { type: 'date', autoComplete: 'bday' })}</Field>
@@ -106,9 +108,10 @@ export function FixAccountForm({ onDone, emailAction }: { onDone: () => Promise<
           <Field label={at('legalAddress', LOCALE)} error={fields['company.legalAddress']}>{input('legalAddress')}</Field>
         </>
       )}
+      <DocumentFields kind={p.kind} ownerOf={p.id} value={docs} onChange={setDocs} errors={fields} onPicked={(k) => setFields(({ [k]: _, ...rest }) => rest)} />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" loading={busy === 'submit'} disabled={!!busy}>{at('submitForReview', LOCALE)}</Button>
-        <Button type="button" variant="secondary" loading={busy === 'save'} disabled={!!busy} onClick={() => void save(false)}>{at('save', LOCALE)}</Button>
+        <Button type="submit" loading={busy === 'submit'} disabled={!!busy || documentsUploading(docs)}>{at('submitForReview', LOCALE)}</Button>
+        <Button type="button" variant="secondary" loading={busy === 'save'} disabled={!!busy || documentsUploading(docs)} onClick={() => void save(false)}>{at('save', LOCALE)}</Button>
       </div>
     </form>
   );

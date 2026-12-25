@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { OtpPurpose, AccountKind, AccountReviewStatus, Locale, Role, StaffRole, SessionKind } from '@ayon/types';
+import { AccountDocumentsInput } from '../accounts/account-document.schemas';
 
 // ---- Вход и регистрация (change add-auth). Смысловые проверки полей (формат телефона, возраст, ИНН) — в API,
 // чтобы вернуть точный код ошибки по каждому полю (validation_failed → details.fields).
@@ -9,7 +10,7 @@ export const OtpVerifyBody = z.object({ phone: z.string().max(40), purpose: OtpP
 export const OtpVerifyResponse = z.object({ token: z.string() });
 
 export const PersonData = z.object({
-  passportNumber: z.string().max(40), issuedBy: z.string().max(200),
+  passportNumber: z.string().max(40),
   issuedAt: z.string().max(10), birthDate: z.string().max(10), // YYYY-MM-DD
 });
 export const CompanyData = z.object({ name: z.string().max(200), taxId: z.string().max(20), legalAddress: z.string().max(300) });
@@ -25,6 +26,7 @@ export const RegisterBody = z.object({
   locale: Locale.default('ru'),
   person: PersonData.optional(),
   company: CompanyData.optional(),
+  documents: AccountDocumentsInput.default({}),
 });
 
 export const LoginBody = z.object({ login: z.string().max(200), password: z.string().max(200), remember: z.boolean().default(false) });
@@ -50,7 +52,8 @@ export const MeDto = z.object({
     // ограничение аккаунта администратором (change add-admin-clients): не null — баннер в кабинете, заказ и показ паролей недоступны
     blockedReason: z.string().nullable() })),
 });
-export const IdentityDocumentDto = PersonData;
+/** issuedBy — только у аккаунтов, зарегистрированных до change add-identity-documents. */
+export const IdentityDocumentDto = PersonData.extend({ issuedBy: z.string().optional() });
 
 export const StaffLoginBody = z.object({ email: z.string().max(200), password: z.string().max(200) });
 export const StaffNextResponse = z.object({ next: z.enum(['totp', 'enroll', 'change_password']), mfaToken: z.string() });

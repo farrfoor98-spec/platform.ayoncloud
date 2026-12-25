@@ -96,6 +96,16 @@ export class OtpRepository {
     await tx.update(otpChallenges).set({ consumedAt: now }).where(eq(otpChallenges.id, c.id));
   }
 
+  /** Проверяет токен, не гася его: загрузка документов до регистрации (change add-identity-documents). Ошибка — registration_expired (410). */
+  async checkRegistrationToken(v: { token: string; phone: string; now?: Date }): Promise<void> {
+    const now = v.now ?? new Date();
+    const [c] = await this.db.select({ phoneHash: otpChallenges.phoneHash, consumedAt: otpChallenges.consumedAt, tokenExpiresAt: otpChallenges.tokenExpiresAt }).from(otpChallenges)
+      .where(and(eq(otpChallenges.tokenHash, this.hmac(v.token)), eq(otpChallenges.purpose, 'register'))).limit(1);
+    if (!c || c.consumedAt || !c.tokenExpiresAt || c.tokenExpiresAt <= now || c.phoneHash !== this.phoneHash(v.phone)) {
+      throw new AppError('registration_expired', 'token expired', 410);
+    }
+  }
+
   /**
    * Для notification-dispatcher: расшифровывает событие sms-otp-requested.
    * null — код уже истёк, погашен или подтверждён: отправлять не нужно.

@@ -1,4 +1,5 @@
 import type { AccountKind, AccountReviewStatus, Locale } from '@ayon/types';
+import type { AccountDocumentItem, AccountDocumentIds } from './account-documents.types';
 import type { BankDetails, CompanyDetails } from '@ayon/domain';
 
 /** Аккаунт в переключателе: без реквизитов. */
@@ -9,13 +10,14 @@ export interface AccountDetails {
   id: string; kind: AccountKind; name: string; reviewStatus: AccountReviewStatus;
   company: CompanyDetails | null;
   bank: BankDetails | null;
+  documents: AccountDocumentItem[];
 }
 
 /** Изменение аккаунта: название, ИНН и адрес — данные модерации; банк — без проверки. */
-export interface AccountUpdateInput { company?: Partial<CompanyDetails>; bank?: BankDetails | null }
+export interface AccountUpdateInput { company?: Partial<CompanyDetails>; bank?: BankDetails | null; documents?: AccountDocumentIds }
 
 /** Личные данные пользователя. */
-export interface PersonalInput { fullName?: string; locale?: Locale }
+export interface PersonalInput { fullName?: string; locale?: Locale; documents?: AccountDocumentIds }
 
 export interface SshKeyItem { id: string; name: string; fingerprint: string; createdAt: Date }
 

@@ -69,6 +69,27 @@ export const accountMembers = pgTable('account_members', {
   role: text('role', { enum: ['owner', 'member', 'billing'] }).notNull().default('owner'),
 }, (t) => ({ pk: primaryKey({ columns: [t.accountId, t.userId] }) }));
 
+/**
+ * Документы аккаунта (change add-identity-documents): фото паспорта и шаҳодатнома. Содержимое — в lib/storage, зашифрованным.
+ * account_id = NULL — загружен, но не отправлен с формой, или заменён: очистка через 24 часа.
+ * До регистрации загрузку помнит uploaded_phone_hash, в кабинете — uploaded_by; у заменённого нет ни того, ни другого.
+ */
+export const accountDocuments = pgTable('account_documents', {
+  id: id(),
+  accountId: uuid('account_id').references(() => accounts.id),
+  slot: text('slot', { enum: ['passport_front', 'passport_back', 'company_certificate'] }).notNull(),
+  uploadedBy: uuid('uploaded_by').references(() => users.id),
+  uploadedPhoneHash: text('uploaded_phone_hash'),
+  storageKey: text('storage_key').notNull().unique(), // identity/<uuid>
+  fileNameEncrypted: text('file_name_encrypted').notNull(),
+  kind: text('kind', { enum: ['jpg', 'png', 'pdf'] }).notNull(),
+  sizeBytes: integer('size_bytes').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  accountSlotUq: uniqueIndex('account_documents_account_slot_uq').on(t.accountId, t.slot).where(sql`account_id IS NOT NULL`),
+  byPhone: index('account_documents_phone_idx').on(t.uploadedPhoneHash, t.createdAt),
+}));
+
 /** Открытые SSH-ключи аккаунта (change add-account-profile). public_key — «тип base64» без комментария. */
 export const sshKeys = pgTable('ssh_keys', {
   id: id(),

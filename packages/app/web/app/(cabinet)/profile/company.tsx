@@ -10,14 +10,17 @@ import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { useMe } from '../../_lib/me';
 import type { Account } from '../../_lib/account';
+import { DocumentFields, DocumentRows, documentIds, documentsChanged, documentsUploading, savedDocuments, type FormDocuments } from '../../_lib/documents';
 
 const loadDetails = (id: string) => ayon('GET /v1/accounts/:id', { params: { id } });
 type Details = Awaited<ReturnType<typeof loadDetails>>;
 
-function useDetails(id: string) {
+/** id = undefined — у аккаунта нет данных для этой секции, запрос не нужен. */
+export function useDetails(id: string | undefined) {
   const [d, setD] = useState<Details | null>(null);
   const [error, setError] = useState('');
   const reload = useCallback(async () => {
+    if (!id) { setD(null); return; }
     try { setD(await loadDetails(id)); } catch (e) { setError(formError(e).message); }
   }, [id]);
   useEffect(() => { void reload(); }, [reload]);
@@ -30,12 +33,13 @@ export function CompanySection({ account }: { account: Account }) {
   const { reload: reloadMe } = useMe();
   const { d, error: loadError, reload } = useDetails(account.id);
   const [v, setV] = useState<Company | null>(null);
+  const [docs, setDocs] = useState<FormDocuments>({});
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  useEffect(() => { if (d?.company) setV({ ...d.company }); }, [d]);
+  useEffect(() => { if (d?.company) { setV({ ...d.company }); setDocs(savedDocuments(d.documents)); } }, [d]);
 
   if (loadError) return <Section title={at('companySection', LOCALE)}><Callout tone="bad">{loadError}</Callout></Section>;
   if (!d?.company || !v) return null;
@@ -49,16 +53,17 @@ export function CompanySection({ account }: { account: Account }) {
           <DataRow label={at('companyName', LOCALE)}>{current.name}</DataRow>
           <DataRow label={at('taxId', LOCALE)}>{current.taxId}</DataRow>
           <DataRow label={at('legalAddress', LOCALE)}>{current.legalAddress}</DataRow>
+          <DocumentRows documents={d.documents} ownerOf={account.memberRole === 'owner' ? account.id : undefined} />
         </Panel>
       </Section>
     );
   }
 
-  const changed = v.name.trim() !== current.name || v.taxId.trim() !== current.taxId || v.legalAddress.trim() !== current.legalAddress;
+  const changed = v.name.trim() !== current.name || v.taxId.trim() !== current.taxId || v.legalAddress.trim() !== current.legalAddress || documentsChanged(docs);
   async function save() {
     setBusy(true); setError(''); setFields({}); setNotice('');
     try {
-      await ayon('PATCH /v1/accounts/:id', { params: { id: account.id }, body: { company: v! } });
+      await ayon('PATCH /v1/accounts/:id', { params: { id: account.id }, body: { company: v!, documents: documentIds(docs) } });
       setNotice(at('changesSaved', LOCALE));
       await Promise.all([reload(), reloadMe()]);
     } catch (err) {
@@ -83,7 +88,8 @@ export function CompanySection({ account }: { account: Account }) {
         <Field label={at('companyName', LOCALE)} error={fields['company.name']}>{input('name', { autoComplete: 'organization' })}</Field>
         <Field label={at('taxId', LOCALE)} error={fields['company.taxId']}>{input('taxId', { inputMode: 'numeric' })}</Field>
         <Field label={at('legalAddress', LOCALE)} error={fields['company.legalAddress']}>{input('legalAddress')}</Field>
-        <div><Button type="submit" loading={busy} disabled={!changed}>{at('saveChanges', LOCALE)}</Button></div>
+        <DocumentFields kind="company" ownerOf={account.memberRole === 'owner' ? account.id : undefined} value={docs} onChange={setDocs} errors={fields} onPicked={(k) => setFields(({ [k]: _, ...rest }) => rest)} />
+        <div><Button type="submit" loading={busy} disabled={!changed || documentsUploading(docs)}>{at('saveChanges', LOCALE)}</Button></div>
       </form></Panel>
       <Dialog open={confirm} onOpenChange={setConfirm} title={at('resubmitTitle', LOCALE)} description={at('resubmitLead', LOCALE)}
         footer={<>
