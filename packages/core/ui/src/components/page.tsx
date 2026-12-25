@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Locale } from '@ayon/types';
+import { KitLink } from '../lib/link.js';
 import { t } from '../lib/strings.js';
 
 export function Breadcrumbs({ items, locale = 'ru' }: { items: { label: ReactNode; href?: string }[]; locale?: Locale }) {
@@ -9,7 +10,7 @@ export function Breadcrumbs({ items, locale = 'ru' }: { items: { label: ReactNod
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-2">
             {i > 0 && <span aria-hidden>/</span>}
-            {it.href ? <a href={it.href} className="hover:text-ink">{it.label}</a> : <span aria-current="page" className="text-ink">{it.label}</span>}
+            {it.href ? <KitLink href={it.href} className="hover:text-ink">{it.label}</KitLink> : <span aria-current="page" className="text-ink">{it.label}</span>}
           </li>
         ))}
       </ol>
@@ -33,7 +34,7 @@ export function PageHeader({ title, subtitle, actions }: { title: ReactNode; sub
 export function PageBody({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
     <>
-      <main className="flex w-full max-w-content flex-1 flex-col gap-4 px-4 py-6 md:px-8 md:pb-8">{children}</main>
+      <main className="flex w-full flex-1 flex-col gap-4 px-4 py-6 md:px-8 md:pb-8">{children}</main>
       {footer}
     </>
   );

@@ -2,6 +2,7 @@
 export { cn } from './lib/cn.js';
 export { formatMoney } from './lib/money.js';
 export { LocaleProvider, useLocale } from './lib/i18n.js';
+export { LinkProvider } from './lib/link.js';
 export { t, uiStrings, type UiStringKey } from './lib/strings.js';
 export { mapDots, project, MAP_ASPECT } from './lib/tj-map.js';
 

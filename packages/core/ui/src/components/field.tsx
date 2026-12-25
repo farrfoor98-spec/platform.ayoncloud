@@ -28,13 +28,15 @@ export interface FieldProps {
   label: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
+  /** Действие справа в строке подписи («Забыли пароль?»); в порядке Tab идёт после поля. */
+  action?: ReactNode;
   className?: string;
   /** Один элемент управления: Input, Select, Textarea. id и aria-* подставятся сами. */
   children: ReactElement<{ id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }>;
 }
 
 /** Подпись, подсказка и ошибка, связанные с полем для программ чтения экрана. */
-export function Field({ label, hint, error, className, children }: FieldProps) {
+export function Field({ label, hint, error, action, className, children }: FieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errId = error ? `${id}-err` : undefined;
@@ -42,9 +44,10 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
     ? cloneElement(children, { id, 'aria-describedby': [hintId, errId].filter(Boolean).join(' ') || undefined, 'aria-invalid': error ? true : undefined })
     : children;
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('relative flex flex-col gap-1.5', className)}>
       <label htmlFor={id} className="text-base font-medium text-body">{label}</label>
       {control}
+      {action && <div className="absolute right-0 top-0 text-base">{action}</div>}
       {hint && !error && <p id={hintId} className="text-sm text-muted">{hint}</p>}
       {error && <p id={errId} className="text-sm font-medium text-bad-ink">{error}</p>}
     </div>

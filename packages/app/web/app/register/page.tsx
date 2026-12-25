@@ -64,7 +64,7 @@ export default function RegisterPage() {
     );
   }
 
-  const aside = <>{at('haveAccount', LOCALE)} <Link href="/login" className="font-medium text-brand">{at('signIn', LOCALE)}</Link></>;
+  const aside = <>{at('haveAccount', LOCALE)} <Link href="/login" className="font-semibold text-brand">{at('signIn', LOCALE)}</Link></>;
   if (!verified) {
     return (
       <AuthFrame title={at('registerTitle', LOCALE)} aside={aside} sideTitle={at('registerSide', LOCALE)}>

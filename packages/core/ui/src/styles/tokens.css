@@ -59,9 +59,6 @@
   --radius-xl: 16px;
   --radius-2xl: 20px;
 
-  /* Ширина содержимого; админка задаёт свою в globals.css */
-  --container-content: 1040px;
-
   --shadow-raised: 0 1px 2px rgb(16 24 40 / 0.08);
   --shadow-overlay: 0 12px 32px rgb(16 24 40 / 0.14); /* меню и окна */
   --shadow-focus: 0 0 0 3px rgb(0 98 214 / 0.18);
@@ -69,8 +66,13 @@
 
 @layer base {
   html { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-page); -webkit-font-smoothing: antialiased; }
+  /* Место под полосу прокрутки занято всегда: содержимое не сдвигается между короткой и длинной страницей и при открытии окна */
+  html:has([data-app-shell]) { scrollbar-gutter: stable; }
   :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   }
 }
+
+/* Radix возмещает ширину полосы отступом body; место под неё уже занято. Вне слоя: перебивает !important из react-remove-scroll */
+html:has([data-app-shell]) body[data-scroll-locked] { margin-right: 0 !important; }

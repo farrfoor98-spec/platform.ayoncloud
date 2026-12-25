@@ -3,9 +3,10 @@
  * Страницы кабинета — только после входа: без сессии (401) — на «Вход в кабинет». Каркас и меню — по артборду F-Dashboard.
  * Переключатель аккаунта (change add-account-profile): меню аккаунтов и «Добавить компанию»; смена аккаунта перерисовывает страницу.
  */
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { AccountSwitcher, AppShell, Button, Callout, Dialog, Field, Input, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, MenuSeparator } from '@ayon/ui';
+import { AccountSwitcher, AppShell, Button, Callout, Dialog, Field, Input, LinkProvider, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, MenuSeparator } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError, selectAccount } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
@@ -36,7 +37,9 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
       if (formError(e).status === 401) router.replace('/login');
     }
   }, [router]);
-  useEffect(() => { void load(true); }, [load]);
+  // Каркас между страницами не перезагружается: профиль и ограничение аккаунта обновляем при каждом переходе.
+  const first = useRef(true);
+  useEffect(() => { void load(first.current); first.current = false; }, [load, path]);
   const reload = useCallback(() => load(false), [load]);
   const switchTo = useCallback((id: string) => load(false, id), [load]);
 
@@ -50,7 +53,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
   const account = me.accounts.find((a) => a.id === accountId);
   const name = account?.name ?? me.fullName;
   return (
-    <LocaleProvider locale={LOCALE}>
+    <LocaleProvider locale={LOCALE}><LinkProvider component={Link}>
       <MeContext.Provider value={{ me, reload }}>
         <AccountContext.Provider value={{ account, switchTo }}>
           <AppShell
@@ -91,7 +94,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
             {/* key: при смене аккаунта страница монтируется заново и заново загружает свои данные. */}
             <div key={accountId} className="flex min-w-0 flex-1 flex-col">
               {account?.blockedReason != null && (
-                <div className="w-full max-w-content px-4 pt-6 md:px-8">
+                <div className="w-full px-4 pt-6 md:px-8">
                   <Callout tone="bad">{at('restrictedBanner', LOCALE, { reason: account.blockedReason })}</Callout>
                 </div>
               )}
@@ -101,7 +104,7 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
           <AddCompany open={adding} onOpenChange={setAdding} onCreated={async (id) => { setAdding(false); await switchTo(id); router.push('/'); }} />
         </AccountContext.Provider>
       </MeContext.Provider>
-    </LocaleProvider>
+    </LinkProvider></LocaleProvider>
   );
 }
 

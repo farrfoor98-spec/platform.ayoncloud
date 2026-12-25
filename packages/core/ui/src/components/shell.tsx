@@ -3,6 +3,7 @@ import * as RD from '@radix-ui/react-dialog';
 import { forwardRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 import { useLocale } from '../lib/i18n.js';
+import { KitLink } from '../lib/link.js';
 import { PortalContainer } from '../lib/portal.js';
 import { t } from '../lib/strings.js';
 
@@ -11,14 +12,14 @@ export interface NavGroup { title: ReactNode; items: NavItem[] }
 
 function NavLink({ item, nested }: { item: NavItem; nested?: boolean }) {
   return (
-    <a href={item.href} aria-current={item.active ? 'page' : undefined}
+    <KitLink href={item.href} aria-current={item.active ? 'page' : undefined}
       className={cn('flex min-h-10 items-center gap-2.5 rounded-md border border-transparent px-2.5 text-base text-body hover:bg-surface',
         nested && 'min-h-9 pl-9 text-sm',
         item.active && 'border-line bg-surface font-semibold text-brand shadow-raised')}>
       {item.icon && <span aria-hidden className="[&_svg]:size-[18px]">{item.icon}</span>}
       <span className="min-w-0 flex-1 truncate">{item.label}</span>
       {item.badge && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-warn-soft px-1.5 text-xs font-semibold text-warn-ink">{item.badge}</span>}
-    </a>
+    </KitLink>
   );
 }
 
@@ -51,16 +52,18 @@ export function AppShell({ account, groups, children, brand }: {
 }) {
   const locale = useLocale();
   const [drawer, setDrawer] = useState<HTMLElement | null>(null);
+  const [open, setOpen] = useState(false);
   return (
-    <div className="flex min-h-dvh flex-col bg-surface md:flex-row">
+    <div data-app-shell className="flex min-h-dvh flex-col bg-surface md:flex-row">
       <div className="flex items-center justify-between border-b border-line px-4 py-2 md:hidden">
         {brand}
-        <RD.Root>
+        <RD.Root open={open} onOpenChange={setOpen}>
           <RD.Trigger className="grid h-10 min-w-10 place-items-center rounded-md border border-line-strong px-3 text-base">{t('menu', locale)}</RD.Trigger>
           <RD.Portal>
             <RD.Overlay className="fixed inset-0 z-40 bg-ink/40" />
             {/* Esc при открытом меню аккаунта закрывает только его */}
               <RD.Content ref={setDrawer} onEscapeKeyDown={(e) => { if (drawer?.querySelector('[role=menu]')) e.preventDefault(); }}
+                onClick={(e) => { if ((e.target as Element).closest('a')) setOpen(false); }}
                 className="fixed inset-y-0 left-0 z-50 w-[min(86vw,300px)] overflow-y-auto bg-subtle">
               <RD.Title className="sr-only">{t('menu', locale)}</RD.Title>
               <PortalContainer.Provider value={drawer}><SidebarBody brand={brand} account={account} groups={groups} /></PortalContainer.Provider>

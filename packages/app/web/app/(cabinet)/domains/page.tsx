@@ -72,7 +72,7 @@ export default function DomainsPage() {
 
   const footer = selected.size > 0 && (
     <div className="sticky bottom-0 z-10 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:px-8">
-      <div className="mx-auto flex w-full max-w-content flex-col gap-3">
+      <div className="flex w-full flex-col gap-3">
         {checkoutError && (
           <Callout tone={checkoutError.registrant ? 'warn' : 'bad'}>
             {checkoutError.message}

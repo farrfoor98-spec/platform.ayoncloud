@@ -12,9 +12,9 @@ export function AuthFrame({ title, aside, children, sideTitle }: { title: ReactN
   return (
     <LocaleProvider locale={LOCALE}>
       <main className="grid min-h-dvh bg-surface lg:grid-cols-2">
-        <section className="flex flex-col px-6 py-8 sm:px-12">
+        <section className="flex flex-col px-6 py-8 sm:px-12 sm:py-10">
           <span className="flex min-h-11 items-center"><Logo src={logo.src} label={at('brand', LOCALE)} size="lg" /></span>
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 py-10">
+          <div className="my-auto flex w-full max-w-[400px] flex-col gap-4 py-7">
             <div className="flex flex-col gap-1.5">
               <h1 className="text-title font-semibold tracking-tight text-ink">{title}</h1>
               {aside && <p className="text-base text-muted">{aside}</p>}
