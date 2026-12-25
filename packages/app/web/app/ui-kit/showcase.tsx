@@ -3,10 +3,12 @@ import { useState, type ReactNode } from 'react';
 import type { Locale } from '@ayon/types';
 import {
   AccountSwitcher, AppShell, Badge, Breadcrumbs, Button, Callout, Checkbox, CodeLine, DataRow, Dialog, DocumentField, EmptyState,
-  Field, Input, LocaleProvider, Menu, MenuItem, MenuSeparator, Meter, Money, OrderProgress, PageBody, PageHeader, Panel, RadioCardGroup, RegionMap,
+  Field, Input, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, MenuSeparator, Meter, Money, OrderProgress, PageBody, PageHeader, Panel, RadioCardGroup, RegionMap,
   Section, SecretField, SegmentedControl, Select, StatusPill, Switch, Table, Tabs, Td, Textarea, Th, Tooltip, Tr,
   WizardFooter, buttonClasses, type MapRegion,
 } from '@ayon/ui';
+import logo from '../_assets/ayon-cloud.png';
+import { LogoutIcon } from '../_lib/icons';
 
 const REGIONS: MapRegion[] = [
   { id: 'dyu', name: 'Душанбе', lat: 38.56, lon: 68.78, status: 'live' },
@@ -17,9 +19,9 @@ const REGIONS: MapRegion[] = [
 ];
 
 const SWATCHES: [string, string][] = [
-  ['page', 'Фон страницы'], ['subtle', 'Подложка секций'], ['line', 'Разделители'], ['field', 'Рамки полей'],
-  ['ink', 'Текст'], ['body', 'Подписи'], ['muted', 'Второстепенный'], ['brand', 'Лазурит'], ['brand-soft', 'Выбранное'],
-  ['sky', 'Небо'], ['apricot', 'Абрикос'], ['navy', 'Ночь'],
+  ['subtle', 'Подложка секций'], ['line', 'Разделители'], ['field', 'Рамки полей'],
+  ['ink', 'Текст'], ['body', 'Подписи'], ['muted', 'Второстепенный'], ['brand', 'Синий'], ['brand-hover', 'Синий под курсором'], ['brand-soft', 'Выбранное'],
+  ['sky', 'Голубой'], ['avatar', 'Кружок аккаунта'], ['apricot', 'Предупреждение'], ['navy', 'Код и подсказки'],
 ];
 
 function Demo({ title, children }: { title: string; children: ReactNode }) {
@@ -41,20 +43,22 @@ export function Showcase() {
   return (
     <LocaleProvider locale={locale}>
       <AppShell
-        brand={<span className="text-lg font-semibold text-brand">AYON cloud</span>}
+        brand={<Logo src={logo.src} label="AYON cloud" />}
         account={
-          <Menu label="Аккаунты" trigger={<AccountSwitcher name="ITFORCE" subtitle="Компания · 3 сотрудника" initial="I" />}>
+          <Menu label="Аккаунты" side="top" trigger={<AccountSwitcher name="ITFORCE" subtitle="Компания · 3 сотрудника" initial="I" />}>
+            <MenuHeader title="Алишер Рахимов" subtitle="alisher@pamir-trade.tj" />
             <MenuItem selected onSelect={() => undefined}>ITFORCE <Badge tone="ok">Проверен</Badge></MenuItem>
             <MenuItem onSelect={() => undefined}>ООО «Памир Трейд» <Badge tone="work">На проверке</Badge></MenuItem>
             <MenuSeparator />
             <MenuItem onSelect={() => undefined}>Добавить компанию</MenuItem>
+            <MenuSeparator />
+            <MenuItem tone="danger" icon={<LogoutIcon />} onSelect={() => undefined}>Выйти</MenuItem>
           </Menu>
         }
         groups={[
           { title: 'Кабинет', items: [{ href: '#', label: 'Обзор' }, { href: '#', label: 'Серверы', badge: '2' }, { href: '#', label: 'Домены' }] },
           { title: 'Разработка', items: [{ href: '/ui-kit', label: 'UI-кит', active: true, children: [{ href: '#tokens', label: 'Токены' }, { href: '#controls', label: 'Элементы' }, { href: '#patterns', label: 'Шаблоны' }] }] },
         ]}
-        sidebarFooter={<p className="px-2.5 text-xs text-muted">@ayon/ui 0.1</p>}
       >
         <PageBody
           footer={
@@ -89,14 +93,18 @@ export function Showcase() {
 
           <Section title="Элементы управления">
             <Panel id="controls" className="gap-6">
+              <Demo title="Логотип">
+                <Logo src={logo.src} label="AYON cloud" size="lg" />
+                <Logo src={logo.src} label="AYON cloud" badge="Админ" />
+              </Demo>
               <Demo title="Кнопки">
                 <Button>Оплатить</Button>
                 <Button variant="secondary">Скачать счёт</Button>
                 <Button variant="ghost">Отмена</Button>
-                <Button variant="accent">Новый сервер</Button>
                 <Button variant="danger">Удалить</Button>
                 <Button loading>Сохранение</Button>
                 <Button disabled>Недоступно</Button>
+                <Button size="lg">Войти</Button>
                 <a href="#" className={buttonClasses({ variant: 'secondary', size: 'sm' })}>Ссылка-кнопка</a>
               </Demo>
               <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
@@ -136,7 +144,7 @@ export function Showcase() {
                   footer={<><Button variant="secondary">Отмена</Button><Button>Перезагрузить</Button></>} />
                 <Menu label="Действия" trigger={<Button variant="secondary">Ещё</Button>}>
                   <MenuItem onSelect={() => undefined}>Переименовать</MenuItem>
-                  <MenuItem onSelect={() => undefined}>Удалить</MenuItem>
+                  <MenuItem tone="danger" onSelect={() => undefined}>Удалить</MenuItem>
                 </Menu>
                 <Tooltip content="Цена включает НДС"><Button variant="ghost">Почему такая цена?</Button></Tooltip>
               </Demo>

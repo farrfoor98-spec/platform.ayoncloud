@@ -26,16 +26,16 @@ export default function RegionsPage() {
     <PageBody>
       <PageHeader title={at('regionsTitle', LOCALE)} subtitle={at('regionsLead', LOCALE)} />
       {error && <Callout tone="bad">{error}</Callout>}
-      {list && list.length === 0 && <EmptyState title={at('regionsEmpty', LOCALE)} />}
+      {list && list.length === 0 && <Section><Panel><EmptyState title={at('regionsEmpty', LOCALE)} /></Panel></Section>}
       {list && list.length > 0 && (
-        <div className="flex flex-col gap-6">
-          <Table minWidth={880}>
+        <div className="flex flex-col gap-4">
+          <Section><Table minWidth={880}>
             <thead><Tr><Th>{at('region', LOCALE)}</Th><Th>{at('regionStatus', LOCALE)}</Th><Th>{at('launchNote', LOCALE)}</Th></Tr></thead>
             <tbody>{list.map((r) => <RegionRow key={r.id} region={r} onSaved={replace} onError={setError} />)}</tbody>
-          </Table>
+          </Table></Section>
           <Section title={at('mapPreview', LOCALE)}>
             <Panel className="flex justify-center p-5">
-              <RegionMap regions={list.map((r) => ({ ...r, note: r.launchNote }))} locale={LOCALE} width={360} />
+              <RegionMap regions={list.map((r) => ({ ...r, note: r.launchNote }))} locale={LOCALE} width={420} />
             </Panel>
           </Section>
         </div>

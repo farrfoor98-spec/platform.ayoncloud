@@ -8,8 +8,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
-  AttachmentPicker, Breadcrumbs, Button, Callout, DataRow, EmptyState, Field, PageBody, PageHeader, Panel, SegmentedControl, Select, StatusPill, Textarea,
-  TicketFeed, buttonClasses, readyAttachmentIds, type PickedFile,
+  AttachmentPicker, Breadcrumbs, Button, Callout, DataRow, EmptyState, Field, PageBody, PageHeader, Panel, Section, SegmentedControl, Select, StatusPill, Textarea, TicketFeed, buttonClasses, readyAttachmentIds, type PickedFile,
 } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../../_lib/api';
@@ -57,7 +56,7 @@ export default function StaffTicketPage() {
           : <Button loading={busy} onClick={() => void patch({ status: 'resolved' })}>{at('ticketResolve', LOCALE)}</Button>}
       />
       {error && <Callout tone="bad">{error.message}</Callout>}
-      <Panel>
+      <Section><Panel>
         <div className="flex flex-col gap-3">
           <DataRow label={at('colTicketService', LOCALE)}>{ticket.service?.name ?? at('ticketNoService', LOCALE)}</DataRow>
           <Field label={at('colAssignee', LOCALE)}>
@@ -67,14 +66,14 @@ export default function StaffTicketPage() {
             </Select>
           </Field>
         </div>
-      </Panel>
-      <TicketFeed
+      </Panel></Section>
+      <Section><Panel><TicketFeed
         onOpenFile={(id) => { void openFile(id).catch((e) => setError(formError(e))); }}
         messages={ticket.messages.map((m) => ({
           id: m.id, body: m.body, createdAt: m.createdAt, attachments: m.attachments, internal: m.internal,
           author: authorLabel(m.author), side: m.author.role === 'client' ? 'client' : 'staff',
         }))}
-      />
+      /></Panel></Section>
       <Reply number={ticket.number} onSent={load} />
     </PageBody>
   );
@@ -105,7 +104,7 @@ function Reply({ number, onSent }: { number: number; onSent: () => Promise<void>
     } finally { setBusy(false); }
   }
   return (
-    <Panel className={mode === 'note' ? 'bg-warn-soft' : undefined}>
+    <Section><Panel className={mode === 'note' ? 'bg-warn-soft' : undefined}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <SegmentedControl label={at('modeReply', LOCALE)} value={mode} onValueChange={(v) => setMode(v as 'reply' | 'note')}
           items={[{ value: 'reply', label: at('modeReply', LOCALE) }, { value: 'note', label: at('modeNote', LOCALE) }]} />
@@ -117,6 +116,6 @@ function Reply({ number, onSent }: { number: number; onSent: () => Promise<void>
         </div>
         <div><Button type="submit" loading={busy} disabled={!ids}>{at('ticketSend', LOCALE)}</Button></div>
       </form>
-    </Panel>
+    </Panel></Section>
   );
 }

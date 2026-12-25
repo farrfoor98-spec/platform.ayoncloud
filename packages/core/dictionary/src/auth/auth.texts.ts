@@ -97,6 +97,8 @@ const authTexts = {
   profileTitle: { ru: 'Профиль и компания', tg: 'Профил ва ширкат', en: 'Profile and company' },
   profileLead: { ru: 'Данные аккаунта, реквизиты и безопасность', tg: 'Маълумоти аккаунт, реквизитҳо ва амният', en: 'Account details, billing info and security' },
   personalData: { ru: 'Личные данные', tg: 'Маълумоти шахсӣ', en: 'Personal details' },
+  adminBadge: { ru: 'Админ', tg: 'Админ', en: 'Admin' },
+  accountMenu: { ru: 'Меню аккаунта', tg: 'Менюи аккаунт', en: 'Account menu' },
   logout: { ru: 'Выйти', tg: 'Баромадан', en: 'Sign out' },
   cancel: { ru: 'Отмена', tg: 'Бекор кардан', en: 'Cancel' },
   save: { ru: 'Сохранить', tg: 'Нигоҳ доштан', en: 'Save' },

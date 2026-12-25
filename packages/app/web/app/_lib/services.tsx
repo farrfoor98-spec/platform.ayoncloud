@@ -70,7 +70,7 @@ export function ServicesTable({ items }: { items: ServiceItem[] }) {
             <Td>{s.plan.name}<span className="block text-sm text-muted">{specsText(s.plan)}</span></Td>
             <Td>{s.region?.name ?? '—'}</Td>
             <Td><StatusPill kind="service" status={clientStatus(s.status)} locale={LOCALE} /></Td>
-            <Td>{s.ipv4 ? <CodeLine code={s.ipv4} /> : '—'}</Td>
+            <Td>{s.ipv4 ? <CodeLine code={s.ipv4} inline /> : '—'}</Td>
           </Tr>
         ))}
       </tbody>
@@ -81,9 +81,9 @@ export function ServicesTable({ items }: { items: ServiceItem[] }) {
 /** Карточки «Требует внимания»: серверы, которые ещё готовятся. */
 export function AttentionList({ items }: { items: ServiceItem[] }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-1.5">
       {items.map((s) => (
-        <Link key={s.id} href={`/servers/${s.id}`} className="flex flex-col gap-3 rounded-lg bg-surface p-4 hover:shadow-raised">
+        <Link key={s.id} href={`/servers/${s.id}`} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 hover:shadow-raised">
           <span className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-ink">{s.name}<span className="block text-sm font-normal text-muted">{at('serverOrderLine', LOCALE, { n: String(s.progress?.orderNumber ?? ''), plan: s.plan.name })}</span></span>
             <StatusPill kind="service" status={clientStatus(s.status)} locale={LOCALE} />

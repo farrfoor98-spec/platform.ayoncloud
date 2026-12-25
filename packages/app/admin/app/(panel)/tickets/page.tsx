@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Badge, Callout, EmptyState, PageBody, PageHeader, Panel, SegmentedControl, StatusPill, Table, Td, Th, Tr } from '@ayon/ui';
+import { Badge, Callout, EmptyState, PageBody, PageHeader, Panel, Section, SegmentedControl, StatusPill, Table, Td, Th, Tr } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE } from '../../_lib/api';
 import { loadQueue, waitingText, type QueueStatus } from '../../_lib/support';
@@ -33,8 +33,9 @@ export default function TicketsPage() {
   return (
     <PageBody>
       <PageHeader title={at('ticketsTitle', LOCALE)} subtitle={at('ticketsLead', LOCALE)} />
-      <SegmentedControl label={at('colTicketStatus', LOCALE)} value={status} onValueChange={(v) => setStatus(v as QueueStatus)}
-        items={FILTERS.map((f) => ({ value: f.value, label: at(f.key, LOCALE) }))} />
+      <Section>
+      <div className="px-2 pb-3 pt-2"><SegmentedControl label={at('colTicketStatus', LOCALE)} value={status} onValueChange={(v) => setStatus(v as QueueStatus)}
+        items={FILTERS.map((f) => ({ value: f.value, label: at(f.key, LOCALE) }))} /></div>
       {error && <Callout tone="bad">{at('ticketsError', LOCALE)}</Callout>}
       {rows && (rows.length === 0 ? <Panel><EmptyState title={at('ticketsQueueEmpty', LOCALE)} /></Panel> : (
         <Table minWidth={760}>
@@ -66,6 +67,7 @@ export default function TicketsPage() {
           </tbody>
         </Table>
       ))}
+      </Section>
     </PageBody>
   );
 }

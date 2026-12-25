@@ -7,7 +7,7 @@ import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  AttachmentPicker, Breadcrumbs, Button, Callout, Dialog, EmptyState, Field, Input, PageBody, PageHeader, Panel, Select, StatusPill, Table, Td, Textarea, Th, Tr,
+  AttachmentPicker, Breadcrumbs, Button, Callout, Dialog, EmptyState, Field, Input, PageBody, PageHeader, Panel, Section, Select, StatusPill, Table, Td, Textarea, Th, Tr,
   buttonClasses, readyAttachmentIds, type PickedFile,
 } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
@@ -41,11 +41,11 @@ function Support() {
       <PageHeader title={at('supportTitle', LOCALE)} subtitle={at('supportLead', LOCALE)} actions={<div className="flex flex-wrap gap-2">{telegram}{newButton}</div>} />
       <ReviewBanner account={account} />
       {error && <Callout tone="bad">{at('ticketsError', LOCALE)}</Callout>}
-      {!data && !error && <Panel><div className="flex flex-col gap-3" aria-hidden>{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-md bg-subtle" />)}</div></Panel>}
+      {!data && !error && <Section><Panel><div className="flex flex-col gap-3" aria-hidden>{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-md bg-subtle" />)}</div></Panel></Section>}
       {data && (data.length === 0 ? (
-        <Panel><EmptyState title={at('ticketsEmpty', LOCALE)} action={newButton || undefined} /></Panel>
+        <Section><Panel><EmptyState title={at('ticketsEmpty', LOCALE)} action={newButton || undefined} /></Panel></Section>
       ) : (
-        <Table minWidth={560}>
+        <Section><Table minWidth={560}>
           <thead>
             <Tr>
               <Th>{at('colTicketNo', LOCALE)}</Th>
@@ -66,7 +66,7 @@ function Support() {
               </Tr>
             ))}
           </tbody>
-        </Table>
+        </Table></Section>
       ))}
       <NewTicket open={open} onOpenChange={(o) => { setOpen(o); if (!o && sp.get('new')) router.replace('/support'); }}
         subject={sp.get('subject') ?? ''} onCreated={(n) => router.push(`/support/${n}`)} />

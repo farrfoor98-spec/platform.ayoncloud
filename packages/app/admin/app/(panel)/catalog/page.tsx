@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  Button, Callout, EmptyState, Field, Input, Money, PageBody, PageHeader, Section, SegmentedControl, StatusPill, Table, Tabs, Td, Th, Tr,
+  Button, Callout, EmptyState, Field, Input, Money, PageBody, PageHeader, Panel, Section, SegmentedControl, StatusPill, Table, Tabs, Td, Th, Tr,
 } from '@ayon/ui';
 import { at, productKindLabel } from '@ayon/dictionary';
 import type { ProductKind } from '@ayon/types';
@@ -43,14 +43,15 @@ function PlansTab({ plans, isAdmin, reload }: { plans: Plan[] | null; isAdmin: b
   const [editing, setEditing] = useState<Plan | 'new' | null>(null);
   const shown = plans?.filter((p) => kind === 'all' || p.kind === kind) ?? null;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-4">
+      <Section>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-3 pt-2">
         <SegmentedControl label={at('planKind', LOCALE)} value={kind} onValueChange={(v) => setKind(v as typeof kind)}
           items={[{ value: 'all', label: at('allKinds', LOCALE) }, ...KINDS.map((k) => ({ value: k, label: productKindLabel[k][LOCALE] }))]} />
         {isAdmin && <Button onClick={() => setEditing('new')}>{at('newPlan', LOCALE)}</Button>}
       </div>
       {plans === null && <PlansSkeleton />}
-      {shown && shown.length === 0 && <EmptyState title={at('plansEmpty', LOCALE)} />}
+      {shown && shown.length === 0 && <Panel><EmptyState title={at('plansEmpty', LOCALE)} /></Panel>}
       {shown && shown.length > 0 && (
         <Table minWidth={960}>
           <thead><Tr>
@@ -72,6 +73,7 @@ function PlansTab({ plans, isAdmin, reload }: { plans: Plan[] | null; isAdmin: b
           </tbody>
         </Table>
       )}
+      </Section>
       <Discounts isAdmin={isAdmin} />
       {isAdmin && editing && (
         <PlanDialog plan={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />
@@ -130,6 +132,7 @@ function Discounts({ isAdmin }: { isAdmin: boolean }) {
   }
   return (
     <Section title={at('discountsTitle', LOCALE)} description={at('discountsLead', LOCALE)}>
+      <Panel>
       {msg && <Callout tone={msg.tone}>{msg.text}</Callout>}
       {v && (
         <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-4">
@@ -141,6 +144,7 @@ function Discounts({ isAdmin }: { isAdmin: boolean }) {
           {isAdmin && <Button type="submit" loading={busy}>{at('save', LOCALE)}</Button>}
         </form>
       )}
+      </Panel>
     </Section>
   );
 }

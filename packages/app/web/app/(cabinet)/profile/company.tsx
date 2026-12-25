@@ -48,7 +48,7 @@ export function CompanySection({ account }: { account: Account }) {
   if (account.reviewStatus === 'pending') {
     return (
       <Section title={at('companySection', LOCALE)}>
-        <Panel className="gap-0">
+        <Panel className="gap-1.5">
           <Callout tone="info">{at('reviewLocked', LOCALE)}</Callout>
           <DataRow label={at('companyName', LOCALE)}>{current.name}</DataRow>
           <DataRow label={at('taxId', LOCALE)}>{current.taxId}</DataRow>
@@ -82,12 +82,14 @@ export function CompanySection({ account }: { account: Account }) {
 
   return (
     <Section title={at('companySection', LOCALE)}>
-      <Panel><form onSubmit={submit} className="flex max-w-2xl flex-col gap-4" noValidate>
+      <Panel><form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {error && <Callout tone="bad">{error}</Callout>}
         {notice && <Callout tone="ok">{notice}</Callout>}
+        <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))]">
         <Field label={at('companyName', LOCALE)} error={fields['company.name']}>{input('name', { autoComplete: 'organization' })}</Field>
         <Field label={at('taxId', LOCALE)} error={fields['company.taxId']}>{input('taxId', { inputMode: 'numeric' })}</Field>
         <Field label={at('legalAddress', LOCALE)} error={fields['company.legalAddress']}>{input('legalAddress')}</Field>
+        </div>
         <DocumentFields kind="company" ownerOf={account.memberRole === 'owner' ? account.id : undefined} value={docs} onChange={setDocs} errors={fields} onPicked={(k) => setFields(({ [k]: _, ...rest }) => rest)} />
         <div><Button type="submit" loading={busy} disabled={!changed || documentsUploading(docs)}>{at('saveChanges', LOCALE)}</Button></div>
       </form></Panel>
@@ -132,7 +134,7 @@ export function BankSection({ account }: { account: Account }) {
 
   return (
     <Section title={at('bankSection', LOCALE)} description={at('bankHint', LOCALE)}>
-      <Panel><form onSubmit={submit} className="flex max-w-2xl flex-col gap-4" noValidate>
+      <Panel><form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {error && <Callout tone="bad">{error}</Callout>}
         {notice && <Callout tone="ok">{notice}</Callout>}
         <Field label={at('bankName', LOCALE)} error={fields['bank.bankName']}>{input('bankName')}</Field>

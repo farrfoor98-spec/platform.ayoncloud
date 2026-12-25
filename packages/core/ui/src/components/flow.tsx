@@ -12,7 +12,7 @@ export function WizardFooter({ step, total, onBack, onNext, nextLabel, nextDisab
   const locale = useLocale();
   return (
     <footer className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-surface px-4 py-3 md:px-8">
-      {step > 1 && onBack ? <Button variant="secondary" size="sm" onClick={onBack}>{t('back', locale)}</Button> : <span className="w-0" />}
+      {step > 1 && onBack ? <Button variant="secondary" onClick={onBack}>{t('back', locale)}</Button> : <span className="w-0" />}
       <div className="flex flex-1 items-center justify-center gap-2.5 text-sm text-muted">
         <span aria-hidden className="flex gap-1">
           {Array.from({ length: total }, (_, i) => <span key={i} className={cn('h-1 w-5 rounded-full', i < step ? 'bg-brand' : 'bg-line')} />)}
@@ -20,7 +20,7 @@ export function WizardFooter({ step, total, onBack, onNext, nextLabel, nextDisab
         <span aria-live="polite">{t('stepOf', locale, { n: step, m: total })}</span>
       </div>
       {aside}
-      <Button size="sm" onClick={onNext} disabled={nextDisabled}>{nextLabel ?? t('next', locale)}</Button>
+      <Button onClick={onNext} disabled={nextDisabled}>{nextLabel ?? t('next', locale)}</Button>
     </footer>
   );
 }

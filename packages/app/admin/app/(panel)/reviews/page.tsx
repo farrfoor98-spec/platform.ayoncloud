@@ -5,7 +5,7 @@
  * Доступно модератору и администратору.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Button, Callout, DataRow, Dialog, EmptyState, Field, PageBody, PageHeader, Table, Td, Textarea, Th, Tr } from '@ayon/ui';
+import { Button, Callout, DataRow, Dialog, EmptyState, Field, PageBody, PageHeader, Panel, Section, Table, Td, Textarea, Th, Tr } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { AccountDocuments, documentsComplete } from '../../_lib/documents';
@@ -29,9 +29,9 @@ export default function ReviewsPage() {
     <PageBody>
       <PageHeader title={at('reviewsTitle', LOCALE)} subtitle={at('reviewsLead', LOCALE)} />
       {error && <Callout tone="bad">{error}</Callout>}
-      {list && list.length === 0 && <EmptyState title={at('reviewsEmpty', LOCALE)} />}
+      {list && list.length === 0 && <Section><Panel><EmptyState title={at('reviewsEmpty', LOCALE)} /></Panel></Section>}
       {list && list.length > 0 && (
-        <Table minWidth={980}>
+        <Section><Table minWidth={980}>
           <thead><Tr><Th>{at('accountType', LOCALE)}</Th><Th>{at('owner', LOCALE)}</Th><Th>{at('phone', LOCALE)}</Th><Th>{at('email', LOCALE)}</Th><Th>{at('submittedAt', LOCALE)}</Th><Th /></Tr></thead>
           <tbody>
             {list.map((a) => (
@@ -45,7 +45,7 @@ export default function ReviewsPage() {
               </Tr>
             ))}
           </tbody>
-        </Table>
+        </Table></Section>
       )}
     </PageBody>
   );

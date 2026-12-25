@@ -2,12 +2,13 @@
 /** Страницы админки — только сотрудникам после входа с кодом из приложения. Пункты меню — по роли. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AccountSwitcher, AppShell, LocaleProvider, type NavGroup } from '@ayon/ui';
+import { AccountSwitcher, AppShell, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, type NavGroup } from '@ayon/ui';
 import { at, staffRoleLabel } from '@ayon/dictionary';
 import type { StaffRole } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
 import { BellIcon, BoxIcon, ChatIcon, CheckIcon, ServerIcon, LogoutIcon, MapPinIcon, ReceiptIcon, TagIcon, UserIcon, UsersIcon } from '../_lib/icons';
+import logo from '../_assets/ayon-cloud.png';
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -49,14 +50,16 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
     <LocaleProvider locale={LOCALE}>
       <MeContext.Provider value={me}>
         <AppShell
-          brand={<span className="text-lg font-semibold text-brand">{at('brand', LOCALE)}</span>}
-          account={<AccountSwitcher name={me.fullName} subtitle={at('staffTeam', LOCALE, { role })} initial={me.fullName.slice(0, 1).toUpperCase()} />}
-          groups={groups}
-          sidebarFooter={
-            <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base text-body hover:bg-surface">
-              <LogoutIcon />{at('logout', LOCALE)}
-            </button>
+          brand={<Logo src={logo.src} label={at('brand', LOCALE)} badge={at('adminBadge', LOCALE)} />}
+          account={
+            <Menu label={at('accountMenu', LOCALE)} side="top" trigger={
+              <AccountSwitcher name={me.fullName} subtitle={at('staffTeam', LOCALE, { role })} initial={me.fullName.slice(0, 1).toUpperCase()} />
+            }>
+              <MenuHeader title={me.fullName} subtitle={me.email} />
+              <MenuItem tone="danger" icon={<LogoutIcon />} onSelect={() => void logout()}>{at('logout', LOCALE)}</MenuItem>
+            </Menu>
           }
+          groups={groups}
         >
           {children}
         </AppShell>
