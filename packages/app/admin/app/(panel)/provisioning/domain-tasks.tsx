@@ -148,7 +148,7 @@ function ShowRegistrant({ taskId }: { taskId: string }) {
           <DataRow label={at('fullName', LOCALE)}>{c.fullName}</DataRow>
           <DataRow label={at('phone', LOCALE)}>{c.phone}</DataRow>
           <DataRow label={at('passportNumber', LOCALE)}>{c.passport.passportNumber}</DataRow>
-          <DataRow label={at('passportIssuedBy', LOCALE)}>{c.passport.issuedBy}</DataRow>
+          {c.passport.issuedBy && <DataRow label={at('passportIssuedBy', LOCALE)}>{c.passport.issuedBy}</DataRow>}
           <DataRow label={at('passportIssuedAt', LOCALE)}>{c.passport.issuedAt}</DataRow>
           <DataRow label={at('birthDate', LOCALE)}>{c.passport.birthDate}</DataRow>
         </div>

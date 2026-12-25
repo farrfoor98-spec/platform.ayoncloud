@@ -5,7 +5,7 @@
 import { Controller, HttpCode } from '@nestjs/common';
 import { Route, In, type RouteIn } from '../../contract';
 import { ModerationRepository } from '@ayon/repository';
-import { MODERATOR_ROLES } from '@ayon/domain';
+import { MODERATOR_ROLES, normalizePassportNumber } from '@ayon/domain';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
 import { Auth, Client, Staff, type AuthContext } from '../auth/auth.guard';
 import { validateAccountData } from '../auth/auth.service';
@@ -36,8 +36,9 @@ export class AccountProfileController {
     if (Object.keys(fields).length) throw new AppError('validation_failed', 'invalid fields', 400, { fields });
     await this.moderation.updateProfile(accountId, a.userId, {
       fullName: b.fullName,
-      person: kind === 'person' ? b.person : undefined,
+      person: kind === 'person' ? { ...b.person!, passportNumber: normalizePassportNumber(b.person!.passportNumber) } : undefined,
       company: kind === 'company' ? b.company : undefined,
+      documents: b.documents,
     });
   }
 

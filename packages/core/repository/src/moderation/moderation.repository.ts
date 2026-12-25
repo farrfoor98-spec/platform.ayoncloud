@@ -5,6 +5,7 @@ import type { FieldCrypto } from '@ayon/lib-field-crypto';
 import { AppError, NotFoundError } from '@ayon/lib-errors';
 import { MODERATOR_ROLES, afterProfileEdit, canEditProfile, companyDetailsChanged, nextReviewStatus, normalizeReviewComment } from '@ayon/domain';
 import { OutboxRepository } from '../outbox/outbox.repository';
+import { AccountDocumentsRepository } from '../accounts/account-documents.repository';
 import type { IdentityDocument } from '../users/users.types';
 import type { AccountProfileInput, ReviewSms } from './moderation.types';
 
@@ -40,7 +41,7 @@ export class ModerationRepository {
       if (a.identityDocumentEncrypted) {
         await tx.insert(auditLog).values({ actorId: actor.id, action: 'account.identity.revealed', entity: 'account', entityId: accountId });
       }
-      return this.toProfile(a);
+      return { ...this.toProfile(a), documents: await new AccountDocumentsRepository(tx, this.crypto).list(accountId) };
     });
   }
 
@@ -52,7 +53,7 @@ export class ModerationRepository {
       if (a.identityDocumentEncrypted) {
         await tx.insert(auditLog).values({ actorId: userId, action: 'account.identity.revealed', entity: 'account', entityId: accountId });
       }
-      return this.toProfile(a);
+      return { ...this.toProfile(a), documents: await new AccountDocumentsRepository(tx, this.crypto).list(accountId) };
     });
   }
 
@@ -98,6 +99,7 @@ export class ModerationRepository {
         if (!a) throw new NotFoundError('account');
         nextReviewStatus(a.s, action); // бросит review_already_decided
       }
+      if (action === 'approve') await AccountDocumentsRepository.assertReviewableIn(tx, accountId);
       await tx.insert(auditLog).values({
         actorId, action: action === 'approve' ? 'account.review.approved' : 'account.review.returned', entity: 'account', entityId: accountId,
         meta: comment ? { comment } : {},
@@ -124,11 +126,13 @@ export class ModerationRepository {
       const next = a.kind === 'company'
         ? { name: v.company!.name.trim(), taxId: v.company!.taxId.trim(), legalAddress: v.company!.legalAddress.trim() }
         : { name: fullName, identityDocumentEncrypted: this.crypto.encrypt(JSON.stringify(v.person)) };
-      const changed = fullName !== cur.ownerName || (a.kind === 'company'
+      const newDocuments = !!v.documents && await AccountDocumentsRepository.bindIn(tx, { accountId, kind: a.kind, owner: { userId }, documents: v.documents });
+      const changed = newDocuments || fullName !== cur.ownerName || (a.kind === 'company'
         ? companyDetailsChanged({ name: cur.name, taxId: cur.taxId ?? '', legalAddress: cur.legalAddress ?? '' }, next)
-        : JSON.stringify(v.person) !== (cur.identityDocumentEncrypted ? this.crypto.decrypt(cur.identityDocumentEncrypted) : null));
+        : !cur.identityDocumentEncrypted || !samePassport(v.person!, JSON.parse(this.crypto.decrypt(cur.identityDocumentEncrypted)) as IdentityDocument));
       const status = afterProfileEdit(a.reviewStatus, changed);
       if (!changed) return status;
+      await AccountDocumentsRepository.assertCompleteIn(tx, accountId, a.kind);
       await tx.update(users).set({ fullName, updatedAt: now }).where(eq(users.id, userId));
       await tx.update(accounts).set({
         ...next, updatedAt: now,
@@ -144,6 +148,7 @@ export class ModerationRepository {
     await this.db.transaction(async (tx) => {
       const a = await this.lockOwned(tx, accountId, userId);
       const to = nextReviewStatus(a.reviewStatus, 'resubmit');
+      await AccountDocumentsRepository.assertCompleteIn(tx, accountId, a.kind);
       await tx.update(accounts).set({ reviewStatus: to, reviewComment: null, submittedAt: now, updatedAt: now }).where(eq(accounts.id, accountId));
       await tx.insert(auditLog).values({ actorId: userId, action: 'account.review.resubmitted', entity: 'account', entityId: accountId });
     });
@@ -191,3 +196,8 @@ export class ModerationRepository {
   }
 }
 
+
+/** «Кем выдан» прежних аккаунтов не сравнивается: в форме его больше нет, и это не изменение данных. */
+function samePassport(a: IdentityDocument, b: IdentityDocument): boolean {
+  return a.passportNumber === b.passportNumber && a.issuedAt === b.issuedAt && a.birthDate === b.birthDate;
+}

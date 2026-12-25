@@ -35,6 +35,21 @@ export class FieldCrypto {
     return Buffer.concat([d.update(Buffer.from(data, 'base64')), d.final()]).toString('utf8');
   }
 
+  /** Файл целиком: байт версии (1) + iv (12) + tag (16) + данные. */
+  encryptBytes(plain: Buffer): Buffer {
+    const iv = randomBytes(12);
+    const c = createCipheriv('aes-256-gcm', this.keys.encryptionKey, iv);
+    const data = Buffer.concat([c.update(plain), c.final()]);
+    return Buffer.concat([Buffer.from([1]), iv, c.getAuthTag(), data]);
+  }
+
+  decryptBytes(sealed: Buffer): Buffer {
+    if (sealed.length < 29 || sealed[0] !== 1) throw new Error('Unknown encrypted file format');
+    const d = createDecipheriv('aes-256-gcm', this.keys.encryptionKey, sealed.subarray(1, 13));
+    d.setAuthTag(sealed.subarray(13, 29));
+    return Buffer.concat([d.update(sealed.subarray(29)), d.final()]);
+  }
+
   /** Нормализуйте значение (trim, lower-case, формат телефона) до вызова. */
   blindIndex(normalized: string): string {
     return createHmac('sha256', this.keys.indexKey).update(normalized, 'utf8').digest('base64url');

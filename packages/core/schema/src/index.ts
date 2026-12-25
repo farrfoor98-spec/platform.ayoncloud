@@ -12,7 +12,7 @@ import { servicesRoutes } from './services';
 import { authRoutes } from './auth';
 import { moderationRoutes } from './moderation';
 import { notificationsRoutes } from './notifications';
-import { accountsRoutes } from './accounts';
+import { accountDocumentRoutes, accountsRoutes } from './accounts';
 import { domainsRoutes } from './domains';
 import { supportRoutes } from './support';
 import { clientsRoutes } from './clients';
@@ -43,6 +43,7 @@ export const ApiSchemas = {
   ...moderationRoutes,
   ...notificationsRoutes,
   ...accountsRoutes,
+  ...accountDocumentRoutes,
   ...domainsRoutes,
   ...supportRoutes,
   ...clientsRoutes,

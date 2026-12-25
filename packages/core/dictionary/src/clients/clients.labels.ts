@@ -12,6 +12,7 @@ export const clientAuditActionLabel: Record<string, Record<Locale, string>> = {
   'account.details.updated': { ru: 'Изменены реквизиты компании', tg: 'Реквизитҳои ширкат иваз шуданд', en: 'Company details changed' },
   'account.profile.updated': { ru: 'Изменены данные аккаунта', tg: 'Маълумоти аккаунт иваз шуд', en: 'Account details changed' },
   'account.identity.revealed': { ru: 'Показ паспорта', tg: 'Нишон додани шиноснома', en: 'Passport revealed' },
+  'account.document.revealed': { ru: 'Показ документа', tg: 'Нишон додани ҳуҷҷат', en: 'Document revealed' },
   'account.review.approved': { ru: 'Данные проверены', tg: 'Маълумот санҷида шуд', en: 'Details approved' },
   'account.review.returned': { ru: 'Данные возвращены на исправление', tg: 'Маълумот барои ислоҳ баргардонида шуд', en: 'Details returned for correction' },
   'account.review.resubmitted': { ru: 'Данные отправлены на проверку', tg: 'Маълумот ба санҷиш фиристода шуд', en: 'Details resubmitted' },

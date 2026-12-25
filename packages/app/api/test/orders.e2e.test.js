@@ -3,6 +3,7 @@
 require('reflect-metadata');
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { documentsFor } = require('./_documents.js');
 const { randomBytes } = require('node:crypto');
 const { join } = require('node:path');
 const postgres = require('postgres');
@@ -28,7 +29,7 @@ before(async () => {
   await migrate(drizzle(m), { migrationsFolder: join(__dirname, '..', '..', '..', 'task', 'migrator', 'migrations') });
   await m.end();
   Object.assign(process.env, {
-    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev',
+    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev', STORAGE_PROVIDER: 'disk', STORAGE_DIR: require('node:fs').mkdtempSync(join(require('node:os').tmpdir(), 'ayon-e2e-docs-')),
     FIELD_ENCRYPTION_KEY: randomBytes(32).toString('base64'), FIELD_INDEX_KEY: randomBytes(32).toString('base64'), AUTH_OTP_KEY: randomBytes(32).toString('base64'),
   });
   const { createApi } = require('../dist/main.js');
@@ -70,7 +71,7 @@ const company = { name: 'ООО «Памир Трейд»', taxId: '020012345', 
 async function registerClient({ approved = true } = {}) {
   const phone = randomPhone();
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
-  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'company', fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', acceptTerms: true, company } });
+  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'company', fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', acceptTerms: true, company, documents: await documentsFor(base, 'company', { phone, registrationToken: v.json.token }) } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
   const me = await call('GET', '/v1/auth/me', { cookie: r.cookie });
   const accountId = me.json.accounts[0].id;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AccountKind, AccountReviewStatus, Locale } from '@ayon/types';
 import { CompanyData } from '../auth/auth.schemas';
+import { AccountDocumentDto, AccountDocumentsInput } from './account-document.schemas';
 
 // ---- Профиль, аккаунты, SSH-ключи (change add-account-profile, spec account-profile)
 
@@ -11,7 +12,7 @@ export const ProfileDto = z.object({
   fullName: z.string(), email: z.string(), phone: z.string().nullable(), locale: Locale,
   pendingEmail: PendingEmailChangeDto.nullable(),
 });
-export const ProfilePatchBody = z.object({ fullName: z.string().max(400).optional(), locale: Locale.optional() });
+export const ProfilePatchBody = z.object({ fullName: z.string().max(400).optional(), locale: Locale.optional(), documents: AccountDocumentsInput.optional() });
 
 export const EmailChangeBody = z.object({ newEmail: z.string().max(200), password: z.string().max(200) });
 export const EmailConfirmBody = z.object({ token: z.string().max(200) });
@@ -27,10 +28,11 @@ export const AccountListItemDto = z.object({ id: z.string().uuid(), kind: Accoun
 export const AccountDetailsDto = z.object({
   id: z.string().uuid(), kind: AccountKind, name: z.string(), reviewStatus: AccountReviewStatus,
   company: CompanyData.nullable(), bank: BankDetails.nullable(),
+  documents: z.array(AccountDocumentDto),
 });
-export const CreateCompanyBody = CompanyData;
+export const CreateCompanyBody = CompanyData.extend({ documents: AccountDocumentsInput.default({}) });
 /** Название, ИНН и адрес — данные модерации (проверенный аккаунт уйдёт на проверку); bank: null — стереть реквизиты. */
-export const AccountPatchBody = z.object({ company: CompanyData.partial().optional(), bank: BankDetails.nullable().optional() });
+export const AccountPatchBody = z.object({ company: CompanyData.partial().optional(), bank: BankDetails.nullable().optional(), documents: AccountDocumentsInput.optional() });
 export const AccountPatchResponse = z.object({ reviewStatus: AccountReviewStatus });
 
 export const SshKeyDto = z.object({ id: z.string().uuid(), name: z.string(), fingerprint: z.string(), createdAt: z.coerce.date() });

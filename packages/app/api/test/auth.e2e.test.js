@@ -2,6 +2,7 @@
 // Сценарии: openspec/specs/{phone-verification,client-onboarding,client-auth,staff-auth,auth-sessions}/spec.md — названия тестов повторяют названия сценариев.
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { documentsFor, uploadDocument } = require('./_documents.js');
 const { randomBytes } = require('node:crypto');
 const { join } = require('node:path');
 const postgres = require('postgres');
@@ -27,7 +28,7 @@ before(async () => {
   await migrate(drizzle(m), { migrationsFolder: join(__dirname, '..', '..', '..', 'task', 'migrator', 'migrations') });
   await m.end();
   Object.assign(process.env, {
-    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev',
+    NODE_ENV: 'test', DATABASE_URL: TEST_URL, AUTH_DEV_OTP_CODE: '000000', SMS_PROVIDER: 'dev', STORAGE_PROVIDER: 'disk', STORAGE_DIR: require('node:fs').mkdtempSync(join(require('node:os').tmpdir(), 'ayon-e2e-docs-')),
     FIELD_ENCRYPTION_KEY: randomBytes(32).toString('base64'), FIELD_INDEX_KEY: randomBytes(32).toString('base64'), AUTH_OTP_KEY: randomBytes(32).toString('base64'),
   });
   const { createApi } = require('../dist/main.js');
@@ -61,14 +62,14 @@ async function call(method, path, { body, cookie, bearer, csrf = true, headers =
 const randomPhone = () => '+99291' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
 const randomEmail = () => `e${randomBytes(6).toString('hex')}@example.tj`;
 const PASSWORD = 'correct-horse-battery';
-const person = { passportNumber: 'A7654321', issuedBy: 'ОВД Сино', issuedAt: '2019-03-01', birthDate: '1991-02-03' };
+const person = { passportNumber: 'A07654321', issuedAt: '2019-03-01', birthDate: '1991-02-03' };
 
 async function registerClient(over = {}) {
   const phone = over.phone ?? randomPhone();
   const email = over.email ?? randomEmail();
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
   assert.equal(v.status, 200, JSON.stringify(v.json));
-  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Алишер Рахимов', email, password: PASSWORD, acceptTerms: true, person, ...over.body } });
+  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Алишер Рахимов', email, password: PASSWORD, acceptTerms: true, person, documents: await documentsFor(base, over.body?.kind ?? 'person', { phone, registrationToken: v.json.token }), ...over.body } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
   return { phone, email, cookie: r.cookie };
 }
@@ -121,7 +122,7 @@ describe('client-onboarding', () => {
     const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
     const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'А', email: 'ivanov@', password: '12345678', acceptTerms: false, person: { ...person, passportNumber: '', birthDate: '2015-01-01' } } });
     assert.equal(r.status, 400);
-    assert.deepEqual(r.json.details.fields, { email: 'email_invalid', password: 'password_too_short', acceptTerms: 'terms_required', 'person.passportNumber': 'field_required', 'person.birthDate': 'underage' });
+    assert.deepEqual(r.json.details.fields, { email: 'email_invalid', password: 'password_too_short', acceptTerms: 'terms_required', 'person.passportNumber': 'field_required', 'person.birthDate': 'underage', 'documents.passportFront': 'document_required', 'documents.passportBack': 'document_required' });
   });
   test('Wrong tax id', async () => {
     const phone = randomPhone();
@@ -143,22 +144,44 @@ describe('client-onboarding', () => {
     await registerClient({ email });
     const phone = randomPhone();
     const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
-    const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Б', email: email.toUpperCase(), password: PASSWORD, acceptTerms: true, person } });
+    const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Б', email: email.toUpperCase(), password: PASSWORD, acceptTerms: true, person, documents: await documentsFor(base, 'person', { phone, registrationToken: v.json.token }) } });
     assert.equal(r.status, 409);
     assert.equal(r.json.code, 'email_taken');
+  });
+  test('Passport number: wrong format rejected, digits accepted, Cyrillic letter normalized', async () => {
+    const phone = randomPhone();
+    const { json: { token } } = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
+    const r = await call('POST', '/v1/auth/register', { body: { registrationToken: token, phone, kind: 'person', fullName: 'Е', email: randomEmail(), password: PASSWORD, acceptTerms: true, person: { ...person, passportNumber: 'A9874532' }, documents: await documentsFor(base, 'person', { phone, registrationToken: token }) } });
+    assert.deepEqual([r.status, r.json.details.fields], [400, { 'person.passportNumber': 'passport_number_invalid' }]);
+    for (const [typed, saved] of [['012345678', '012345678'], ['а 01234567', 'A01234567']]) {
+      const { cookie } = await registerClient({ body: { person: { ...person, passportNumber: typed } } });
+      const me = await call('GET', '/v1/auth/me', { cookie });
+      assert.equal((await call('GET', `/v1/accounts/${me.json.accounts[0].id}/identity`, { cookie })).json.passportNumber, saved);
+    }
+  });
+  test('Missing passport photo / Missing certificate', async () => {
+    const phone = randomPhone();
+    const { json: { token } } = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
+    const front = await uploadDocument(base, { slot: 'passport_front', phone, registrationToken: token });
+    const common = { registrationToken: token, phone, fullName: 'Д', email: randomEmail(), password: PASSWORD, acceptTerms: true };
+    const p = await call('POST', '/v1/auth/register', { body: { ...common, kind: 'person', person, documents: { passportFront: front.json.id } } });
+    assert.deepEqual([p.status, p.json.details.fields], [400, { 'documents.passportBack': 'document_required' }]);
+    const c = await call('POST', '/v1/auth/register', { body: { ...common, kind: 'company', company: { name: 'ООО', taxId: '020012345', legalAddress: 'Душанбе' } } });
+    assert.deepEqual([c.status, c.json.details.fields], [400, { 'documents.companyCertificate': 'document_required' }]);
   });
   test('Double submit', async () => {
     const phone = randomPhone();
     const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
-    const body = { registrationToken: v.json.token, phone, kind: 'person', fullName: 'В', email: randomEmail(), password: PASSWORD, acceptTerms: true, person };
+    const body = { registrationToken: v.json.token, phone, kind: 'person', fullName: 'В', email: randomEmail(), password: PASSWORD, acceptTerms: true, person, documents: await documentsFor(base, 'person', { phone, registrationToken: v.json.token }) };
     const [a, b] = await Promise.all([call('POST', '/v1/auth/register', { body }), call('POST', '/v1/auth/register', { body })]);
     assert.deepEqual([a.status, b.status].sort(), [201, 410]);
   });
   test('Registration form left open too long', async () => {
     const phone = randomPhone();
     const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
+    const documents = await documentsFor(base, 'person', { phone, registrationToken: v.json.token });
     await sql`UPDATE otp_challenges SET token_expires_at = now() - interval '1 minute' WHERE verified_at IS NOT NULL AND consumed_at IS NULL AND created_at > now() - interval '1 minute'`;
-    const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Г', email: randomEmail(), password: PASSWORD, acceptTerms: true, person } });
+    const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'person', fullName: 'Г', email: randomEmail(), password: PASSWORD, acceptTerms: true, person, documents } });
     assert.equal(r.status, 410);
     assert.equal(r.json.code, 'registration_expired');
   });

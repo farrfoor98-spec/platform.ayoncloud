@@ -3,6 +3,7 @@
 require('reflect-metadata');
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { documentsFor } = require('./_documents.js');
 const { randomBytes, randomInt } = require('node:crypto');
 const { join } = require('node:path');
 const postgres = require('postgres');
@@ -58,7 +59,7 @@ async function registerClient(name) {
   const phone = randomPhone();
   const taxId = String(randomInt(100_000_000, 999_999_999));
   const v = await call('POST', '/v1/auth/otp/verify', { body: { phone, purpose: 'register', code: '000000' } });
-  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'company', fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', acceptTerms: true, company: { name, taxId, legalAddress: 'Душанбе, Рудаки 1' } } });
+  const r = await call('POST', '/v1/auth/register', { body: { registrationToken: v.json.token, phone, kind: 'company', fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', acceptTerms: true, company: { name, taxId, legalAddress: 'Душанбе, Рудаки 1' }, documents: await documentsFor(base, 'company', { phone, registrationToken: v.json.token }) } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
   const me = await call('GET', '/v1/auth/me', { cookie: r.cookie });
   const accountId = me.json.accounts[0].id;

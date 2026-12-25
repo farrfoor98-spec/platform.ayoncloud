@@ -65,3 +65,24 @@ test('approved account with changes goes to review', () => assert.equal(d.afterP
 test('approved account without changes stays approved', () => assert.equal(d.afterProfileEdit('approved', false), 'approved'));
 test('returned account waits for resubmit', () => assert.equal(d.afterProfileEdit('returned', true), 'returned'));
 test('edit while pending is rejected', () => assert.throws(() => d.afterProfileEdit('pending', true), { code: 'profile_locked', status: 409 }));
+
+// ---- документы (change add-identity-documents)
+const bytes = { jpg: [0xff, 0xd8, 0xff, 0xe0], png: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], pdf: [0x25, 0x50, 0x44, 0x46, 0x2d], exe: [0x4d, 0x5a, 0x90, 0x00] };
+const head = (k) => Uint8Array.from(bytes[k]);
+test('passport photo: JPG and PNG only; certificate also PDF; renamed executable rejected', () => {
+  assert.equal(d.assertDocument(head('jpg'), 10, 'passport_front'), 'jpg');
+  assert.equal(d.assertDocument(head('png'), 10, 'passport_back'), 'png');
+  assert.throws(() => d.assertDocument(head('pdf'), 10, 'passport_front'), { code: 'document_photo_type', status: 422 });
+  assert.equal(d.assertDocument(head('pdf'), 10, 'company_certificate'), 'pdf');
+  assert.throws(() => d.assertDocument(head('exe'), 10, 'company_certificate'), { code: 'document_type', status: 422 });
+  assert.throws(() => d.assertDocument(new TextEncoder().encode('text'), 10, 'company_certificate'), { code: 'document_type' });
+});
+test('document size: 10 MB is fine, one byte more is not', () => {
+  assert.equal(d.assertDocument(head('jpg'), 10 * 1024 * 1024, 'passport_front'), 'jpg');
+  assert.throws(() => d.assertDocument(head('jpg'), 10 * 1024 * 1024 + 1, 'passport_front'), { code: 'document_too_large', status: 413 });
+});
+test('missing documents by account kind', () => {
+  assert.deepEqual(d.missingDocumentFields('person', ['passport_front']), { 'documents.passportBack': 'document_required' });
+  assert.deepEqual(d.missingDocumentFields('company', []), { 'documents.companyCertificate': 'document_required' });
+  assert.deepEqual(d.missingDocumentFields('company', d.givenDocuments({ companyCertificate: 'x' })), {});
+});

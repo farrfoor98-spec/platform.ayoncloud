@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Locale } from '@ayon/types';
 import {
-  AccountSwitcher, AppShell, Badge, Breadcrumbs, Button, Callout, Checkbox, CodeLine, DataRow, Dialog, EmptyState,
+  AccountSwitcher, AppShell, Badge, Breadcrumbs, Button, Callout, Checkbox, CodeLine, DataRow, Dialog, DocumentField, EmptyState,
   Field, Input, LocaleProvider, Menu, MenuItem, MenuSeparator, Meter, Money, OrderProgress, PageBody, PageHeader, Panel, RadioCardGroup, RegionMap,
   Section, SecretField, SegmentedControl, Select, StatusPill, Switch, Table, Tabs, Td, Textarea, Th, Tooltip, Tr,
   WizardFooter, buttonClasses, type MapRegion,
@@ -108,6 +108,12 @@ export function Showcase() {
               <div className="flex flex-wrap gap-x-8">
                 <Checkbox label="Согласен с условиями договора" defaultChecked />
                 <Switch label="Ежедневные резервные копии" checked={backups} onCheckedChange={setBackups} className="min-w-72" />
+              </div>
+              <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))]">
+                <DocumentField label="Паспорт: лицевая сторона" hint="JPG или PNG, до 10 МБ" accept="image/jpeg,image/png" onPick={() => undefined} />
+                <DocumentField label="Документ загружается" fileName="passport.jpg" uploading accept="image/jpeg,image/png" onPick={() => undefined} />
+                <DocumentField label="Документ загружен" fileName="passport-litsevaya-storona-2026.jpg" onOpen={() => undefined} accept="image/jpeg,image/png" onPick={() => undefined} />
+                <DocumentField label="Документ не подошёл" error="Файл больше 10 МБ" accept="image/jpeg,image/png" onPick={() => undefined} />
               </div>
               <Demo title="Статусы услуг">
                 {(['pending', 'provisioning', 'active', 'suspended', 'failed', 'terminated'] as const).map((s) => <StatusPill key={s} kind="service" status={s} locale={locale} />)}

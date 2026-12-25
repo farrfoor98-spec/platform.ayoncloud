@@ -7,6 +7,7 @@ import { billingTexts } from '../billing/billing.texts';
 import { servicesTexts } from '../services/services.texts';
 import { notificationsTexts } from '../notifications/notifications.texts';
 import { accountsTexts } from '../accounts/accounts.texts';
+import { accountDocumentTexts } from '../accounts/account-document.texts';
 import { domainsTexts } from '../domains/domains.texts';
 import { supportTexts } from '../support/support.texts';
 import { clientsTexts } from '../clients/clients.texts';
@@ -50,6 +51,7 @@ const authTexts = {
   contactName: { ru: 'Контактное лицо: имя и фамилия', tg: 'Шахси тамос: ном ва насаб', en: 'Contact person: full name' },
   email: { ru: 'Электронная почта', tg: 'Почтаи электронӣ', en: 'Email' },
   passportNumber: { ru: 'Серия и номер паспорта', tg: 'Силсила ва рақами шиноснома', en: 'Passport series and number' },
+  passportNumberHint: { ru: '9 цифр или буква и 8 цифр', tg: '9 рақам ё ҳарф ва 8 рақам', en: '9 digits, or a letter and 8 digits' },
   passportIssuedBy: { ru: 'Кем выдан', tg: 'Аз ҷониби кӣ дода шудааст', en: 'Issued by' },
   passportIssuedAt: { ru: 'Дата выдачи', tg: 'Санаи додан', en: 'Date of issue' },
   birthDate: { ru: 'Дата рождения', tg: 'Санаи таваллуд', en: 'Date of birth' },
@@ -126,6 +128,7 @@ const authTexts = {
   ...servicesTexts,
   ...notificationsTexts,
   ...accountsTexts,
+  ...accountDocumentTexts,
   ...domainsTexts,
   ...supportTexts,
   ...clientsTexts,

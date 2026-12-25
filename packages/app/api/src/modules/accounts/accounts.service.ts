@@ -6,7 +6,7 @@ import { Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import type { AccountPatchBody, CreateCompanyBody, EmailChangeBody, ProfilePatchBody, SshKeyBody } from '@ayon/schema';
 import { AccountsRepository, EmailChangesRepository, SshKeysRepository, UsersRepository } from '@ayon/repository';
-import { checkBankDetails, checkCompanyDetails, checkFullName, normalizeSshKeyName, parseSshPublicKey } from '@ayon/domain';
+import { checkBankDetails, checkCompanyDetails, checkFullName, givenDocuments, missingDocumentFields, normalizeSshKeyName, parseSshPublicKey } from '@ayon/domain';
 import { AppError } from '@ayon/lib-errors';
 import { AuthService, EMAIL_RE } from '../auth/auth.service';
 
@@ -58,7 +58,7 @@ export class AccountsService {
   }
 
   async createCompany(userId: string, b: z.output<typeof CreateCompanyBody>) {
-    invalid(checkCompanyDetails(b));
+    invalid({ ...checkCompanyDetails(b), ...missingDocumentFields('company', givenDocuments(b.documents)) });
     return { id: await this.accounts.createCompany(userId, b) };
   }
 
@@ -75,7 +75,7 @@ export class AccountsService {
       ...(b.bank ? checkBankDetails(b.bank) : {}),
     };
     invalid(fields);
-    return { reviewStatus: await this.accounts.update(accountId, userId, { company: b.company, bank: b.bank }) };
+    return { reviewStatus: await this.accounts.update(accountId, userId, { company: b.company, bank: b.bank, documents: b.documents }) };
   }
 
   // ---- SSH-ключи выбранного аккаунта

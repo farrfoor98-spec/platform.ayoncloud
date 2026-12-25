@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AccountKind, AccountReviewStatus } from '@ayon/types';
-import { PersonData, CompanyData } from '../auth/auth.schemas';
+import { PersonData, CompanyData, IdentityDocumentDto } from '../auth/auth.schemas';
+import { AccountDocumentDto, AccountDocumentsInput } from '../accounts/account-document.schemas';
 
 // ---- Модерация аккаунтов (spec account-moderation)
 
@@ -11,12 +12,14 @@ import { PersonData, CompanyData } from '../auth/auth.schemas';
 export const AccountProfileBody = z.object({
   fullName: z.string().max(200),
   person: PersonData.optional(), company: CompanyData.optional(),
+  documents: AccountDocumentsInput.optional(), // только новые; загруженные раньше остаются
 });
 export const AccountProfileDto = z.object({
   id: z.string().uuid(), kind: AccountKind, reviewStatus: AccountReviewStatus, reviewComment: z.string().nullable(),
   submittedAt: z.coerce.date(), reviewedAt: z.coerce.date().nullable(),
   fullName: z.string(), email: z.string(), phone: z.string().nullable(),
-  company: CompanyData.nullable(), person: PersonData.nullable(),
+  company: CompanyData.nullable(), person: IdentityDocumentDto.nullable(),
+  documents: z.array(AccountDocumentDto),
 });
 export const ReviewQueueItemDto = z.object({
   id: z.string().uuid(), kind: AccountKind, name: z.string(), taxId: z.string().nullable(), submittedAt: z.coerce.date(),

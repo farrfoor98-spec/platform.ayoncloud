@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { AppModule, DB, FIELD_CRYPTO, PROVIDERS, serveHealth, type Providers } from '@ayon/api';
 import { assertSchemaVersion } from '@ayon/db';
 import {
-  AttachmentsRepository, BillingRepository, ModerationRepository, NOTIFICATION_EVENT_KINDS, NotificationsRepository, OtpRepository, OutboxRepository, ServicesRepository,
+  AccountDocumentsRepository, AttachmentsRepository, BillingRepository, ModerationRepository, NOTIFICATION_EVENT_KINDS, NotificationsRepository, OtpRepository, OutboxRepository, ServicesRepository,
   TicketsRepository,
 } from '@ayon/repository';
 import { assertNoDevOtpInProduction } from '@ayon/domain';
@@ -39,6 +39,7 @@ async function main() {
   const overdue = {
     services: new ServicesRepository(db), billing: new BillingRepository(db),
     tickets: new TicketsRepository(db), attachments: new AttachmentsRepository(db), storage,
+    documents: new AccountDocumentsRepository(db, app.get(FIELD_CRYPTO)),
   };
   let nextOverdueCheck = 0;
 
@@ -47,7 +48,7 @@ async function main() {
       nextOverdueCheck = Date.now() + OVERDUE_INTERVAL_MS;
       try {
         const r = await checkOverdue(overdue);
-        if (r.tasks || r.invoices || r.tickets || r.autoClosed || r.orphans) log.info('overdue', { ...r });
+        if (r.tasks || r.invoices || r.tickets || r.autoClosed || r.orphans || r.documents) log.info('overdue', { ...r });
       } catch (e) {
         log.error('overdue check failed', { error: e instanceof Error ? e.message : String(e) });
       }

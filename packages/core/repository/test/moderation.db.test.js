@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { eq, and } = require('drizzle-orm');
 const { accounts, outboxEvents, auditLog } = require('@ayon/db');
 const { OtpRepository, UsersRepository, ModerationRepository } = require('../dist/index.js');
-const { setup, randomPhone, randomEmail } = require('./_db.js');
+const { setup, randomPhone, randomEmail, giveDocuments, uploadDocuments } = require('./_db.js');
 
 let db, crypto, otpDev, usersRepo, mod, moderatorId;
 
@@ -21,16 +21,18 @@ before(async () => {
 });
 after(async () => { await db.$client.end(); });
 
-async function register(kind = 'company') {
+async function register(kind = 'company', withDocuments = true) {
   const phone = randomPhone();
   const { token } = await otpDev.verify({ phone, purpose: 'register', code: '000000' });
-  return db.transaction(async (tx) => {
+  const reg = await db.transaction(async (tx) => {
     await otpDev.consumeToken(tx, { token, phone, purpose: 'register', expiredCode: 'registration_expired' });
     const r = await usersRepo.registerClient(tx, kind === 'company'
       ? { phone, kind, fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', company: { name: 'ООО «Памир Трейд»', taxId: '020012345', legalAddress: 'Душанбе' } }
       : { phone, kind, fullName: 'Алишер Рахимов', email: randomEmail(), password: 'correct-horse-battery', person: { passportNumber: 'A1234567', issuedBy: 'ОВД Душанбе', issuedAt: '2020-01-01', birthDate: '1990-05-05' } });
     return { ...r, phone };
   });
+  if (withDocuments) await giveDocuments(db, crypto, reg, kind);
+  return reg;
 }
 
 const fix = { fullName: 'Алишер Рахимов', company: { name: 'ООО «Памир Трейд»', taxId: '020099999', legalAddress: 'Душанбе, Рудаки 1' } };
@@ -148,4 +150,39 @@ test('moderator card shows passport with audit; engineer gets not_found; passpor
 
 test('moderator is listed among staff', async () => {
   assert.ok((await usersRepo.listStaff()).some((s) => s.id === moderatorId && s.role === 'moderator'));
+});
+
+// ---- документы (change add-identity-documents)
+
+test('account without documents: cannot be approved, resubmitted or edited; stays pending', async () => {
+  const { userId, accountId } = await register('company', false);
+  await assert.rejects(mod.approve(accountId, moderatorId), { code: 'review_documents_missing', status: 409 });
+  assert.equal(await mod.reviewStatus(accountId), 'pending');
+  await mod.returnForCorrection(accountId, moderatorId, 'Загрузите шаҳодатнома компании');
+  const missing = (e) => e.code === 'validation_failed' && e.details.fields['documents.companyCertificate'] === 'document_required';
+  await assert.rejects(mod.resubmit(accountId, userId), missing);
+  await assert.rejects(mod.updateProfile(accountId, userId, fix), missing);
+  await mod.updateProfile(accountId, userId, { ...fix, documents: await uploadDocuments(db, crypto, { userId }, 'company') });
+  await mod.resubmit(accountId, userId);
+  await mod.approve(accountId, moderatorId);
+});
+
+test('replacing one passport photo keeps the other; approved account goes back to review', async () => {
+  const { userId, accountId } = await register('person');
+  await mod.approve(accountId, moderatorId);
+  const before = (await mod.ownProfile(accountId, userId)).documents;
+  assert.deepEqual(before.map((d) => d.slot), ['passport_front', 'passport_back']);
+  const { passportFront } = await uploadDocuments(db, crypto, { userId }, 'person');
+  const same = { fullName: 'Алишер Рахимов', person: { passportNumber: 'A1234567', issuedBy: 'ОВД Душанбе', issuedAt: '2020-01-01', birthDate: '1990-05-05' } };
+  assert.equal(await mod.updateProfile(accountId, userId, { ...same, documents: { passportFront } }), 'pending');
+  const after = (await mod.card(accountId, { id: moderatorId, role: 'moderator' })).documents;
+  assert.deepEqual(after.map((d) => d.id), [passportFront, before[1].id]);
+});
+
+test('earlier account with passport issuer: form without it changes nothing, issuer stays', async () => {
+  const { userId, accountId } = await register('person');
+  await mod.approve(accountId, moderatorId);
+  const same = { fullName: 'Алишер Рахимов', person: { passportNumber: 'A1234567', issuedAt: '2020-01-01', birthDate: '1990-05-05' } };
+  assert.equal(await mod.updateProfile(accountId, userId, same), 'approved');
+  assert.equal((await mod.ownProfile(accountId, userId)).person.issuedBy, 'ОВД Душанбе');
 });

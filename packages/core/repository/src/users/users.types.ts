@@ -1,7 +1,8 @@
 import type { AccountKind, Role } from '@ayon/types';
 
 /** Паспорт частного лица. Хранится зашифрованным в accounts. */
-export interface IdentityDocument { passportNumber: string; issuedBy: string; issuedAt: string; birthDate: string }
+/** issuedBy — только у аккаунтов до change add-identity-documents: теперь «Кем выдан» видно на фото паспорта. */
+export interface IdentityDocument { passportNumber: string; issuedBy?: string; issuedAt: string; birthDate: string }
 
 /** Пользователь для проверки входа: хеш пароля, 2FA, счётчик неудач, блокировки. */
 export interface LoginUser {

@@ -89,9 +89,10 @@ test('overdue check asks all repositories with the same time and deletes orphan 
     billing: { markOverdueInvoices: async (t) => { seen.push(t); return 0; } },
     tickets: { markOverdueTickets: async (t) => { seen.push(t); return 2; }, autoCloseTickets: async (t) => { seen.push(t); return 1; } },
     attachments: { purgeOrphans: async (t) => { seen.push(t); return ['tickets/a', 'tickets/b']; } },
+    documents: { purgeOrphans: async (t) => { seen.push(t); return ['identity/c']; } },
     storage: { delete: async (k) => { deleted.push(k); if (k === 'tickets/b') throw new Error('gone'); } },
   }, now);
-  assert.deepEqual(r, { tasks: 1, invoices: 0, tickets: 2, autoClosed: 1, orphans: 2 });
-  assert.deepEqual(seen, [now, now, now, now, now]);
-  assert.deepEqual(deleted, ['tickets/a', 'tickets/b']);
+  assert.deepEqual(r, { tasks: 1, invoices: 0, tickets: 2, autoClosed: 1, orphans: 2, documents: 1 });
+  assert.deepEqual(seen, [now, now, now, now, now, now]);
+  assert.deepEqual(deleted, ['tickets/a', 'tickets/b', 'identity/c']);
 });
