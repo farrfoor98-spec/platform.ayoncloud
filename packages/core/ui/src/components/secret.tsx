@@ -37,13 +37,23 @@ export function SecretField({ label, onReveal, warning }: { label: string; onRev
   );
 }
 
-/** Строка команды с кнопкой копирования: ssh root@203.0.113.24 */
-export function CodeLine({ code }: { code: string }) {
+/** Строка команды с кнопкой копирования: ssh root@203.0.113.24. inline — светлая, для ячейки таблицы (IP-адрес). */
+export function CodeLine({ code, inline }: { code: string; inline?: boolean }) {
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
+  if (inline) {
+    return (
+      <span className="flex items-center gap-1 whitespace-nowrap">
+        <code className="font-mono text-sm text-body">{code}</code>
+        <button type="button" onClick={async () => setCopied(await copyText(code))} className="-my-2 h-10 rounded-md px-2 text-sm font-medium text-brand hover:bg-brand-soft">
+          <span aria-live="polite">{copied ? t('copied', locale) : t('copy', locale)}</span>
+        </button>
+      </span>
+    );
+  }
   return (
     <div className="flex items-center gap-2 rounded-md bg-navy py-1.5 pl-3.5 pr-1.5 text-white">
-      <code className="flex-1 overflow-x-auto whitespace-nowrap font-mono text-base">{code}</code>
+      <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-base">{code}</code>
       <button type="button" onClick={async () => setCopied(await copyText(code))} className="h-10 shrink-0 rounded-md border border-white/25 px-3 text-sm hover:bg-white/10">
         <span aria-live="polite">{copied ? t('copied', locale) : t('copy', locale)}</span>
       </button>

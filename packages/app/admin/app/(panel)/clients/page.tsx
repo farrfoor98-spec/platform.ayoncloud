@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Badge, Button, Callout, EmptyState, Input, Money, PageBody, PageHeader, Panel, Table, Td, Th, Tr, formatMoney } from '@ayon/ui';
+import { Badge, Button, Callout, EmptyState, Input, Money, PageBody, PageHeader, Panel, Section, Table, Td, Th, Tr, formatMoney } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 
@@ -28,7 +28,8 @@ export default function ClientsPage() {
   return (
     <PageBody>
       <PageHeader title={at('clientsTitle', LOCALE)} subtitle={at('clientsLead', LOCALE)} />
-      <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(q); }} className="flex max-w-xl gap-3" role="search">
+      <Section>
+      <form onSubmit={(e: FormEvent) => { e.preventDefault(); void run(q); }} className="flex max-w-xl gap-2 px-2 pb-3 pt-2" role="search">
         <Input aria-label={at('searchClients', LOCALE)} placeholder={at('searchClients', LOCALE)} value={q} onChange={(e) => setQ(e.target.value)} />
         <Button type="submit" loading={busy}>{at('search', LOCALE)}</Button>
       </form>
@@ -68,6 +69,7 @@ export default function ClientsPage() {
           </tbody>
         </Table>
       )}
+      </Section>
     </PageBody>
   );
 }

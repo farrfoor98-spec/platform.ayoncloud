@@ -1,7 +1,7 @@
 'use client';
 /** Вкладки «ОС» и «Дополнения» на странице «Тарифы и цены» (change add-catalog-admin). Изменения — только администратор. */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Button, Callout, Dialog, EmptyState, Field, Input, Money, Select, Switch, Table, Td, Th, Tr } from '@ayon/ui';
+import { Button, Callout, Dialog, EmptyState, Field, Input, Money, Panel, Section, Select, Switch, Table, Td, Th, Tr } from '@ayon/ui';
 import { at, osGroupLabel } from '@ayon/dictionary';
 import type { OsGroup } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../../_lib/api';
@@ -31,9 +31,9 @@ export function OsTab({ isAdmin }: { isAdmin: boolean }) {
     <div className="flex flex-col gap-4">
       {isAdmin && <div className="flex justify-end"><NewOs onDone={reload} /></div>}
       {error && <Callout tone="bad">{error}</Callout>}
-      {list && list.length === 0 && <EmptyState title={at('osEmpty', LOCALE)} />}
+      {list && list.length === 0 && <Section><Panel><EmptyState title={at('osEmpty', LOCALE)} /></Panel></Section>}
       {list && list.length > 0 && (
-        <Table minWidth={640}>
+        <Section><Table minWidth={640}>
           <thead><Tr><Th>{at('title', LOCALE)}</Th><Th>{at('osId', LOCALE)}</Th><Th>{at('osGroup', LOCALE)}</Th><Th>{at('osActive', LOCALE)}</Th></Tr></thead>
           <tbody>
             {list.map((o) => (
@@ -45,7 +45,7 @@ export function OsTab({ isAdmin }: { isAdmin: boolean }) {
               </Tr>
             ))}
           </tbody>
-        </Table>
+        </Table></Section>
       )}
     </div>
   );
@@ -91,9 +91,9 @@ export function AddonsTab({ isAdmin }: { isAdmin: boolean }) {
     <div className="flex flex-col gap-4">
       {isAdmin && <div className="flex justify-end"><AddonDialog onDone={reload} /></div>}
       {error && <Callout tone="bad">{error}</Callout>}
-      {list && list.length === 0 && <EmptyState title={at('addonsEmpty', LOCALE)} />}
+      {list && list.length === 0 && <Section><Panel><EmptyState title={at('addonsEmpty', LOCALE)} /></Panel></Section>}
       {list && list.length > 0 && (
-        <Table minWidth={640}>
+        <Section><Table minWidth={640}>
           <thead><Tr><Th>{at('title', LOCALE)}</Th><Th>{at('code', LOCALE)}</Th><Th>{at('planPrice', LOCALE)}</Th>{isAdmin && <Th>{at('actions', LOCALE)}</Th>}</Tr></thead>
           <tbody>
             {list.map((a) => (
@@ -105,7 +105,7 @@ export function AddonsTab({ isAdmin }: { isAdmin: boolean }) {
               </Tr>
             ))}
           </tbody>
-        </Table>
+        </Table></Section>
       )}
     </div>
   );

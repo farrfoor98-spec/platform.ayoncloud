@@ -5,8 +5,9 @@
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Callout, CodeLine, Field, Input, LocaleProvider, Panel } from '@ayon/ui';
+import { Button, Callout, CodeLine, Field, Input, LocaleProvider, Logo } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
+import logo from '../_assets/ayon-cloud.png';
 import { LOCALE, ayon, formError } from '../_lib/api';
 import { QrCode } from '../_lib/qr';
 import { BackupCodesList } from '../_lib/two-factor';
@@ -16,15 +17,15 @@ type Step = { next: 'login' } | { next: 'change_password' | 'enroll' | 'totp'; m
 function Frame({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
   return (
     <LocaleProvider locale={LOCALE}>
-      <main className="flex min-h-dvh items-center justify-center bg-page px-4 py-10">
-        <Panel className="flex w-full max-w-md flex-col gap-6 p-8">
-          <span className="text-lg font-semibold text-brand">{at('brand', LOCALE)}</span>
+      <main className="flex min-h-dvh items-center justify-center bg-subtle px-4 py-10">
+        <div className="flex w-full max-w-md flex-col gap-6 rounded-xl border border-line bg-surface p-6 sm:p-8">
+          <Logo src={logo.src} label={at('brand', LOCALE)} size="lg" badge={at('adminBadge', LOCALE)} />
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+            <h1 className="text-title font-semibold tracking-tight text-ink">{title}</h1>
             {lead && <p className="text-base text-muted">{lead}</p>}
           </div>
           {children}
-        </Panel>
+        </div>
       </main>
     </LocaleProvider>
   );

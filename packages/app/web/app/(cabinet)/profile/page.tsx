@@ -51,7 +51,7 @@ export default function ProfilePage() {
       )}
       {account?.kind === 'company' && account.reviewStatus !== 'returned' && <CompanySection account={account} />}
       {account?.kind === 'company' && <BankSection account={account} />}
-      <Section title={at('security', LOCALE)}>
+      <Section title={at('security', LOCALE)}><Panel className="gap-0 py-1.5">
         <DataRow label={at('twoFactorTitle', LOCALE)}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-3">
@@ -70,7 +70,7 @@ export default function ProfilePage() {
           </div>
         </DataRow>
         <SshKeysRow />
-      </Section>
+      </Panel></Section>
     </PageBody>
   );
 }
@@ -134,7 +134,7 @@ function PersonalSection({ account, profile, onSaved, changeEmail }: { account: 
             )}
           </span>
         </DataRow>
-        <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4 pt-4" noValidate>
+        <form onSubmit={submit} className="flex flex-col gap-4 pt-4" noValidate>
           {error && <Callout tone="bad">{error}</Callout>}
           {notice && <Callout tone="ok">{notice}</Callout>}
           <Field label={at(account?.kind === 'company' ? 'contactName' : 'fullName', LOCALE)} error={fields.fullName}>

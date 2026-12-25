@@ -72,7 +72,7 @@ export default function DomainsPage() {
 
   const footer = selected.size > 0 && (
     <div className="sticky bottom-0 z-10 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:px-8">
-      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-content flex-col gap-3">
         {checkoutError && (
           <Callout tone={checkoutError.registrant ? 'warn' : 'bad'}>
             {checkoutError.message}
@@ -108,7 +108,7 @@ export default function DomainsPage() {
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={at('domainSearchPlaceholder', LOCALE)} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
               </Field>
             </div>
-            <Button type="submit" loading={searching} className="sm:mt-7">{at('domainSearchButton', LOCALE)}</Button>
+            <Button type="submit" size="lg" loading={searching} className="sm:mt-7">{at('domainSearchButton', LOCALE)}</Button>
           </form>
           {searchError.limited && <Callout tone="warn">{searchError.message}</Callout>}
           {searchError.message && !searchError.limited && <Callout tone="bad">{searchError.message}</Callout>}
@@ -225,7 +225,7 @@ function MyDomains() {
                   <Td>{renewable ? at(d.usesAyonDns ? 'dnsAyon' : 'dnsCustom', LOCALE) : '—'}</Td>
                   <Td className="relative">
                     {renewable
-                      ? <Switch label={<span className="sr-only">{at('colAutoRenew', LOCALE)} {d.fqdn}</span>} checked={d.autoRenew} onCheckedChange={(on) => void setAutoRenew(d, on)} />
+                      ? <span className="inline-flex"><Switch label={<span className="sr-only">{at('colAutoRenew', LOCALE)} {d.fqdn}</span>} checked={d.autoRenew} onCheckedChange={(on) => void setAutoRenew(d, on)} /></span>
                       : '—'}
                   </Td>
                   <Td>

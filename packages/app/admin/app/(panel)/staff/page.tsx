@@ -1,7 +1,7 @@
 'use client';
 /** «Сотрудники» — только администратор: создать, сменить роль, сбросить пароль и 2FA, заблокировать. */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Badge, Button, Callout, Dialog, EmptyState, Field, Input, PageBody, PageHeader, Select, Table, Td, Th, Tr } from '@ayon/ui';
+import { Badge, Button, Callout, Dialog, EmptyState, Field, Input, PageBody, PageHeader, Panel, Section, Select, Table, Td, Th, Tr } from '@ayon/ui';
 import { at, authError, staffRoleLabel } from '@ayon/dictionary';
 import type { StaffRole } from '@ayon/types';
 import { LOCALE, ayon, formError } from '../../_lib/api';
@@ -30,9 +30,9 @@ export default function StaffPage() {
     <PageBody>
       <PageHeader title={at('staffTitle', LOCALE)} actions={<CreateStaff onDone={reload} />} />
       {error && <Callout tone="bad">{error}</Callout>}
-      {list && list.length === 0 && <EmptyState title={at('staffEmpty', LOCALE)} />}
+      {list && list.length === 0 && <Section><Panel><EmptyState title={at('staffEmpty', LOCALE)} /></Panel></Section>}
       {list && list.length > 0 && (
-        <Table minWidth={960}>
+        <Section><Table minWidth={960}>
           <thead><Tr><Th>{at('fullName', LOCALE)}</Th><Th>{at('email', LOCALE)}</Th><Th>{at('role', LOCALE)}</Th><Th>{at('twoFactorTitle', LOCALE)}</Th><Th /></Tr></thead>
           <tbody>
             {list.map((s) => (
@@ -58,7 +58,7 @@ export default function StaffPage() {
               </Tr>
             ))}
           </tbody>
-        </Table>
+        </Table></Section>
       )}
     </PageBody>
   );

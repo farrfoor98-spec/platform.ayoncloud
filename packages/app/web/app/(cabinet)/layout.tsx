@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AccountSwitcher, AppShell, Button, Callout, Dialog, Field, Input, LocaleProvider, Menu, MenuItem, MenuSeparator } from '@ayon/ui';
+import { AccountSwitcher, AppShell, Button, Callout, Dialog, Field, Input, LocaleProvider, Logo, Menu, MenuHeader, MenuItem, MenuSeparator } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE, ayon, formError, selectAccount } from '../_lib/api';
 import { MeContext, loadMe, type Me } from '../_lib/me';
@@ -13,6 +13,7 @@ import { AccountContext, pickAccountId, rememberAccountId } from '../_lib/accoun
 import { DocumentFields, documentIds, documentsUploading, type FormDocuments } from '../_lib/documents';
 import { ReviewBadge } from '../_lib/review';
 import { ChatIcon, GlobeIcon, HomeIcon, LogoutIcon, ReceiptIcon, ServerIcon, ServerPlusIcon, UserIcon } from '../_lib/icons';
+import logo from '../_assets/ayon-cloud.png';
 
 export default function CabinetLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -53,12 +54,13 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
       <MeContext.Provider value={{ me, reload }}>
         <AccountContext.Provider value={{ account, switchTo }}>
           <AppShell
-            brand={<span className="text-lg font-semibold text-brand">{at('brand', LOCALE)}</span>}
+            brand={<Logo src={logo.src} label={at('brand', LOCALE)} />}
             account={
-              <Menu label={at('accountsMenu', LOCALE)} trigger={
+              <Menu label={at('accountsMenu', LOCALE)} side="top" trigger={
                 <AccountSwitcher name={name} initial={name.slice(0, 1).toUpperCase()}
                   subtitle={account ? at(account.kind === 'company' ? 'companyAccount' : 'personAccount', LOCALE) : me.email} />
               }>
+                <MenuHeader title={me.fullName} subtitle={me.email} />
                 {me.accounts.length > 1 && (
                   <>
                     {me.accounts.map((a) => (
@@ -70,6 +72,8 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
                   </>
                 )}
                 <MenuItem onSelect={() => setAdding(true)}>{at('addCompany', LOCALE)}</MenuItem>
+                <MenuSeparator />
+                <MenuItem tone="danger" icon={<LogoutIcon />} onSelect={() => void logout()}>{at('logout', LOCALE)}</MenuItem>
               </Menu>
             }
             groups={[
@@ -83,16 +87,11 @@ export default function CabinetLayout({ children }: { children: ReactNode }) {
               ] },
               { title: at('settingsMenu', LOCALE), items: [{ href: '/profile', label: at('profileTitle', LOCALE), icon: <UserIcon />, active: path === '/profile' }] },
             ]}
-            sidebarFooter={
-              <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-base text-body hover:bg-surface">
-                <LogoutIcon />{at('logout', LOCALE)}
-              </button>
-            }
           >
             {/* key: при смене аккаунта страница монтируется заново и заново загружает свои данные. */}
             <div key={accountId} className="flex min-w-0 flex-1 flex-col">
               {account?.blockedReason != null && (
-                <div className="w-full max-w-[1400px] px-4 pt-6 md:px-8">
+                <div className="w-full max-w-content px-4 pt-6 md:px-8">
                   <Callout tone="bad">{at('restrictedBanner', LOCALE, { reason: account.blockedReason })}</Callout>
                 </div>
               )}

@@ -37,7 +37,7 @@ export default function DomainPage() {
     <PageBody>
       <Breadcrumbs locale={LOCALE} items={crumbs} />
       <PageHeader title={<span className="break-all">{d.fqdn}</span>} subtitle={<DomainStatusBadge status={d.status} />} />
-      <Section className="max-w-xl">
+      <Section>
         <Panel className="gap-0">
           <DataRow label={at('colExpires', LOCALE)}>{d.expiresAt ? tjDate(d.expiresAt) : '—'}</DataRow>
           <DataRow label={at('colDns', LOCALE)}>{at(d.usesAyonDns ? 'dnsAyon' : 'dnsCustom', LOCALE)}</DataRow>

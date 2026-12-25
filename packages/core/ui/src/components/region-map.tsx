@@ -13,10 +13,10 @@ const LABEL_SIDE: Record<string, MapRegion['labelSide']> = { bkh: 'left' };
 const noteOf = (r: MapRegion) => (r.status === 'build' || r.status === 'plan') && r.note ? r.note : null;
 
 const Rosette = ({ size }: { size: number }) => (
-  <span aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size, height: size, background: 'repeating-conic-gradient(#c2410c 0 22.5deg, var(--color-apricot) 22.5deg 45deg)' }}>
+  <span aria-hidden className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size, height: size, background: 'repeating-conic-gradient(var(--color-rosette) 0 22.5deg, var(--color-rosette-alt) 22.5deg 45deg)' }}>
     <span className="absolute rounded-full bg-white" style={{ inset: size * 0.18 }} />
     <span className="absolute rounded-full bg-brand" style={{ inset: size * 0.3 }} />
-    <span className="absolute rounded-full bg-apricot" style={{ inset: size * 0.41 }} />
+    <span className="absolute rounded-full bg-rosette-alt" style={{ inset: size * 0.41 }} />
   </span>
 );
 
@@ -26,19 +26,21 @@ const Rosette = ({ size }: { size: number }) => (
  * Заметка о запуске — второй строкой подписи и в списке для экранных чтецов.
  */
 export function RegionMap({ regions, width = 360, locale = 'ru', legend = true, className }: { regions: MapRegion[]; width?: number; locale?: Locale; legend?: boolean; className?: string }) {
-  const height = Math.round(width / MAP_ASPECT);
+  const height = width / MAP_ASPECT;
+  // Доли, а не пиксели: на узком экране карта сжимается вместе с точками.
+  const at = (p: { x: number; y: number }) => ({ left: `${((p.x / width) * 100).toFixed(2)}%`, top: `${((p.y / height) * 100).toFixed(2)}%` });
   const visible = regions.filter((r) => r.status !== 'off');
   const dots = mapDots(width, width > 400 ? 0.1 : 0.12);
   const rosette = width > 400 ? 34 : 26;
   return (
-    <figure className={cn('flex flex-col items-center gap-3', className)}>
-      <div aria-hidden className="relative max-w-full" style={{ width, height }}>
-        {dots.map((d, i) => <span key={i} className="absolute size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-line-strong" style={{ left: d.x, top: d.y }} />)}
+    <figure className={cn('flex w-full min-w-0 flex-col items-center gap-3', className)}>
+      <div aria-hidden className="relative w-full" style={{ maxWidth: width, aspectRatio: MAP_ASPECT }}>
+        {dots.map((d, i) => <span key={i} className="absolute size-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-line-strong" style={at(d)} />)}
         {visible.map((r) => {
           const p = project(r.lon, r.lat, width);
           const left = (r.labelSide ?? LABEL_SIDE[r.id]) === 'left';
           return (
-            <span key={r.id} className="absolute" style={{ left: p.x, top: p.y }}>
+            <span key={r.id} className="absolute" style={at(p)}>
               {r.status === 'live' && <Rosette size={rosette} />}
               {r.status === 'build' && <span className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-brand bg-white" />}
               {r.status === 'plan' && <span className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-faint bg-white" />}
@@ -53,7 +55,7 @@ export function RegionMap({ regions, width = 360, locale = 'ru', legend = true, 
       </div>
       {legend && (
         <figcaption className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-body">
-          <span className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full" style={{ background: 'repeating-conic-gradient(#c2410c 0 22.5deg, var(--color-apricot) 22.5deg 45deg)' }} />{regionStatusLabel.live[locale]}</span>
+          <span className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full" style={{ background: 'repeating-conic-gradient(var(--color-rosette) 0 22.5deg, var(--color-rosette-alt) 22.5deg 45deg)' }} />{regionStatusLabel.live[locale]}</span>
           <span className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full border-2 border-dashed border-brand" />{regionStatusLabel.build[locale]}</span>
           <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full border-2 border-faint" />{regionStatusLabel.plan[locale]}</span>
         </figcaption>

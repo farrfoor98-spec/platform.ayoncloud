@@ -4,6 +4,7 @@
  * Готовится — ход заказа вместо доступа. Работает — вкладка «Доступ»: IP, логин, порт, команда ssh, пароль по «Показать» (каждый показ — в аудит).
  * Кнопки управления — только из capabilities провайдера; у ручного их нет, есть «Написать инженеру».
  */
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Breadcrumbs, Button, Callout, CodeLine, DataRow, EmptyState, Money, PageBody, PageHeader, Panel, SecretField, Section, StatusPill, Tabs, buttonClasses } from '@ayon/ui';
@@ -53,7 +54,7 @@ export default function ServerPage() {
 
 function Overview({ s }: { s: Service }) {
   return (
-    <Panel className="gap-0">
+    <Section><Panel className="gap-0 py-1.5">
       <DataRow label={at('colPlan', LOCALE)}><span className="text-right">{s.plan.name}<span className="block text-sm text-muted">{specsText(s.plan)}</span></span></DataRow>
       {s.region && <DataRow label={at('colRegion', LOCALE)}>{s.region.name}</DataRow>}
       {s.osName && <DataRow label={at('osLabel', LOCALE)}>{s.osName}</DataRow>}
@@ -62,21 +63,21 @@ function Overview({ s }: { s: Service }) {
       {s.periodMonths && <DataRow label={at('periodLabel', LOCALE)}>{at('monthsShort', LOCALE, { n: String(s.periodMonths) })}</DataRow>}
       {s.paidUntil && <DataRow label={at('paidUntilLabel', LOCALE)}>{tjDate(s.paidUntil)}</DataRow>}
       {s.renewPrice !== null && <DataRow label={at('renewLabel', LOCALE)}><span><Money dirams={s.renewPrice} locale={LOCALE} /><span className="text-muted">{at('perMonth', LOCALE)}</span></span></DataRow>}
-    </Panel>
+    </Panel></Section>
   );
 }
 
 function Access({ s }: { s: Service }) {
   const restricted = useRestricted();
-  if (!s.access || !s.ipv4) return <Panel><EmptyState title={at('accessPending', LOCALE)} /></Panel>;
+  if (!s.access || !s.ipv4) return <Section><Panel><EmptyState title={at('accessPending', LOCALE)} /></Panel></Section>;
   const port = s.access.sshPort === 22 ? '' : ` -p ${s.access.sshPort}`;
   return (
-    <Panel className="gap-3">
-      <div className="gap-0">
-        <DataRow label={at('colIp', LOCALE)}>{s.ipv4}</DataRow>
-        <DataRow label={at('loginLabel', LOCALE)}>{s.access.username}</DataRow>
-        <DataRow label={at('portLabel', LOCALE)}>{s.access.sshPort}</DataRow>
-      </div>
+    <Section><Panel>
+      <dl className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]">
+        <AccessItem label={at('colIp', LOCALE)}>{s.ipv4}</AccessItem>
+        <AccessItem label={at('loginLabel', LOCALE)}>{s.access.username}</AccessItem>
+        <AccessItem label={at('portLabel', LOCALE)}>{s.access.sshPort}</AccessItem>
+      </dl>
       <div className="grid gap-2">
         <span className="text-sm text-muted">{at('sshCommand', LOCALE)}</span>
         <CodeLine code={`ssh ${s.access.username}@${s.ipv4}${port}`} />
@@ -84,9 +85,13 @@ function Access({ s }: { s: Service }) {
       {restricted
         ? <Callout tone="bad">{authError('account_blocked', LOCALE)}</Callout>
         : <SecretField label={at('passwordLabel', LOCALE)} onReveal={() => revealPassword(s.id)} warning={at('revealWarning', LOCALE)} />}
-    </Panel>
+    </Panel></Section>
   );
 }
+
+const AccessItem = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex flex-col gap-1"><dt className="text-sm text-muted">{label}</dt><dd className="break-all font-mono text-lg text-ink">{children}</dd></div>
+);
 
 /** Только то, что умеет провайдер (spec «Actions follow provider capabilities»). Сами действия появятся с Proxmox. */
 function Actions({ s }: { s: Service }) {

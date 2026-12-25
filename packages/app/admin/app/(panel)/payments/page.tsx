@@ -4,7 +4,7 @@
  * Счета, неоплаченные сверху; поиск по номеру счёта или клиенту. Подтверждает перевод бухгалтер или администратор.
  */
 import { useState, type FormEvent } from 'react';
-import { Button, Callout, Dialog, EmptyState, Field, Input, Money, PageBody, PageHeader, StatusPill, Table, Td, Th, Tr } from '@ayon/ui';
+import { Button, Callout, Dialog, EmptyState, Field, Input, Money, PageBody, PageHeader, Panel, Section, StatusPill, Table, Td, Th, Tr } from '@ayon/ui';
 import { at, authError } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { useMe } from '../../_lib/me';
@@ -30,13 +30,14 @@ export default function PaymentsPage() {
   return (
     <PageBody>
       <PageHeader title={at('paymentsTitle', LOCALE)} subtitle={at('paymentsLead', LOCALE)} />
-      <form onSubmit={search} className="flex max-w-xl gap-3" role="search">
+      <Section>
+      <form onSubmit={search} className="flex max-w-xl gap-2 px-2 pb-3 pt-2" role="search">
         <Input aria-label={at('searchInvoices', LOCALE)} placeholder={at('searchInvoices', LOCALE)} value={input} onChange={(e) => setInput(e.target.value)} />
         <Button type="submit" loading={list.busy}>{at('search', LOCALE)}</Button>
       </form>
       {notice && <Callout tone={notice.tone}>{notice.text}</Callout>}
       {list.error && <Callout tone="bad">{list.error}</Callout>}
-      {list.items && list.items.length === 0 && <EmptyState title={at(q ? 'invoicesNotFound' : 'invoicesEmpty', LOCALE)} />}
+      {list.items && list.items.length === 0 && <Panel><EmptyState title={at(q ? 'invoicesNotFound' : 'invoicesEmpty', LOCALE)} /></Panel>}
       {list.items && list.items.length > 0 && (
         <Table minWidth={920}>
           <thead>
@@ -69,6 +70,7 @@ export default function PaymentsPage() {
           </tbody>
         </Table>
       )}
+      </Section>
       {list.hasMore && <div><Button variant="secondary" loading={list.busy} onClick={() => void list.more()}>{at('showMore', LOCALE)}</Button></div>}
     </PageBody>
   );

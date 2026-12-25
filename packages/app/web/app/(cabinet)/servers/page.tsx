@@ -4,7 +4,7 @@
  * VPS и выделенные серверы вместе (решение владельца ITFORCE-423); домены — своим разделом в add-domain-ordering.
  */
 import Link from 'next/link';
-import { Breadcrumbs, Callout, EmptyState, PageBody, PageHeader, Panel, buttonClasses } from '@ayon/ui';
+import { Breadcrumbs, Callout, EmptyState, PageBody, PageHeader, Panel, Section, buttonClasses } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE } from '../../_lib/api';
 import { useLoad } from '../../_lib/billing';
@@ -20,13 +20,13 @@ export default function ServersPage() {
         actions={<Link href="/order" className={buttonClasses({ size: 'sm' })}>{at('newServer', LOCALE)}</Link>} />
       {error && <Callout tone="bad">{error.message}</Callout>}
       {servers && servers.length === 0 && (
-        <Panel>
+        <Section><Panel>
           <EmptyState title={at('servicesEmpty', LOCALE)} action={<Link href="/order/vps" className={buttonClasses({ size: 'sm' })}>{at('newVps', LOCALE)}</Link>}>
             {at('servicesEmptyLead', LOCALE)}
           </EmptyState>
-        </Panel>
+        </Panel></Section>
       )}
-      {servers && servers.length > 0 && <ServicesTable items={servers} />}
+      {servers && servers.length > 0 && <Section><ServicesTable items={servers} /></Section>}
     </PageBody>
   );
 }

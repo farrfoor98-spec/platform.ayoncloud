@@ -15,7 +15,7 @@ export interface TicketFeedMessage {
   id: string; body: string; createdAt: string; attachments: TicketFile[];
   /** Готовая подпись автора: «Вы» или «Фаррух, инженер». */
   author: ReactNode;
-  /** Сообщение сотрудника — слева другим цветом; заметка — на warn-soft с подписью «Заметка». */
+  /** Клиент — справа на синем, сотрудник — слева на сером; заметка — на warn-soft с подписью «Заметка». */
   side: 'client' | 'staff';
   internal?: boolean;
 }
@@ -42,16 +42,16 @@ export function TicketFeed({ messages, onOpenFile }: { messages: TicketFeedMessa
     <ol className="flex flex-col gap-3">
       {messages.map((m) => (
         <li key={m.id} className={cn('flex', m.side === 'client' ? 'justify-end' : 'justify-start')}>
-          <article className={cn(
-            'flex max-w-[min(100%,640px)] flex-col gap-2 rounded-lg border px-4 py-3',
-            m.internal ? 'border-warn-dot bg-warn-soft' : m.side === 'client' ? 'border-line bg-surface' : 'border-line bg-subtle',
-          )}>
-            <header className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <span className="font-semibold text-ink">{m.author}</span>
+          <article className={cn('flex max-w-[min(100%,640px)] flex-col gap-1.5', m.side === 'client' ? 'items-end' : 'items-start')}>
+            <header className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+              <span className="font-semibold text-body">{m.author}</span>
               <time dateTime={m.createdAt}>{ticketTime(m.createdAt)}</time>
-              {m.internal && <span className="rounded-full bg-surface px-2 text-xs font-semibold text-warn-ink">{at('noteBadge', locale)}</span>}
+              {m.internal && <span className="rounded-full bg-warn-soft px-2 text-xs font-semibold text-warn-ink">{at('noteBadge', locale)}</span>}
             </header>
-            <p className="whitespace-pre-wrap break-words text-base text-body">{m.body}</p>
+            <p className={cn(
+              'max-w-full whitespace-pre-wrap break-words rounded-lg border px-3.5 py-2.5 text-base',
+              m.internal ? 'border-warn-dot bg-warn-soft text-ink' : m.side === 'client' ? 'border-brand bg-brand text-white' : 'border-line bg-subtle text-ink',
+            )}>{m.body}</p>
             {m.attachments.length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {m.attachments.map((f) => (

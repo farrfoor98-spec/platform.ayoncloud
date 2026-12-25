@@ -4,7 +4,7 @@
  * Все заказы, новые сверху; фильтр по статусу, поиск по номеру заказа или счёта и по клиенту. Видят все сотрудники.
  */
 import { useState, type FormEvent } from 'react';
-import { Button, Callout, EmptyState, Input, Money, PageBody, PageHeader, SegmentedControl, StatusPill, Table, Td, Th, Tr } from '@ayon/ui';
+import { Button, Callout, EmptyState, Input, Money, PageBody, PageHeader, Panel, Section, SegmentedControl, StatusPill, Table, Td, Th, Tr } from '@ayon/ui';
 import { at, orderStatusLabel } from '@ayon/dictionary';
 import type { OrderStatus } from '@ayon/types';
 import { LOCALE, ayon } from '../../_lib/api';
@@ -29,7 +29,8 @@ export default function OrdersPage() {
   return (
     <PageBody>
       <PageHeader title={at('ordersTitle', LOCALE)} subtitle={at('ordersLead', LOCALE)} />
-      <div className="flex flex-wrap items-end gap-3">
+      <Section>
+      <div className="flex flex-wrap items-center gap-3 px-2 pb-3 pt-2">
         <form onSubmit={search} className="flex min-w-0 max-w-xl flex-1 gap-3" role="search">
           <Input aria-label={at('searchOrders', LOCALE)} placeholder={at('searchOrders', LOCALE)} value={input} onChange={(e) => setInput(e.target.value)} />
           <Button type="submit" loading={list.busy}>{at('search', LOCALE)}</Button>
@@ -38,7 +39,7 @@ export default function OrdersPage() {
           items={FILTERS.map((s) => ({ value: s, label: s === 'all' ? at('allStatuses', LOCALE) : orderStatusLabel[s][LOCALE] }))} />
       </div>
       {list.error && <Callout tone="bad">{list.error}</Callout>}
-      {list.items && list.items.length === 0 && <EmptyState title={at(q || status !== 'all' ? 'ordersNotFound' : 'ordersEmpty', LOCALE)} />}
+      {list.items && list.items.length === 0 && <Panel><EmptyState title={at(q || status !== 'all' ? 'ordersNotFound' : 'ordersEmpty', LOCALE)} /></Panel>}
       {list.items && list.items.length > 0 && (
         <Table minWidth={980}>
           <thead>
@@ -67,6 +68,7 @@ export default function OrdersPage() {
           </tbody>
         </Table>
       )}
+      </Section>
       {list.hasMore && <div><Button variant="secondary" loading={list.busy} onClick={() => void list.more()}>{at('showMore', LOCALE)}</Button></div>}
     </PageBody>
   );

@@ -8,8 +8,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
-  Badge, Breadcrumbs, Button, Callout, DataRow, Dialog, EmptyState, Field, Money, PageBody, PageHeader, Panel, SecretField, StatusPill,
-  Table, Tabs, Td, Textarea, Th, Tr, formatMoney, ticketTime,
+  Badge, Breadcrumbs, Button, Callout, DataRow, Dialog, EmptyState, Field, Money, PageBody, PageHeader, Panel, SecretField, Section, StatusPill, Table, Tabs, Td, Textarea, Th, Tr, formatMoney, ticketTime,
 } from '@ayon/ui';
 import { accountReviewStatusLabel, at, clientAuditActionText, productKindLabel } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../../_lib/api';
@@ -87,15 +86,15 @@ export default function ClientCardPage() {
 function Overview({ card, revealer }: { card: Card; revealer: boolean }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Panel>
+      <Section><Panel className="flex-1">
         <DataRow label={at('reviewStatusTitle', LOCALE)}>{accountReviewStatusLabel[card.reviewStatus][LOCALE]}</DataRow>
         {card.legalAddress && <DataRow label={at('legalAddress', LOCALE)}>{card.legalAddress}</DataRow>}
         <DataRow label={at('colClientServices', LOCALE)}>{card.services}</DataRow>
         <DataRow label={at('colPaidYear', LOCALE)}><Money dirams={card.paidYear} locale={LOCALE} /></DataRow>
         <DataRow label={at('colBalance', LOCALE)}><Money dirams={card.balance} locale={LOCALE} /></DataRow>
-      </Panel>
+      </Panel></Section>
       {revealer && card.hasBankDetails !== null && (
-        <Panel>
+        <Section><Panel className="flex-1">
           <h2 className="mb-2 text-md font-semibold text-ink">{at('bankDetailsTitle', LOCALE)}</h2>
           {card.hasBankDetails
             ? <SecretField label={at('bankDetailsTitle', LOCALE)} onReveal={async () => {
@@ -103,7 +102,7 @@ function Overview({ card, revealer }: { card: Card; revealer: boolean }) {
                 return bank ? [bank.bankName, `${at('bic', LOCALE)} ${bank.bic}`, `${at('bankAccount', LOCALE)} ${bank.account}`, bank.corrAccount ? `${at('corrAccount', LOCALE)} ${bank.corrAccount}` : ''].filter(Boolean).join(' · ') : '—';
               }} />
             : <p className="text-base text-muted">{at('bankDetailsEmpty', LOCALE)}</p>}
-        </Panel>
+        </Panel></Section>
       )}
     </div>
   );
@@ -125,7 +124,7 @@ function Members({ card, revealer, isAdmin, seesPassport, onChange }: { card: Ca
         </div>
       )}
       {card.members.map((m) => (
-        <Panel key={m.id}>
+        <Section key={m.id}><Panel className="flex-1">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-ink">{m.fullName}</span>
@@ -139,7 +138,7 @@ function Members({ card, revealer, isAdmin, seesPassport, onChange }: { card: Ca
             <DataRow label={at('twoFactorTitle', LOCALE)}><Badge tone={m.totpEnabled ? 'ok' : 'mute'}>{at(m.totpEnabled ? 'enabled' : 'disabled', LOCALE)}</Badge></DataRow>
             {isAdmin && <MemberActions m={m} act={act} onChange={onChange} />}
           </div>
-        </Panel>
+        </Panel></Section>
       ))}
     </div>
   );
@@ -158,9 +157,9 @@ function MemberActions({ m, act, onChange }: { m: Member; act: (fn: () => Promis
 }
 
 function Services({ card }: { card: Card }) {
-  if (card.serviceList.length === 0) return <Panel><EmptyState title={at('servicesNone', LOCALE)} /></Panel>;
+  if (card.serviceList.length === 0) return <Section><Panel><EmptyState title={at('servicesNone', LOCALE)} /></Panel></Section>;
   return (
-    <Table minWidth={560}>
+    <Section><Table minWidth={560}>
       <thead><Tr><Th>{at('colService', LOCALE)}</Th><Th>{at('colServiceKind', LOCALE)}</Th><Th>{at('colStatus', LOCALE)}</Th><Th>{at('colCreated', LOCALE)}</Th></Tr></thead>
       <tbody>
         {card.serviceList.map((s) => (
@@ -172,14 +171,14 @@ function Services({ card }: { card: Card }) {
           </Tr>
         ))}
       </tbody>
-    </Table>
+    </Table></Section>
   );
 }
 
 function Invoices({ card }: { card: Card }) {
-  if (card.invoices.length === 0) return <Panel><EmptyState title={at('invoicesNone', LOCALE)} /></Panel>;
+  if (card.invoices.length === 0) return <Section><Panel><EmptyState title={at('invoicesNone', LOCALE)} /></Panel></Section>;
   return (
-    <Table minWidth={560}>
+    <Section><Table minWidth={560}>
       <thead><Tr><Th>{at('colInvoice', LOCALE)}</Th><Th>{at('colDate', LOCALE)}</Th><Th className="text-right">{at('colSum', LOCALE)}</Th><Th>{at('colStatus', LOCALE)}</Th></Tr></thead>
       <tbody>
         {card.invoices.map((i) => (
@@ -191,14 +190,14 @@ function Invoices({ card }: { card: Card }) {
           </Tr>
         ))}
       </tbody>
-    </Table>
+    </Table></Section>
   );
 }
 
 function Tickets({ card }: { card: Card }) {
-  if (card.tickets.length === 0) return <Panel><EmptyState title={at('ticketsNone', LOCALE)} /></Panel>;
+  if (card.tickets.length === 0) return <Section><Panel><EmptyState title={at('ticketsNone', LOCALE)} /></Panel></Section>;
   return (
-    <Table minWidth={560}>
+    <Section><Table minWidth={560}>
       <thead><Tr><Th>{at('colTicketNo', LOCALE)}</Th><Th>{at('colSubject', LOCALE)}</Th><Th>{at('colTicketStatus', LOCALE)}</Th><Th>{at('colUpdatedAt', LOCALE)}</Th></Tr></thead>
       <tbody>
         {card.tickets.map((t) => (
@@ -210,7 +209,7 @@ function Tickets({ card }: { card: Card }) {
           </Tr>
         ))}
       </tbody>
-    </Table>
+    </Table></Section>
   );
 }
 
@@ -221,9 +220,9 @@ function Audit({ id }: { id: string }) {
   useEffect(() => { loadAudit(id).then(setRows, (e) => setError(formError(e).message)); }, [id]);
   if (error) return <Callout tone="bad">{error}</Callout>;
   if (!rows) return <div className="h-24 animate-pulse rounded-md bg-subtle" aria-hidden />;
-  if (rows.length === 0) return <Panel><EmptyState title={at('auditNone', LOCALE)} /></Panel>;
+  if (rows.length === 0) return <Section><Panel><EmptyState title={at('auditNone', LOCALE)} /></Panel></Section>;
   return (
-    <Table minWidth={560}>
+    <Section><Table minWidth={560}>
       <thead><Tr><Th>{at('colAction', LOCALE)}</Th><Th>{at('colActor', LOCALE)}</Th><Th>{at('colWhen', LOCALE)}</Th></Tr></thead>
       <tbody>
         {rows.map((r) => (
@@ -234,7 +233,7 @@ function Audit({ id }: { id: string }) {
           </Tr>
         ))}
       </tbody>
-    </Table>
+    </Table></Section>
   );
 }
 

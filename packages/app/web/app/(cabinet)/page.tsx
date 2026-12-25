@@ -27,7 +27,7 @@ function DomainAttention({ domain: d }: { domain: DomainItem }) {
     ? at('domainExpiredLine', LOCALE, { domain: d.fqdn })
     : at('domainExpiresInDays', LOCALE, { domain: d.fqdn, n: String(Math.max(daysLeft(d.expiresAt), 0)) });
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-4">
       <span className="flex min-w-0 flex-col gap-1">
         <span className="break-all font-semibold text-ink">{line}</span>
         <DomainStatusBadge status={d.status} />
@@ -55,13 +55,12 @@ export default function OverviewPage() {
       {error && <Callout tone="bad">{error.message}</Callout>}
       {(preparing.length > 0 || expiring.length > 0) && (
         <Section title={at('attentionTitle', LOCALE)}>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
             {preparing.length > 0 && <AttentionList items={preparing} />}
             {expiring.map((d) => <DomainAttention key={d.id} domain={d} />)}
           </div>
         </Section>
       )}
-      <div className={regions ? 'grid gap-4 xl:grid-cols-[3fr_2fr]' : 'grid gap-4'}>
         <Section title={at('servicesTitle', LOCALE)} className="min-w-0"
           actions={services && services.length > 0 ? <Link href="/servers" className="text-base font-semibold text-brand hover:underline">{at('allServers', LOCALE)}</Link> : undefined}>
           {services && services.length > 0 ? <ServicesTable items={services.slice(0, 5)} /> : (
@@ -78,11 +77,10 @@ export default function OverviewPage() {
         {regions && (
           <Section title={at('datacentersTitle', LOCALE)} description={at('datacentersLead', LOCALE)}>
             <Panel className="flex justify-center p-5">
-              <RegionMap regions={regions} locale={LOCALE} width={320} />
+              <RegionMap regions={regions} locale={LOCALE} width={420} />
             </Panel>
           </Section>
         )}
-      </div>
     </PageBody>
   );
 }

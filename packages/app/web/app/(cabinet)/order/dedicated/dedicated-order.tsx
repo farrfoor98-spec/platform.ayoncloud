@@ -1,10 +1,10 @@
 'use client';
 /**
- * Выделенный сервер (spec ordering → Dedicated server order): таблица сборок, затем на той же странице
+ * Выделенный сервер (spec ordering → Dedicated server order): карточки сборок, затем на той же странице
  * дата-центр, ОС, срок и серверный итог. Сборка «Под заказ» заказывается с текстом «Под заказ — выдача до 5 рабочих дней».
  */
 import { useState } from 'react';
-import { Breadcrumbs, Callout, Checkbox, EmptyState, Field, Input, Money, PageBody, PageHeader, Panel, Section, StatusPill, Table, Td, Th, Tr, Button } from '@ayon/ui';
+import { Breadcrumbs, Callout, Checkbox, EmptyState, Field, Input, Money, PageBody, PageHeader, Panel, RadioCardGroup, Section, StatusPill, Button } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
 import { LOCALE } from '../../../_lib/api';
 import { useRestricted } from '../../../_lib/account';
@@ -55,27 +55,18 @@ export function DedicatedOrder({ catalog }: { catalog: Catalog | null }) {
         {builds.length === 0
           ? <Panel><EmptyState title={at('plansSoon', LOCALE)}>{at('plansSoonText', LOCALE)}</EmptyState></Panel>
           : (
-            <Table minWidth={560}>
-              <thead><Tr><Th className="w-10" /><Th>{at('build', LOCALE)}</Th><Th>{at('cpuModel', LOCALE)}</Th><Th>{at('storage', LOCALE)}</Th><Th className="text-right">{at('planPrice', LOCALE)}</Th></Tr></thead>
-              <tbody>
-                {builds.map((b) => {
-                  const selected = b.id === plan?.id;
-                  const pick = () => change({ plan: b.id, ...placeDefaults(b, catalog, regions, choice) });
-                  return (
-                    <Tr key={b.id} selected={selected} onClick={pick} className="cursor-pointer">
-                      <Td><input type="radio" name="build" aria-label={b.name} checked={selected} onChange={pick} className="size-4 accent-brand" /></Td>
-                      <Td>
-                        <span className="font-semibold">{b.name}</span>
-                        {b.status === 'on_request' && <span className="mt-1 flex flex-col items-start gap-1 text-sm text-muted"><StatusPill kind="plan" status="on_request" locale={LOCALE} />{at('onRequestNote', LOCALE)}</span>}
-                      </Td>
-                      <Td>{b.specs.cpuModel}{b.specs.ramGb ? <span className="block text-sm text-muted">{b.specs.ramGb} {at('gb', LOCALE)} RAM</span> : null}</Td>
-                      <Td className="text-sm">{specsText(b).split(' · ').slice(b.specs.ramGb ? 2 : 1).join(', ')}</Td>
-                      <Td className="text-right whitespace-nowrap"><Money dirams={b.priceMonthly} locale={LOCALE} /><span className="text-sm text-muted">{at('perMonth', LOCALE)}</span></Td>
-                    </Tr>
-                  );
-                })}
-              </tbody>
-            </Table>
+            <Panel><RadioCardGroup label={at('build', LOCALE)} value={plan?.id ?? ''}
+              onValueChange={(id) => { const b = builds.find((x) => x.id === id)!; change({ plan: id, ...placeDefaults(b, catalog, regions, choice) }); }}
+              items={builds.map((b) => ({
+                value: b.id, label: b.name,
+                description: (
+                  <span className="flex flex-col items-start gap-1">
+                    {specsText(b).split(' · ').map((line) => <span key={line}>{line}</span>)}
+                    {b.status === 'on_request' && <><StatusPill kind="plan" status="on_request" locale={LOCALE} />{at('onRequestNote', LOCALE)}</>}
+                  </span>
+                ),
+                aside: <><Money dirams={b.priceMonthly} locale={LOCALE} /><span className="text-sm font-normal text-muted">{at('perMonth', LOCALE)}</span></>,
+              }))} /></Panel>
           )}
       </Section>
 

@@ -5,7 +5,7 @@
  * Видят и выдают доступ инженер и администратор. Пароль вводится здесь и больше нигде не показывается.
  */
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Badge, Button, Callout, Dialog, EmptyState, Field, Input, PageBody, PageHeader, StatusPill, Table, Td, Textarea, Th, Tr } from '@ayon/ui';
+import { Badge, Button, Callout, Dialog, EmptyState, Field, Input, PageBody, PageHeader, Panel, Section, StatusPill, Table, Td, Textarea, Th, Tr } from '@ayon/ui';
 import { at, authError } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { tjDate } from '../../_lib/billing';
@@ -37,9 +37,9 @@ export default function ProvisioningQueuePage() {
       <PageHeader title={at('queueTitle', LOCALE)} subtitle={at('queueLead', LOCALE)} />
       {notice && <Callout tone="ok">{notice}</Callout>}
       {error && <Callout tone="bad">{error}</Callout>}
-      {tasks && tasks.length === 0 && <EmptyState title={at('queueEmpty', LOCALE)} />}
+      {tasks && tasks.length === 0 && <Section><Panel><EmptyState title={at('queueEmpty', LOCALE)} /></Panel></Section>}
       {tasks && tasks.length > 0 && (
-        <Table minWidth={1040}>
+        <Section><Table minWidth={980}>
           <thead>
             <Tr>
               <Th>{at('colDeadline', LOCALE)}</Th>
@@ -79,7 +79,7 @@ export default function ProvisioningQueuePage() {
               </Tr>
             ))}
           </tbody>
-        </Table>
+        </Table></Section>
       )}
       <ExpiredDomains isAdmin={me.role === 'admin'} onNotice={setNotice} />
     </PageBody>

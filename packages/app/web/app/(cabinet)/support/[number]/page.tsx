@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
-  AttachmentPicker, Breadcrumbs, Button, Callout, EmptyState, Field, PageBody, PageHeader, Panel, StatusPill, Textarea, TicketFeed,
+  AttachmentPicker, Breadcrumbs, Button, Callout, EmptyState, Field, PageBody, PageHeader, Panel, Section, StatusPill, Textarea, TicketFeed,
   buttonClasses, readyAttachmentIds, type PickedFile,
 } from '@ayon/ui';
 import { at } from '@ayon/dictionary';
@@ -47,13 +47,13 @@ export default function TicketPage() {
         title={<span className="break-words">{ticket.subject}</span>}
         subtitle={<span className="flex flex-wrap items-center gap-2">{at('ticketNo', LOCALE, { n: String(ticket.number) })}{ticket.service && <>· {ticket.service.name}</>}<StatusPill kind="ticket" status={ticket.status} locale={LOCALE} /></span>}
       />
-      <TicketFeed
+      <Section><Panel><TicketFeed
         onOpenFile={(id) => { void openFile(id).catch((e) => setError(formError(e))); }}
         messages={ticket.messages.map((m) => ({
           id: m.id, body: m.body, createdAt: m.createdAt, attachments: m.attachments,
           author: authorLabel(m.author, me.id), side: m.author.role === 'client' ? 'client' : 'staff',
         }))}
-      />
+      /></Panel></Section>
       {ticket.canReply ? <Reply number={ticket.number} onSent={load} /> : (
         <Callout tone="info">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -89,7 +89,7 @@ function Reply({ number, onSent }: { number: number; onSent: () => Promise<void>
     } finally { setBusy(false); }
   }
   return (
-    <Panel>
+    <Section><Panel>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         {error && <Callout tone="bad">{error}</Callout>}
         <Field label={at('ticketReplyLabel', LOCALE)} error={fields.text}><Textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} /></Field>
@@ -99,6 +99,6 @@ function Reply({ number, onSent }: { number: number; onSent: () => Promise<void>
         </div>
         <div><Button type="submit" loading={busy} disabled={!ids}>{at('ticketSend', LOCALE)}</Button></div>
       </form>
-    </Panel>
+    </Panel></Section>
   );
 }

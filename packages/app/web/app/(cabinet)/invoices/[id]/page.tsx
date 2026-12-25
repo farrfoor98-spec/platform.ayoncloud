@@ -35,8 +35,8 @@ export default function InvoicePage() {
         actions={<a href={invoicePdfUrl(inv.id)} download className={buttonClasses({ variant: 'secondary', size: 'sm' })}>{at('downloadPdf', LOCALE)}</a>}
       />
       {open && inv.overdue && inv.dueAt && <Callout tone="warn">{at('overdueText', LOCALE, { date: tjDate(inv.dueAt) })}</Callout>}
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
-        <div className="grid content-start gap-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[3fr_2fr]">
+        <div className="grid grid-cols-1 content-start gap-4">
           <Section>
             <Panel className="gap-0">
               <DataRow label={at('colStatus', LOCALE)}>
@@ -61,7 +61,7 @@ export default function InvoicePage() {
                 <DataRow label={at('payeeBank', LOCALE)}>{inv.payee.bank}</DataRow>
                 <DataRow label={at('payeeBic', LOCALE)}>{inv.payee.bankBic}</DataRow>
                 <DataRow label={at('payeeAccount', LOCALE)}><span className="break-all">{inv.payee.account}</span></DataRow>
-                <div className="grid gap-2 pt-3">
+                <div className="grid grid-cols-1 gap-2 pt-3">
                   <span className="text-sm text-muted">{at('purposeTitle', LOCALE)}</span>
                   <CodeLine code={inv.purpose} />
                 </div>

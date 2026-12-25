@@ -5,7 +5,7 @@
  * Только администратор. Текста писем и адресов здесь нет.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Callout, EmptyState, PageBody, PageHeader, Table, Td, Th, Tr } from '@ayon/ui';
+import { Button, Callout, EmptyState, PageBody, PageHeader, Panel, Section, Table, Td, Th, Tr } from '@ayon/ui';
 import { at, outboxEventKindLabel } from '@ayon/dictionary';
 import { LOCALE, ayon, formError } from '../../_lib/api';
 import { tjDate } from '../../_lib/billing';
@@ -28,9 +28,9 @@ export default function NotificationsPage() {
       {notice && <Callout tone="ok">{notice}</Callout>}
       {error && <Callout tone="bad">{error}</Callout>}
       {items === null && !error && <ListSkeleton />}
-      {items && items.length === 0 && <EmptyState title={at('notificationsEmpty', LOCALE)} />}
+      {items && items.length === 0 && <Section><Panel><EmptyState title={at('notificationsEmpty', LOCALE)} /></Panel></Section>}
       {items && items.length > 0 && (
-        <Table minWidth={960}>
+        <Section><Table minWidth={960}>
           <thead>
             <Tr>
               <Th>{at('colEvent', LOCALE)}</Th>
@@ -55,7 +55,7 @@ export default function NotificationsPage() {
               </Tr>
             ))}
           </tbody>
-        </Table>
+        </Table></Section>
       )}
     </PageBody>
   );
